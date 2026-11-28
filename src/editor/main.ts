@@ -1,6 +1,6 @@
 import gameRaw from "../../games/demo/game.json";
 import mapRaw from "../../games/demo/maps/chapter1.json";
-import type { GameDef, MapDef, MapEvent, Side } from "../core/types";
+import type { GameDef, ItemDef, MapDef, MapEvent, Side, SkillDef } from "../core/types";
 import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
@@ -9,14 +9,20 @@ import "../style.css";
 import {
   classInUse,
   deleteClass,
+  deleteItem,
+  deleteSkill,
   deleteTerrain,
+  itemUsage,
   paintTile,
   placeUnit,
   removeUnit,
   resizeMap,
+  skillUsage,
   terrainUsage,
   unitAt,
   upsertClass,
+  upsertItem,
+  upsertSkill,
   upsertTerrain,
 } from "./model";
 
@@ -26,7 +32,7 @@ interface EditorState {
   mapId: string;
 }
 
-type TabId = "terrains" | "classes" | "map" | "events" | "play" | "export";
+type TabId = "terrains" | "classes" | "items" | "map" | "events" | "plugins" | "play" | "export";
 
 interface UiState {
   tab: TabId;
@@ -88,8 +94,10 @@ function render(): void {
   const tabsDef: Array<[TabId, string]> = [
     ["terrains", "Terrains"],
     ["classes", "Classes"],
+    ["items", "Objets"],
     ["map", "Carte"],
     ["events", "Événements"],
+    ["plugins", "Plugins"],
     ["play", "Tester"],
     ["export", "Exporter"],
   ];
@@ -108,8 +116,10 @@ function render(): void {
   app.append(tabs, body, validityBanner());
   if (ui.tab === "terrains") renderTerrains(body);
   else if (ui.tab === "classes") renderClasses(body);
+  else if (ui.tab === "items") renderItems(body);
   else if (ui.tab === "map") renderMap(body);
   else if (ui.tab === "events") renderEvents(body);
+  else if (ui.tab === "plugins") renderPlugins(body);
   else if (ui.tab === "play") renderPlay(body);
   else renderExport(body);
 }
@@ -241,9 +251,21 @@ function renderTerrains(body: HTMLDivElement): void {
 function renderClasses(body: HTMLDivElement): void {
   const listPanel = panel("Classes");
   const table = document.createElement("table");
-  table.append(headerRow(["Nom", "PV", "Att", "Déf", "Dép", "Portée", ""]));
+  table.append(headerRow(["", "Nom", "PV", "Att", "Déf", "Dép", "Portée", ""]));
   for (const cls of state.game.classes) {
     const row = document.createElement("tr");
+    const colorWrap = document.createElement("span");
+    colorWrap.className = "swatch";
+    colorWrap.style.background = cls.color ?? "#5a6472";
+    const colorInput = document.createElement("input");
+    colorInput.type = "color";
+    colorInput.value = cls.color ?? "#5a6472";
+    colorInput.addEventListener("input", () => {
+      state.game = upsertClass(state.game, { ...cls, color: colorInput.value });
+      colorWrap.style.background = colorInput.value;
+    });
+    colorWrap.append(colorInput);
+    cell(row, colorWrap);
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.value = cls.name;
@@ -297,7 +319,7 @@ function renderClasses(body: HTMLDivElement): void {
     del.textContent = "✕";
     del.classList.add("danger");
     del.addEventListener("click", () => {
-      const usage = classInUse(state.maps, cls.id);
+      const usage = classInUse(state.game, state.maps, cls.id);
       if (usage) {
         alert(`Classe utilisée (${usage}) — retirez d'abord les unités concernées.`);
         return;
@@ -313,7 +335,7 @@ function renderClasses(body: HTMLDivElement): void {
   addBtn.textContent = "+ Nouvelle classe";
   addBtn.addEventListener("click", () => {
     const id = `class-${state.game.classes.length + 1}`;
-    state.game = upsertClass(state.game, { id, name: id, maxHp: 20, attack: 8, defense: 4, moveRange: 4, minRange: 1, maxRange: 1 });
+    state.game = upsertClass(state.game, { id, name: id, color: "#5a6472", maxHp: 20, attack: 8, defense: 4, moveRange: 4, minRange: 1, maxRange: 1 });
     render();
   });
   listPanel.append(addBtn);
@@ -468,6 +490,163 @@ function drawMapCanvas(canvas: HTMLCanvasElement, map: MapDef): void {
   }
 }
 
+function renderItems(body: HTMLDivElement): void {
+  const itemsPanel = panel("Objets");
+  const table = document.createElement("table");
+  table.append(headerRow(["Nom", "Type", "Att", "Déf", "Soin", "Usages", ""]));
+  for (const item of state.game.items) {
+    const row = document.createElement("tr");
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = item.name;
+    nameInput.addEventListener("change", () => {
+      state.game = upsertItem(state.game, { ...item, name: nameInput.value || item.id });
+      render();
+    });
+    cell(row, nameInput);
+    const kindSelect = document.createElement("select");
+    for (const kind of ["weapon", "armor", "consumable"] as const) {
+      const option = document.createElement("option");
+      option.value = kind;
+      option.textContent = kind === "weapon" ? "Arme" : kind === "armor" ? "Armure" : "Consommable";
+      if (item.kind === kind) option.selected = true;
+      kindSelect.append(option);
+    }
+    kindSelect.addEventListener("change", () => {
+      const patch: ItemDef = { ...item, kind: kindSelect.value as ItemDef["kind"] };
+      if (patch.kind === "weapon") {
+        patch.attack = patch.attack ?? 0;
+        delete patch.heal;
+        delete patch.uses;
+      } else if (patch.kind === "armor") {
+        patch.defense = patch.defense ?? 0;
+        delete patch.attack;
+        delete patch.heal;
+        delete patch.uses;
+      } else {
+        patch.heal = patch.heal ?? 10;
+        patch.uses = patch.uses ?? 1;
+        delete patch.attack;
+        delete patch.defense;
+      }
+      state.game = upsertItem(state.game, patch);
+      render();
+    });
+    cell(row, kindSelect);
+    cell(
+      row,
+      numberInput(item.attack ?? 0, (v) => {
+        state.game = upsertItem(state.game, { ...item, attack: v });
+      }, 0, 999),
+    );
+    cell(
+      row,
+      numberInput(item.defense ?? 0, (v) => {
+        state.game = upsertItem(state.game, { ...item, defense: v });
+      }, 0, 999),
+    );
+    cell(
+      row,
+      numberInput(item.heal ?? 0, (v) => {
+        state.game = upsertItem(state.game, { ...item, heal: v });
+      }, 0, 999),
+    );
+    cell(
+      row,
+      numberInput(item.uses ?? 1, (v) => {
+        state.game = upsertItem(state.game, { ...item, uses: v });
+      }, 1, 99),
+    );
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.classList.add("danger");
+    del.addEventListener("click", () => {
+      const usage = itemUsage(state.game, state.maps, item.id);
+      if (usage) {
+        alert(`Objet utilisé (${usage}) — retirez-le d'abord des listes d'équipement.`);
+        return;
+      }
+      state.game = deleteItem(state.game, item.id);
+      render();
+    });
+    cell(row, del);
+    table.append(row);
+  }
+  itemsPanel.append(table);
+  const addItem = document.createElement("button");
+  addItem.textContent = "+ Nouvel objet";
+  addItem.addEventListener("click", () => {
+    const id = `item-${state.game.items.length + 1}`;
+    state.game = upsertItem(state.game, { id, name: id, kind: "weapon", attack: 0 });
+    render();
+  });
+  itemsPanel.append(addItem);
+  body.append(itemsPanel);
+
+  const skillsPanel = panel("Compétences");
+  const skillsTable = document.createElement("table");
+  skillsTable.append(headerRow(["Nom", "Type", "Puissance", ""]));
+  for (const skill of state.game.skills) {
+    const row = document.createElement("tr");
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = skill.name;
+    nameInput.addEventListener("change", () => {
+      state.game = upsertSkill(state.game, { ...skill, name: nameInput.value || skill.id });
+      render();
+    });
+    cell(row, nameInput);
+    const kindSelect = document.createElement("select");
+    for (const kind of ["strike", "heal"] as const) {
+      const option = document.createElement("option");
+      option.value = kind;
+      option.textContent = kind === "strike" ? "Frappe" : "Soin";
+      if (skill.kind === kind) option.selected = true;
+      kindSelect.append(option);
+    }
+    kindSelect.addEventListener("change", () => {
+      state.game = upsertSkill(state.game, { ...skill, kind: kindSelect.value as SkillDef["kind"] });
+      render();
+    });
+    cell(row, kindSelect);
+    cell(
+      row,
+      numberInput(skill.power, (v) => {
+        state.game = upsertSkill(state.game, { ...skill, power: v });
+      }, 0, 999),
+    );
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.classList.add("danger");
+    del.addEventListener("click", () => {
+      const usage = skillUsage(state.game, state.maps, skill.id);
+      if (usage) {
+        alert(`Compétence utilisée (${usage}) — retirez-la d'abord de la classe.`);
+        return;
+      }
+      state.game = deleteSkill(state.game, skill.id);
+      render();
+    });
+    cell(row, del);
+    skillsTable.append(row);
+  }
+  skillsPanel.append(skillsTable);
+  const addSkill = document.createElement("button");
+  addSkill.textContent = "+ Nouvelle compétence";
+  addSkill.addEventListener("click", () => {
+    const id = `skill-${state.game.skills.length + 1}`;
+    state.game = upsertSkill(state.game, { id, name: id, kind: "strike", power: 5 });
+    render();
+  });
+  skillsPanel.append(addSkill);
+  const hint = document.createElement("div");
+  hint.className = "legend";
+  hint.textContent =
+    "Attribuez objets et compétences aux classes dans l'onglet Classes (champs JSON de game.json), ou aux unités via les événements giveItem.";
+  skillsPanel.append(hint);
+  body.append(skillsPanel);
+}
+
 function updateEvents(mapId: string, events: MapEvent[]): void {
   state.maps = state.maps.map((m) => (m.id === mapId ? { ...m, events } : m));
 }
@@ -596,9 +775,56 @@ function renderEvents(body: HTMLDivElement): void {
   const hint = document.createElement("div");
   hint.className = "legend";
   hint.textContent =
-    "Types de commande : message, choice, setVariable, addVariable, if, objective, victory, defeat. Les événements de début de tour sans numéro se rejouent à chaque tour.";
+    "Types de commande : message, choice, setVariable, addVariable, if, objective, victory, defeat, promote, giveItem (+ types personnalisés déclarés dans customCommands). Les événements de début de tour sans numéro se rejouent à chaque tour.";
   listPanel.append(hint);
   body.append(listPanel);
+}
+
+function renderPlugins(body: HTMLDivElement): void {
+  const pluginsPanel = panel("Plugins JavaScript");
+  const hint = document.createElement("div");
+  hint.className = "legend";
+  hint.textContent =
+    "Chaque plugin reçoit un objet api : api.variables, api.registerCommand(type, handler), api.on(trigger, handler), api.log(). Voir docs/PLUGIN_API.md.";
+  pluginsPanel.append(hint);
+  state.game.plugins.forEach((code, index) => {
+    const item = document.createElement("div");
+    item.className = "event-item";
+    const head = document.createElement("div");
+    head.className = "event-head";
+    const label = document.createElement("strong");
+    label.textContent = `Plugin ${index + 1}`;
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.classList.add("danger");
+    del.addEventListener("click", () => {
+      state.game = { ...state.game, plugins: state.game.plugins.filter((_, i) => i !== index) };
+      render();
+    });
+    head.append(label, del);
+    const textarea = document.createElement("textarea");
+    textarea.className = "tf-json";
+    textarea.rows = 8;
+    textarea.value = code;
+    const saveBtn = document.createElement("button");
+    saveBtn.textContent = "Enregistrer le plugin";
+    saveBtn.addEventListener("click", () => {
+      state.game = { ...state.game, plugins: state.game.plugins.map((c, i) => (i === index ? textarea.value : c)) };
+      saveBtn.textContent = "Enregistré ✓";
+      setTimeout(() => (saveBtn.textContent = "Enregistrer le plugin"), 1500);
+    });
+    item.append(head, textarea, saveBtn);
+    pluginsPanel.append(item);
+  });
+  const addBtn = document.createElement("button");
+  addBtn.textContent = "+ Nouveau plugin";
+  addBtn.addEventListener("click", () => {
+    const starter = `api.on("turnStart", (payload) => {\n  api.log("nouveau tour", payload.turn);\n});\n`;
+    state.game = { ...state.game, plugins: [...state.game.plugins, starter] };
+    render();
+  });
+  pluginsPanel.append(addBtn);
+  body.append(pluginsPanel);
 }
 
 function renderPlay(body: HTMLDivElement): void {
@@ -621,7 +847,10 @@ function renderPlay(body: HTMLDivElement): void {
   const { game, mapFiles } = serialize();
   const { game: loaded, maps } = loadGame(game, mapFiles);
   const engine = new GameEngine(loaded, maps, state.mapId);
-  ui.runtime = mountRuntime(host, engine, { events: maps.find((m) => m.id === state.mapId)?.events ?? [] });
+  ui.runtime = mountRuntime(host, engine, {
+    events: maps.find((m) => m.id === state.mapId)?.events ?? [],
+    plugins: loaded.plugins,
+  });
 }
 
 function renderExport(body: HTMLDivElement): void {

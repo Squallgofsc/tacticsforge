@@ -9,9 +9,22 @@
     { "id": "water", "name": "Rivière", "color": "#4a90d9", "moveCost": 0, "defenseBonus": 0 }
   ],
   "classes": [
-    { "id": "knight", "name": "Chevalier", "maxHp": 30, "attack": 12, "defense": 8, "moveRange": 4, "minRange": 1, "maxRange": 1 },
-    { "id": "archer", "name": "Archer", "maxHp": 22, "attack": 11, "defense": 4, "moveRange": 5, "minRange": 2, "maxRange": 2 },
-    { "id": "brigand", "name": "Brigand", "maxHp": 24, "attack": 10, "defense": 5, "moveRange": 4, "minRange": 1, "maxRange": 1 }
+    { "id": "knight", "name": "Chevalier", "color": "#2f6fd0", "maxHp": 30, "attack": 12, "defense": 8, "moveRange": 4, "minRange": 1, "maxRange": 1, "items": ["lame-longue"], "skill": "fureur", "promotion": "paladin" },
+    { "id": "paladin", "name": "Paladin", "color": "#7a4fd0", "maxHp": 40, "attack": 15, "defense": 11, "moveRange": 5, "minRange": 1, "maxRange": 1 },
+    { "id": "archer", "name": "Archer", "color": "#3aa655", "maxHp": 22, "attack": 11, "defense": 4, "moveRange": 5, "minRange": 2, "maxRange": 2, "items": ["arc-long"] },
+    { "id": "brigand", "name": "Brigand", "color": "#c0392b", "maxHp": 24, "attack": 10, "defense": 5, "moveRange": 4, "minRange": 1, "maxRange": 1 }
   ],
+  "items": [
+    { "id": "lame-longue", "name": "Lame longue", "kind": "weapon", "attack": 2 },
+    { "id": "arc-long", "name": "Arc long", "kind": "weapon", "attack": 1 },
+    { "id": "armure-cuir", "name": "Armure de cuir", "kind": "armor", "defense": 2 },
+    { "id": "potion", "name": "Potion", "kind": "consumable", "heal": 10, "uses": 2 }
+  ],
+  "skills": [
+    { "id": "fureur", "name": "Fureur", "kind": "strike", "power": 6 },
+    { "id": "premier-soin", "name": "Premier soin", "kind": "heal", "power": 8 }
+  ],
+  "customCommands": [],
+  "plugins": [],
   "maps": { "chapter1": "maps/chapter1.json" }
 }

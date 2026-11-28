@@ -28,7 +28,7 @@ describe("loadEvents", () => {
   it("loads the demo events", () => {
     const unitIds = new Set(mapRaw.units.map((u) => u.id));
     const events = loadEvents(mapRaw.events, "test", unitIds);
-    expect(events).toHaveLength(4);
+    expect(events).toHaveLength(5);
     expect(events[0].trigger.kind).toBe("mapStart");
   });
 

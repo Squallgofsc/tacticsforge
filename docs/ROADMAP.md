@@ -24,11 +24,12 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Éditeur d'événements (formulaire de déclencheurs + commandes JSON, v1 graphique à venir)
 - [x] Import de fichiers projet dans l'éditeur
 
-## Phase 5 — Écosystème
-- [ ] Objets, compétences, équipement, promotion de classes
-- [ ] API de plugins JavaScript (compatible dans l'esprit avec l'écosystème SRPG Studio, écrite depuis la documentation publique)
-- [ ] Export de jeu autonome (build statique du runtime + projet)
-- [ ] Assets libres par défaut (CC0) et import de ressources
+## Phase 5 — Écosystème (terminé)
+- [x] Objets (armes, armures, consommables), compétences, promotion de classes
+- [x] API de plugins JavaScript (compatible dans l'esprit avec l'écosystème SRPG Studio, écrite depuis la documentation publique)
+- [x] Export de jeu autonome (`npm run build:game` : build statique du runtime + projet)
+- [x] Assets libres par défaut : rendu 100 % procédural piloté par les données, politique CC0 documentée
+- [ ] Import de ressources externes (sprites, sons) dans l'éditeur
 
 ## Phase 6 — Différenciation
 - [ ] Pack multiplateforme (Tauri desktop, PWA mobile)

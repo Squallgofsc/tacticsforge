@@ -1,5 +1,5 @@
 import { loadEvents } from "./events";
-import type { ClassDef, GameDef, MapDef, Side, TerrainDef, UnitSpawn } from "./types";
+import type { ClassDef, GameDef, ItemDef, MapDef, Side, SkillDef, TerrainDef, UnitSpawn } from "./types";
 import { checkKeys, fail, hexColor, int, isObject, oneOf, ref, str, uniqueIds, ValidationError } from "./validate";
 
 export { ValidationError };
@@ -15,12 +15,39 @@ function loadTerrain(raw: unknown, path: string): TerrainDef {
   };
 }
 
-function loadClass(raw: unknown, path: string): ClassDef {
-  checkKeys(raw, ["id", "name", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange"], path);
+function loadItem(raw: unknown, path: string): ItemDef {
+  checkKeys(raw, ["id", "name", "kind", "attack", "defense", "heal", "uses"], path);
+  const kind = oneOf(raw, "kind", path, ["weapon", "armor", "consumable"]) as ItemDef["kind"];
+  const item: ItemDef = { id: str(raw, "id", path), name: str(raw, "name", path), kind };
+  if (kind === "weapon") item.attack = int(raw, "attack", path, 0, 9999);
+  if (kind === "armor") item.defense = int(raw, "defense", path, 0, 9999);
+  if (kind === "consumable") {
+    item.heal = int(raw, "heal", path, 1, 9999);
+    item.uses = "uses" in raw ? int(raw, "uses", path, 1, 99) : 1;
+  }
+  return item;
+}
+
+function loadSkill(raw: unknown, path: string): SkillDef {
+  checkKeys(raw, ["id", "name", "kind", "power"], path);
+  return {
+    id: str(raw, "id", path),
+    name: str(raw, "name", path),
+    kind: oneOf(raw, "kind", path, ["strike", "heal"]) as SkillDef["kind"],
+    power: int(raw, "power", path, 0, 9999),
+  };
+}
+
+function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>): ClassDef {
+  checkKeys(
+    raw,
+    ["id", "name", "color", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion"],
+    path,
+  );
   const minRange = int(raw, "minRange", path, 1, 99);
   const maxRange = int(raw, "maxRange", path, 1, 99);
   if (minRange > maxRange) fail(path, `"minRange" (${minRange}) must not exceed "maxRange" (${maxRange})`);
-  return {
+  const cls: ClassDef = {
     id: str(raw, "id", path),
     name: str(raw, "name", path),
     maxHp: int(raw, "maxHp", path, 1, 9999),
@@ -30,19 +57,51 @@ function loadClass(raw: unknown, path: string): ClassDef {
     minRange,
     maxRange,
   };
+  if ("color" in raw) cls.color = hexColor(raw, "color", path);
+  if ("items" in raw) {
+    const list = raw["items"];
+    if (!Array.isArray(list)) fail(path, `"items" must be an array of item ids`);
+    cls.items = list.map((entry, i) => {
+      if (typeof entry !== "string") fail(path, `"items"[${i}] must be an item id string`);
+      if (!items.has(entry)) fail(path, `unknown item "${entry}"`);
+      return entry;
+    });
+  }
+  if ("skill" in raw) cls.skill = ref(raw, "skill", path, skills, "skill");
+  if ("promotion" in raw) {
+    const target = str(raw, "promotion", path);
+    if (target === cls.id) fail(path, `"promotion" must differ from "id"`);
+    cls.promotion = target;
+  }
+  return cls;
+}
+
+function checkClassGraph(classes: ClassDef[], path: string): void {
+  for (const cls of classes) {
+    let current = cls;
+    const visited = new Set([cls.id]);
+    while (current.promotion) {
+      if (visited.has(current.promotion)) fail(path, `class "${cls.id}" has a cyclic promotion chain`);
+      visited.add(current.promotion);
+      const next = classes.find((c) => c.id === current.promotion);
+      if (!next) fail(path, `class "${cls.id}" promotes to unknown class "${current.promotion}"`);
+      else current = next;
+    }
+  }
 }
 
 function loadUnit(
   raw: unknown,
   path: string,
   classes: Set<string>,
+  items: Set<string>,
   width: number,
   height: number,
 ): UnitSpawn {
-  checkKeys(raw, ["id", "name", "class", "side", "x", "y"], path);
+  checkKeys(raw, ["id", "name", "class", "side", "x", "y", "items"], path);
   const x = int(raw, "x", path, 0, width - 1);
   const y = int(raw, "y", path, 0, height - 1);
-  return {
+  const unit: UnitSpawn = {
     id: str(raw, "id", path),
     name: str(raw, "name", path),
     class: ref(raw, "class", path, classes, "class"),
@@ -50,9 +109,26 @@ function loadUnit(
     x,
     y,
   };
+  if ("items" in raw) {
+    const list = raw["items"];
+    if (!Array.isArray(list)) fail(path, `"items" must be an array of item ids`);
+    unit.items = list.map((entry, i) => {
+      if (typeof entry !== "string") fail(path, `"items"[${i}] must be an item id string`);
+      if (!items.has(entry)) fail(path, `unknown item "${entry}"`);
+      return entry;
+    });
+  }
+  return unit;
 }
 
-function loadMap(raw: unknown, mapId: string, legend: Record<string, string>, classes: Set<string>): MapDef {
+function loadMap(
+  raw: unknown,
+  mapId: string,
+  legend: Record<string, string>,
+  classes: Set<string>,
+  items: Set<string>,
+  customCommands: string[],
+): MapDef {
   const path = `maps/${mapId}.json`;
   checkKeys(raw, ["name", "width", "height", "rows", "units", "events"], path);
   const width = int(raw, "width", path, 1, 16384);
@@ -71,10 +147,10 @@ function loadMap(raw: unknown, mapId: string, legend: Record<string, string>, cl
   });
   const unitsRaw = raw["units"];
   if (!Array.isArray(unitsRaw)) fail(path, `"units" must be an array`);
-  const units = unitsRaw.map((entry, i) => loadUnit(entry, `${path}: units[${i}]`, classes, width, height));
+  const units = unitsRaw.map((entry, i) => loadUnit(entry, `${path}: units[${i}]`, classes, items, width, height));
   uniqueIds(units, path);
   const unitIds = new Set(units.map((u) => u.id));
-  const events = "events" in raw ? loadEvents(raw["events"], `${path}: events`, unitIds) : [];
+  const events = "events" in raw ? loadEvents(raw["events"], `${path}: events`, unitIds, customCommands) : [];
   return { id: mapId, name: str(raw, "name", path), width, height, rows: rows as string[], units, events };
 }
 
@@ -83,9 +159,22 @@ export interface LoadedGame {
   maps: MapDef[];
 }
 
+function stringList(raw: Record<string, unknown>, key: string, path: string): string[] {
+  const list = raw[key];
+  if (!Array.isArray(list)) fail(path, `"${key}" must be an array of strings`);
+  list.forEach((entry, i) => {
+    if (typeof entry !== "string" || entry.length === 0) fail(path, `"${key}"[${i}] must be a non-empty string`);
+  });
+  return list as string[];
+}
+
 export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): LoadedGame {
   const path = "game.json";
-  checkKeys(gameRaw, ["title", "formatVersion", "terrainLegend", "terrain", "classes", "maps"], path);
+  checkKeys(
+    gameRaw,
+    ["title", "formatVersion", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "maps"],
+    path,
+  );
   const game = gameRaw as Record<string, unknown>;
   if (game["formatVersion"] !== 1) fail(path, `"formatVersion" must be 1, got ${String(game["formatVersion"])}`);
   const legendRaw = game["terrainLegend"];
@@ -106,21 +195,37 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   for (const [char, terrainId] of Object.entries(legend)) {
     if (!terrainIds.has(terrainId)) fail(path, `"terrainLegend" maps "${char}" to unknown terrain "${terrainId}"`);
   }
+  const itemsRaw = game["items"];
+  if (!Array.isArray(itemsRaw)) fail(path, `"items" must be an array`);
+  const items = itemsRaw.map((entry, i) => {
+    const def = loadItem(entry, `${path}: items[${i}]`);
+    return def;
+  });
+  uniqueIds(items, path);
+  const itemIds = new Set(items.map((i) => i.id));
+  const skillsRaw = game["skills"];
+  if (!Array.isArray(skillsRaw)) fail(path, `"skills" must be an array`);
+  const skills = skillsRaw.map((entry, i) => loadSkill(entry, `${path}: skills[${i}]`));
+  uniqueIds(skills, path);
+  const skillIds = new Set(skills.map((s) => s.id));
+  const customCommands = "customCommands" in game ? stringList(game, "customCommands", path) : [];
+  const plugins = "plugins" in game ? stringList(game, "plugins", path) : [];
   const classIds = new Set<string>();
   const classesRaw = game["classes"];
   if (!Array.isArray(classesRaw)) fail(path, `"classes" must be an array`);
   const classes = classesRaw.map((entry, i) => {
-    const def = loadClass(entry, `${path}: classes[${i}]`);
+    const def = loadClass(entry, `${path}: classes[${i}]`, itemIds, skillIds);
     classIds.add(def.id);
     return def;
   });
   uniqueIds(classes, path);
+  checkClassGraph(classes, path);
   if (!isObject(game["maps"])) fail(path, `"maps" must be an object of id -> file`);
   const maps: MapDef[] = [];
   for (const [mapId, file] of Object.entries(game["maps"] as Record<string, unknown>)) {
     if (typeof file !== "string") fail(path, `"maps"."${mapId}" must be a file path string`);
     if (!(mapId in mapFiles)) fail(path, `missing content for map "${mapId}" (${file})`);
-    maps.push(loadMap(mapFiles[mapId], mapId, legend, classIds));
+    maps.push(loadMap(mapFiles[mapId], mapId, legend, classIds, itemIds, customCommands));
   }
   return {
     game: {
@@ -129,6 +234,10 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
       terrainLegend: legend,
       terrain,
       classes,
+      items,
+      skills,
+      customCommands,
+      plugins,
       maps: game["maps"] as Record<string, string>,
     },
     maps,

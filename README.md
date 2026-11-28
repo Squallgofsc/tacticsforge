@@ -11,13 +11,16 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Format de projet** : dossier JSON lisible et versionnable dans git, validation stricte avec messages d'erreur pédagogiques
 - **Différenciation** : multiplateforme là où SRPG Studio est Windows-only, format ouvert là où il utilise une archive opaque
 
-## État actuel (phase 4 — événements et narration)
+## État actuel (phase 5 — écosystème)
 
 - Spécification du format de projet v0 : [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)
 - Noyau TypeScript : validation stricte, portée de déplacement (BFS), combat, moteur de phases
-- **Système d'événements** : déclencheurs (début de carte, début de tour, visite de case, mort d'unité), commandes (dialogue, choix, variables, conditions, objectif, victoire/défaite), variables persistantes
-- Rendu canvas sans assets (palette de couleurs) et boîtes de dialogue dans le runtime
-- **Éditeur web** (`editor.html`) : base de données (terrains, classes), éditeur de cartes (peinture de terrain, placement d'unités, redimensionnement), éditeur d'événements, test de jeu intégré avec validation en continu, import/export JSON du projet
+- **Système d'événements** : déclencheurs (début de carte, début de tour, visite de case, mort d'unité), commandes (dialogue, choix, variables, conditions, objectif, promotion, objets, victoire/défaite), variables persistantes
+- **Objets, compétences, promotion** : armes/armures/consommables avec usages, compétences une fois par bataille, classes évoluées
+- **API de plugins JavaScript** : [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
+- **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
+- Rendu 100 % procédural sans assets (politique CC0 : [docs/ASSETS.md](docs/ASSETS.md))
+- **Éditeur web** (`editor.html`) : base de données (terrains, classes, objets, compétences), éditeur de cartes, éditeur d'événements, plugins, test de jeu intégré avec validation en continu, import/export JSON du projet
 - Projet de démonstration éditable et scénarisé : `games/demo/`
 - CI GitHub Actions : typecheck + tests + build à chaque push
 - Tests : `npm test`
@@ -28,6 +31,7 @@ npm run dev        # runtime : jeu de démo sur /, éditeur sur /editor.html
 npm test           # tests unitaires
 npm run typecheck  # vérification TypeScript
 npm run build      # build de production (runtime + éditeur)
+npm run build:game # export autonome d'un projet (défaut : games/demo)
 ```
 
 ## Feuille de route

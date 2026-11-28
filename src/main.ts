@@ -10,4 +10,4 @@ const engine = new GameEngine(game, maps, "chapter1");
 const title = document.createElement("h1");
 title.textContent = `TacticsForge — ${game.title}`;
 document.body.append(title);
-mountRuntime(document.body, engine);
+mountRuntime(document.body, engine, { events: maps[0].events, plugins: game.plugins });

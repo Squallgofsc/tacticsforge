@@ -64,7 +64,16 @@
       "trigger": { "kind": "unitDeath", "unit": "brigand-3" },
       "commands": [
         { "type": "message", "text": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir." },
+        { "type": "giveItem", "unit": "ela", "item": "potion" },
         { "type": "addVariable", "name": "prestige", "value": 1 }
+      ]
+    },
+    {
+      "id": "consécration",
+      "trigger": { "kind": "turnStart", "turn": 5 },
+      "commands": [
+        { "type": "message", "text": "Une lumière dorée entoure Sir Roland : sa foi est récompensée." },
+        { "type": "promote", "unit": "sir-roland" }
       ]
     }
   ]

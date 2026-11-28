@@ -1,9 +1,10 @@
 import type { GameEngine } from "./engine";
 import type { ConditionDef, EventCommand, MapEvent, TriggerDef, VariableValue } from "./types";
+import type { PluginRuntime } from "../plugins/api";
 import { checkKeys, fail, int, oneOf, ref, str } from "./validate";
 
 const TRIGGER_KINDS = ["mapStart", "turnStart", "tileVisit", "unitDeath"];
-const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat"];
+const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "promote", "giveItem"];
 const CONDITION_OPS = ["equals", "greaterThan", "lessThan"];
 
 function loadTrigger(raw: unknown, path: string, unitIds: Set<string>): TriggerDef {
@@ -33,24 +34,28 @@ function loadCondition(raw: unknown, path: string): ConditionDef {
   };
 }
 
-function loadCommands(raw: unknown, path: string, unitIds: Set<string>): EventCommand[] {
+function loadCommands(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand[] {
   if (!Array.isArray(raw)) fail(path, `expected an array of commands`);
-  return raw.map((entry, i) => loadCommand(entry, `${path}[${i}]`, unitIds));
+  return raw.map((entry, i) => loadCommand(entry, `${path}[${i}]`, unitIds, customTypes));
 }
 
-function loadCommand(raw: unknown, path: string, unitIds: Set<string>): EventCommand {
+function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail(path, "expected a command object");
   const obj = raw as Record<string, unknown>;
-  if (typeof obj["type"] !== "string" || !COMMAND_TYPES.includes(obj["type"])) {
+  const declaredType = typeof obj["type"] === "string" ? obj["type"] : "";
+  if (declaredType && customTypes.includes(declaredType)) {
+    return { type: "custom", customType: declaredType, args: obj } as unknown as EventCommand;
+  }
+  if (!COMMAND_TYPES.includes(declaredType)) {
     let best: [string, number] | null = null;
-    for (const candidate of COMMAND_TYPES) {
-      const distance = levenshteinDistance(String(obj["type"] ?? ""), candidate);
+    for (const candidate of [...COMMAND_TYPES, ...customTypes]) {
+      const distance = levenshteinDistance(declaredType, candidate);
       if (!best || distance < best[1]) best = [candidate, distance];
     }
     const hint = best && best[1] <= 2 ? ` - did you mean "${best[0]}"?` : "";
-    fail(path, `unknown command type "${String(obj["type"] ?? "")}"${hint}`);
+    fail(path, `unknown command type "${declaredType}"${hint}`);
   }
-  const type = obj["type"] as string;
+  const type = declaredType;
   if (type === "message") {
     checkKeys(obj, ["type", "text"], path);
     return { type, text: str(obj, "text", path) };
@@ -79,9 +84,19 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>): EventCom
   if (type === "if") {
     checkKeys(obj, ["type", "condition", "then", "else"], path);
     const condition = loadCondition(obj["condition"], `${path}: condition`);
-    const then = loadCommands(obj["then"], `${path}: then`, unitIds);
+    const then = loadCommands(obj["then"], `${path}: then`, unitIds, customTypes);
     const command: EventCommand = { type, condition, then };
-    if ("else" in obj) command.else = loadCommands(obj["else"], `${path}: else`, unitIds);
+    if ("else" in obj) command.else = loadCommands(obj["else"], `${path}: else`, unitIds, customTypes);
+    return command;
+  }
+  if (type === "promote") {
+    checkKeys(obj, ["type", "unit"], path);
+    return { type, unit: ref(obj, "unit", path, unitIds, "unit") };
+  }
+  if (type === "giveItem") {
+    checkKeys(obj, ["type", "unit", "item", "uses"], path);
+    const command: EventCommand = { type, unit: ref(obj, "unit", path, unitIds, "unit"), item: str(obj, "item", path) };
+    if ("uses" in obj) command.uses = int(obj, "uses", path, 1, 99);
     return command;
   }
   if (type === "objective") {
@@ -105,7 +120,7 @@ function levenshteinDistance(a: string, b: string): number {
   return prev[b.length];
 }
 
-export function loadEvents(raw: unknown, path: string, unitIds: Set<string>): MapEvent[] {
+export function loadEvents(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[] = []): MapEvent[] {
   if (!Array.isArray(raw)) fail(path, `expected an array of events`);
   const events = raw.map((entry, i) => {
     const eventPath = `${path}[${i}]`;
@@ -114,7 +129,7 @@ export function loadEvents(raw: unknown, path: string, unitIds: Set<string>): Ma
     return {
       id: str(obj, "id", eventPath),
       trigger: loadTrigger(obj["trigger"], `${eventPath}: trigger`, unitIds),
-      commands: loadCommands(obj["commands"], `${eventPath}: commands`, unitIds),
+      commands: loadCommands(obj["commands"], `${eventPath}: commands`, unitIds, customTypes),
     };
   });
   const seen = new Set<string>();
@@ -158,6 +173,7 @@ export class EventRunner {
     private engine: GameEngine,
     private events: MapEvent[],
     private ui: EventUI,
+    private plugins?: PluginRuntime,
   ) {}
 
   async fire(trigger: TriggerDef): Promise<void> {
@@ -169,6 +185,21 @@ export class EventRunner {
         this.firedEvents.add(event.id);
       }
       await this.runCommands(event.commands);
+    }
+    await this.fireHooks(trigger);
+  }
+
+  private async fireHooks(trigger: TriggerDef): Promise<void> {
+    if (!this.plugins) return;
+    const handlers = this.plugins.hooks.get(trigger.kind) ?? [];
+    const payload: Record<string, unknown> = { kind: trigger.kind };
+    if (trigger.turn !== undefined) payload.turn = trigger.turn;
+    if (trigger.side !== undefined) payload.side = trigger.side;
+    if (trigger.x !== undefined) payload.x = trigger.x;
+    if (trigger.y !== undefined) payload.y = trigger.y;
+    if (trigger.unit !== undefined) payload.unit = trigger.unit;
+    for (const handler of handlers) {
+      await handler(payload);
     }
   }
 
@@ -189,10 +220,19 @@ export class EventRunner {
         if (branch) await this.runCommands(branch);
       } else if (command.type === "objective") {
         this.objective = command.text;
+      } else if (command.type === "promote") {
+        this.engine.promote(command.unit);
+      } else if (command.type === "giveItem") {
+        this.engine.giveItem(command.unit, command.item, command.uses);
       } else if (command.type === "victory") {
         this.engine.state = "victory";
       } else if (command.type === "defeat") {
         this.engine.state = "defeat";
+      } else if (command.type === "custom") {
+        const handler = this.plugins?.commands.get(command.customType);
+        if (!handler) throw new Error(`no plugin handles command "${command.customType}"`);
+        const { type: _type, customType: _customType, args } = command;
+        await handler(args);
       }
       if (this.engine.state === "victory" || this.engine.state === "defeat") return;
     }

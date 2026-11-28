@@ -8,7 +8,7 @@ describe("loadGame", () => {
     const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
     expect(game.title).toBe("La Vallée de Fer");
     expect(game.terrain).toHaveLength(4);
-    expect(game.classes).toHaveLength(3);
+    expect(game.classes).toHaveLength(4);
     expect(maps).toHaveLength(1);
     expect(maps[0].units).toHaveLength(5);
   });
@@ -22,8 +22,8 @@ describe("loadGame", () => {
 
   it("rejects a unit referencing an unknown class", () => {
     const broken = JSON.parse(JSON.stringify(mapRaw));
-    broken.units[0].class = "paladin";
-    expect(() => loadGame(gameRaw, { chapter1: broken })).toThrowError(/unknown class "paladin"/);
+    broken.units[0].class = "dragon";
+    expect(() => loadGame(gameRaw, { chapter1: broken })).toThrowError(/unknown class "dragon"/);
   });
 
   it("rejects a row of the wrong length", () => {

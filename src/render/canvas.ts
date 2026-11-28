@@ -48,7 +48,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitS
   const px = unit.x * TILE;
   const py = unit.y * TILE;
   const cls = engine.classOf(unit.classId);
-  ctx.fillStyle = unit.side === "player" ? "#2f6fd0" : "#c0392b";
+  ctx.fillStyle = cls.color ?? (unit.side === "player" ? "#2f6fd0" : "#c0392b");
   ctx.beginPath();
   ctx.arc(px + TILE / 2, py + TILE / 2 - 3, TILE * 0.32, 0, Math.PI * 2);
   ctx.fill();

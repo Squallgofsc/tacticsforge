@@ -1,6 +1,7 @@
 import type { GameEngine } from "../core/engine";
 import type { MapEvent } from "../core/types";
 import { EventRunner, type EventUI } from "../core/events";
+import { createPluginRuntime, runPlugins } from "../plugins/api";
 import { render, TILE } from "../render/canvas";
 
 export interface RuntimeHandle {
@@ -9,6 +10,7 @@ export interface RuntimeHandle {
 
 export interface RuntimeOptions {
   events?: MapEvent[];
+  plugins?: string[];
 }
 
 function describe(engine: GameEngine): string {
@@ -85,9 +87,14 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   dialogButtons.className = "tf-dialog-buttons";
   root.innerHTML = "";
   root.append(toolbar, objective, canvas, dialog, dialogButtons);
+  const pluginRuntime = createPluginRuntime();
   const runner = options.events
-    ? new EventRunner(engine, options.events, makeDialogUI(dialog, dialogButtons))
+    ? new EventRunner(engine, options.events, makeDialogUI(dialog, dialogButtons), pluginRuntime)
     : null;
+  if (runner && options.plugins?.length) {
+    const errors = runPlugins(options.plugins, pluginRuntime, runner.variables);
+    for (const message of errors) console.warn(message);
+  }
   const draw = (): void => {
     render(canvas, engine);
     status.textContent = describe(engine);

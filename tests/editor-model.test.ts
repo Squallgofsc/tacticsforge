@@ -6,15 +6,20 @@ import type { GameDef, MapDef } from "../src/core/types";
 import {
   classInUse,
   deleteClass,
+  deleteItem,
+  deleteSkill,
   deleteTerrain,
   freeLegendChar,
+  itemUsage,
   paintTile,
   placeUnit,
   removeUnit,
   resizeMap,
+  skillUsage,
   terrainUsage,
   unitAt,
   upsertClass,
+  upsertItem,
   upsertTerrain,
 } from "../src/editor/model";
 
@@ -39,14 +44,29 @@ describe("editor model", () => {
 
   it("upserts classes and refuses deletion of a class in use", () => {
     const { game, maps } = project();
-    expect(classInUse(maps, "knight")).toBe('chapter1 : unité "sir-roland"');
+    expect(classInUse(game, maps, "knight")).toBe('chapter1 : unité "sir-roland"');
     const updated = upsertClass(game, { ...game.classes[0], maxHp: 40 });
     expect(updated.classes[0].maxHp).toBe(40);
     expect(game.classes[0].maxHp).toBe(30);
     expect(() =>
       loadGame(JSON.parse(JSON.stringify(deleteClass(updated, "knight"))), { chapter1: mapFile(maps[0]) }),
     ).toThrowError(/unknown class/);
-    expect(classInUse(maps, "nonexistent")).toBeNull();
+    expect(classInUse(game, maps, "nonexistent")).toBeNull();
+  });
+
+  it("upserts items and skills, guards deletion while referenced", () => {
+    const { game, maps } = project();
+    expect(itemUsage(game, maps, "lame-longue")).toBe('classe "knight"');
+    expect(itemUsage(game, maps, "potion")).toBeNull();
+    const withPotion = upsertItem(game, { id: "potion", name: "Grande potion", kind: "consumable", heal: 20, uses: 1 });
+    expect(withPotion.items.find((i) => i.id === "potion")?.heal).toBe(20);
+    expect(game.items.find((i) => i.id === "potion")?.heal).toBe(10);
+    const withoutPotion = deleteItem(withPotion, "potion");
+    expect(withoutPotion.items.find((i) => i.id === "potion")).toBeUndefined();
+    expect(skillUsage(game, maps, "fureur")).toBe('classe "knight"');
+    expect(skillUsage(game, maps, "premier-soin")).toBeNull();
+    const withoutSkill = deleteSkill(game, "premier-soin");
+    expect(withoutSkill.skills.find((s) => s.id === "premier-soin")).toBeUndefined();
   });
 
   it("adds terrain with a free legend character and refuses deletion while painted", () => {

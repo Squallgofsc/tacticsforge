@@ -27,6 +27,10 @@ mon-jeu/
   "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
   "terrain": [ /* voir ci-dessous */ ],
   "classes": [ /* voir ci-dessous */ ],
+  "items": [ /* tableau, voir ci-dessous */ ],
+  "skills": [ /* tableau, voir ci-dessous */ ],
+  "customCommands": [],              // types de commande d'événement fournis par plugins
+  "plugins": [],                     // sources JavaScript exécutées au lancement
   "maps": { "chapter1": "maps/chapter1.json" }
 }
 ```
@@ -47,12 +51,39 @@ mon-jeu/
 | --- | --- | --- |
 | `id` | string | identifiant unique |
 | `name` | string | nom affiché |
+| `color` | string ? | couleur de rendu de l'unité (sinon couleur par défaut du camp) |
 | `maxHp` | number | points de vie maximum |
 | `attack` | number | attaque brute |
 | `defense` | number | défense |
 | `moveRange` | number | portée de déplacement par tour |
 | `minRange` | number | distance d'attaque minimale |
 | `maxRange` | number | distance d'attaque maximale |
+| `items` | string[] ? | équipement par défaut (références d'objets) |
+| `skill` | string ? | compétence utilisable une fois par bataille |
+| `promotion` | string ? | identifiant de la classe évoluée ; les chaînes cycliques sont refusées |
+
+### items (tableau)
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `id` | string | identifiant unique |
+| `name` | string | nom affiché |
+| `kind` | string | `weapon`, `armor` ou `consumable` |
+| `attack` | number ? | bonus d'attaque (`weapon` uniquement) |
+| `defense` | number ? | bonus de défense (`armor` uniquement) |
+| `heal` | number ? | PV restaurés par usage (`consumable` uniquement) |
+| `uses` | number ? | usages restants (`consumable` uniquement, 1 par défaut) |
+
+L'équipement équippé est la meilleure arme + la meilleure armure (les bonus ne se cumulent pas entre armes). Les consommables se débarrassent une fois leurs usages épuisés.
+
+### skills (tableau)
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `id` | string | identifiant unique |
+| `name` | string | nom affiché |
+| `kind` | string | `strike` (attaque renforcée sur une cible à portée) ou `heal` (se soigne soi-même) |
+| `power` | number | bonus de dégâts ou PV restaurés |
 
 ## maps/<id>.json
 
@@ -77,6 +108,7 @@ mon-jeu/
 | `class` | string | référence à une classe de `game.json` |
 | `side` | string | `player` ou `enemy` |
 | `x`, `y` | number | position de départ, dans les limites de la carte |
+| `items` | string[] ? | équipement spécifique (sinon celui de la classe) |
 
 ### events (tableau, optionnel)
 
@@ -119,8 +151,11 @@ Chaque événement associe un **déclencheur** à une liste de **commandes** ex�
 | `addVariable` | `name`, `value` (number) | incrémente une variable (0 si absente) |
 | `if` | `condition`, `then`, `else` ? | exécute la branche selon la condition |
 | `objective` | `text` | définit l'objectif affiché pendant la carte |
+| `promote` | `unit` | promeut l'unité vers la classe `promotion` de sa classe actuelle |
+| `giveItem` | `unit`, `item`, `uses` ? | ajoute un objet à l'inventaire de l'unité |
 | `victory` | — | force la victoire et interrompt la chaîne |
 | `defeat` | — | force la défaite et interrompt la chaîne |
+| *(types personnalisés)* | libre | exécutés par un plugin via `api.registerCommand` ; tout type absent des commandes standard doit être déclaré dans `customCommands` de `game.json` |
 
 #### condition
 

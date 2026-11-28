@@ -11,15 +11,40 @@ export interface TerrainDef {
   defenseBonus: number;
 }
 
+export type ItemKind = "weapon" | "armor" | "consumable";
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  attack?: number;
+  defense?: number;
+  heal?: number;
+  uses?: number;
+}
+
+export type SkillKind = "strike" | "heal";
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  kind: SkillKind;
+  power: number;
+}
+
 export interface ClassDef {
   id: string;
   name: string;
+  color?: string;
   maxHp: number;
   attack: number;
   defense: number;
   moveRange: number;
   minRange: number;
   maxRange: number;
+  items?: string[];
+  skill?: string;
+  promotion?: string;
 }
 
 export type Side = "player" | "enemy";
@@ -31,6 +56,7 @@ export interface UnitSpawn {
   side: Side;
   x: number;
   y: number;
+  items?: string[];
 }
 
 export type VariableValue = string | number | boolean;
@@ -60,7 +86,10 @@ export type EventCommand =
   | { type: "if"; condition: ConditionDef; then: EventCommand[]; else?: EventCommand[] }
   | { type: "objective"; text: string }
   | { type: "victory" }
-  | { type: "defeat" };
+  | { type: "defeat" }
+  | { type: "promote"; unit: string }
+  | { type: "giveItem"; unit: string; item: string; uses?: number }
+  | { type: "custom"; customType: string; args: Record<string, unknown> };
 
 export interface MapEvent {
   id: string;
@@ -84,6 +113,10 @@ export interface GameDef {
   terrainLegend: Record<string, string>;
   terrain: TerrainDef[];
   classes: ClassDef[];
+  items: ItemDef[];
+  skills: SkillDef[];
+  customCommands: string[];
+  plugins: string[];
   maps: Record<string, string>;
 }
 
@@ -96,6 +129,9 @@ export interface UnitState {
   y: number;
   hp: number;
   acted: boolean;
+  items: { id: string; uses: number }[];
+  skillUsed: boolean;
+  promoted: boolean;
 }
 
 export type GameState = "playerPhase" | "enemyPhase" | "victory" | "defeat";

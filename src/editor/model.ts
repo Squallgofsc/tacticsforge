@@ -1,4 +1,4 @@
-import type { ClassDef, GameDef, MapDef, TerrainDef, UnitSpawn } from "../core/types";
+import type { ClassDef, GameDef, ItemDef, MapDef, SkillDef, TerrainDef, UnitSpawn } from "../core/types";
 
 export function cloneGame(game: GameDef): GameDef {
   return structuredClone(game);
@@ -16,12 +16,57 @@ export function upsertClass(game: GameDef, cls: ClassDef): GameDef {
   return next;
 }
 
-export function classInUse(maps: MapDef[], classId: string): string | null {
+export function classInUse(game: GameDef, maps: MapDef[], classId: string): string | null {
   for (const map of maps) {
     const unit = map.units.find((u) => u.class === classId);
     if (unit) return `${map.id} : unité "${unit.id}"`;
   }
+  const promoting = game.classes.find((c) => c.promotion === classId);
+  if (promoting) return `promotion de "${promoting.id}"`;
   return null;
+}
+
+export function upsertItem(game: GameDef, item: ItemDef): GameDef {
+  const next = cloneGame(game);
+  const index = next.items.findIndex((i) => i.id === item.id);
+  if (index >= 0) next.items[index] = item;
+  else next.items.push(item);
+  return next;
+}
+
+export function itemUsage(game: GameDef, maps: MapDef[], itemId: string): string | null {
+  const cls = game.classes.find((c) => c.items?.includes(itemId));
+  if (cls) return `classe "${cls.id}"`;
+  for (const map of maps) {
+    const unit = map.units.find((u) => u.items?.includes(itemId));
+    if (unit) return `${map.id} : unité "${unit.id}"`;
+  }
+  return null;
+}
+
+export function deleteItem(game: GameDef, itemId: string): GameDef {
+  const next = cloneGame(game);
+  next.items = next.items.filter((i) => i.id !== itemId);
+  return next;
+}
+
+export function upsertSkill(game: GameDef, skill: SkillDef): GameDef {
+  const next = cloneGame(game);
+  const index = next.skills.findIndex((s) => s.id === skill.id);
+  if (index >= 0) next.skills[index] = skill;
+  else next.skills.push(skill);
+  return next;
+}
+
+export function skillUsage(game: GameDef, _maps: MapDef[], skillId: string): string | null {
+  const cls = game.classes.find((c) => c.skill === skillId);
+  return cls ? `classe "${cls.id}"` : null;
+}
+
+export function deleteSkill(game: GameDef, skillId: string): GameDef {
+  const next = cloneGame(game);
+  next.skills = next.skills.filter((s) => s.id !== skillId);
+  return next;
 }
 
 export function deleteClass(game: GameDef, classId: string): GameDef {
