@@ -17,6 +17,7 @@ export class GameEngine {
   private battles = new Map<string, Battle>();
   private reach = new Map<string, number>();
   private turn = 1;
+  private deaths: UnitState[] = [];
 
   constructor(game: GameDef, maps: MapDef[], startMapId?: string) {
     this.game = game;
@@ -139,9 +140,15 @@ export class GameEngine {
     const attackerClass = this.classOf(attacker.classId);
     const targetClass = this.classOf(target.classId);
     target.hp = Math.max(0, target.hp - computeDamage(attackerClass, targetClass, this.terrainOf(target.x, target.y)));
+    if (target.hp === 0) this.deaths.push(target);
     if (target.hp > 0 && canCounter(targetClass, this.attackDistance(attacker, target))) {
       attacker.hp = Math.max(0, attacker.hp - computeDamage(targetClass, attackerClass, this.terrainOf(attacker.x, attacker.y)));
+      if (attacker.hp === 0) this.deaths.push(attacker);
     }
+  }
+
+  drainDeaths(): UnitState[] {
+    return this.deaths.splice(0);
   }
 
   wait(): void {

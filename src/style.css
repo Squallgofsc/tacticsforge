@@ -137,3 +137,71 @@ canvas {
   font-size: 13px;
   white-space: pre-wrap;
 }
+
+.tf-objective {
+  min-height: 18px;
+  margin-bottom: 6px;
+  color: #f0c674;
+  font-size: 14px;
+}
+
+.tf-dialog {
+  background: #24282f;
+  border: 2px solid #2f6fd0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 8px;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.tf-dialog-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.event-item {
+  background: #1e2126;
+  border: 1px solid #3a3f47;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.event-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.event-head strong {
+  font-size: 13px;
+}
+
+.event-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+textarea.tf-json {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  background: #1e2126;
+  color: #d7dae0;
+  border: 1px solid #444;
+  border-radius: 3px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  padding: 6px;
+}
+
+.event-item button {
+  margin-top: 4px;
+}

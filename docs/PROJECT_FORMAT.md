@@ -78,12 +78,65 @@ mon-jeu/
 | `side` | string | `player` ou `enemy` |
 | `x`, `y` | number | position de départ, dans les limites de la carte |
 
+### events (tableau, optionnel)
+
+Chaque événement associe un **déclencheur** à une liste de **commandes** exécutées dans l'ordre. Les ids d'événement sont uniques dans la carte ; un événement à déclencheur ponctuel (début de carte, visite de case, mort d'unité, début de tour avec numéro) ne s'exécute qu'une fois par partie.
+
+```jsonc
+{
+  "events": [
+    {
+      "id": "intro",
+      "trigger": { "kind": "mapStart" },
+      "commands": [
+        { "type": "objective", "text": "Vaincre tous les brigands" },
+        { "type": "message", "text": "Sir Roland : En avant !" },
+        { "type": "choice", "text": "Quel plan ?", "options": ["Frontal", "Prudent"], "variable": "plan" },
+        { "type": "if", "condition": { "variable": "plan", "op": "equals", "value": "Prudent" }, "then": [ /* … */ ], "else": [ /* … */ ] }
+      ]
+    }
+  ]
+}
+```
+
+#### trigger
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `kind` | string | `mapStart`, `turnStart`, `tileVisit` ou `unitDeath` |
+| `turn` | number ? | `turnStart` uniquement : numéro de tour (1-based) ; si absent, l'événement se rejoue à chaque tour |
+| `side` | string ? | `turnStart` uniquement : `player` ou `enemy` |
+| `x`, `y` | number ? | `tileVisit` uniquement : case surveillée |
+| `unit` | string ? | `unitDeath` uniquement : référence à une unité de la carte |
+
+#### command
+
+| `type` | Clés | Effet |
+| --- | --- | --- |
+| `message` | `text` | affiche une boîte de dialogue |
+| `choice` | `text`, `options` (≥ 2), `variable` | affiche un choix ; la valeur choisie est stockée dans la variable |
+| `setVariable` | `name`, `value` (string, number ou boolean) | définit une variable d'événement |
+| `addVariable` | `name`, `value` (number) | incrémente une variable (0 si absente) |
+| `if` | `condition`, `then`, `else` ? | exécute la branche selon la condition |
+| `objective` | `text` | définit l'objectif affiché pendant la carte |
+| `victory` | — | force la victoire et interrompt la chaîne |
+| `defeat` | — | force la défaite et interrompt la chaîne |
+
+#### condition
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `variable` | string | nom de la variable testée |
+| `op` | string | `equals`, `greaterThan` ou `lessThan` |
+| `value` | string, number ou boolean | valeur de comparaison (`greaterThan`/`lessThan` exigent des nombres) |
+
 ## Règles de jeu standardisées (v0)
 
 - Les unités démarrent à `maxHp` de leur classe.
 - Dégâts : `max(1, round((attack - defense) * (1 - defenseBonus_terrain_défenseur / 100)))`.
 - Riposte : si le défenseur survit et que la distance est dans sa portée, il riposte avec la même formule.
-- Victoire : tous les ennemis hors de combat. Défaite : tous les joueurs hors de combat.
+- Victoire : tous les ennemis hors de combat, ou commande `victory`. Défaite : tous les joueurs hors de combat, ou commande `defeat`.
+- Événements : `mapStart` au chargement de la carte, `tileVisit` quand une unité du joueur finit son déplacement sur la case, `unitDeath` quand une unité tombe au combat, `turnStart` au début de chaque tour du joueur.
 
 ## Décisions de conception (issues de l'audit)
 

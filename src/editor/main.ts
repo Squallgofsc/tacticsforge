@@ -1,7 +1,8 @@
 import gameRaw from "../../games/demo/game.json";
 import mapRaw from "../../games/demo/maps/chapter1.json";
-import type { GameDef, MapDef, Side } from "../core/types";
+import type { GameDef, MapDef, MapEvent, Side } from "../core/types";
 import { GameEngine } from "../core/engine";
+import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
 import { mountRuntime, type RuntimeHandle } from "../runtime/app";
 import "../style.css";
@@ -25,7 +26,7 @@ interface EditorState {
   mapId: string;
 }
 
-type TabId = "terrains" | "classes" | "map" | "play" | "export";
+type TabId = "terrains" | "classes" | "map" | "events" | "play" | "export";
 
 interface UiState {
   tab: TabId;
@@ -88,6 +89,7 @@ function render(): void {
     ["terrains", "Terrains"],
     ["classes", "Classes"],
     ["map", "Carte"],
+    ["events", "Événements"],
     ["play", "Tester"],
     ["export", "Exporter"],
   ];
@@ -107,6 +109,7 @@ function render(): void {
   if (ui.tab === "terrains") renderTerrains(body);
   else if (ui.tab === "classes") renderClasses(body);
   else if (ui.tab === "map") renderMap(body);
+  else if (ui.tab === "events") renderEvents(body);
   else if (ui.tab === "play") renderPlay(body);
   else renderExport(body);
 }
@@ -465,6 +468,139 @@ function drawMapCanvas(canvas: HTMLCanvasElement, map: MapDef): void {
   }
 }
 
+function updateEvents(mapId: string, events: MapEvent[]): void {
+  state.maps = state.maps.map((m) => (m.id === mapId ? { ...m, events } : m));
+}
+
+function renderEvents(body: HTMLDivElement): void {
+  const map = currentMap();
+  const listPanel = panel(`Événements — ${map.name}`);
+  if (map.events.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "legend";
+    empty.textContent = "Aucun événement sur cette carte.";
+    listPanel.append(empty);
+  }
+  map.events.forEach((event, index) => {
+    const item = document.createElement("div");
+    item.className = "event-item";
+    const head = document.createElement("div");
+    head.className = "event-head";
+    const idLabel = document.createElement("strong");
+    idLabel.textContent = event.id;
+    const kindSelect = document.createElement("select");
+    for (const kind of ["mapStart", "turnStart", "tileVisit", "unitDeath"] as const) {
+      const option = document.createElement("option");
+      option.value = kind;
+      option.textContent =
+        kind === "mapStart" ? "Début de carte" : kind === "turnStart" ? "Début de tour" : kind === "tileVisit" ? "Visite de case" : "Mort d'une unité";
+      if (event.trigger.kind === kind) option.selected = true;
+      kindSelect.append(option);
+    }
+    kindSelect.addEventListener("change", () => {
+      const kind = kindSelect.value as MapEvent["trigger"]["kind"];
+      const trigger: MapEvent["trigger"] = { kind };
+      if (kind === "turnStart") trigger.turn = 1;
+      if (kind === "tileVisit") {
+        trigger.x = 0;
+        trigger.y = 0;
+      }
+      if (kind === "unitDeath") trigger.unit = map.units[0]?.id ?? "";
+      updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger } : e)));
+      render();
+    });
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.classList.add("danger");
+    del.addEventListener("click", () => {
+      updateEvents(map.id, map.events.filter((_, i) => i !== index));
+      render();
+    });
+    head.append(idLabel, kindSelect, del);
+    item.append(head);
+    const triggerFields = document.createElement("div");
+    triggerFields.className = "event-trigger";
+    if (event.trigger.kind === "turnStart") {
+      triggerFields.append("Tour :");
+      triggerFields.append(
+        numberInput(event.trigger.turn ?? 1, (v) => {
+          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, turn: v } } : e)));
+        }, 1, 9999),
+      );
+    } else if (event.trigger.kind === "tileVisit") {
+      triggerFields.append("Case (x, y) :");
+      triggerFields.append(
+        numberInput(event.trigger.x ?? 0, (v) => {
+          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, x: v } } : e)));
+        }, 0, map.width - 1),
+        numberInput(event.trigger.y ?? 0, (v) => {
+          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, y: v } } : e)));
+        }, 0, map.height - 1),
+      );
+    } else if (event.trigger.kind === "unitDeath") {
+      triggerFields.append("Unité :");
+      const unitSelect = document.createElement("select");
+      for (const unit of map.units) {
+        const option = document.createElement("option");
+        option.value = unit.id;
+        option.textContent = `${unit.name} (${unit.id})`;
+        if (unit.id === event.trigger.unit) option.selected = true;
+        unitSelect.append(option);
+      }
+      unitSelect.addEventListener("change", () => {
+        updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, unit: unitSelect.value } } : e)));
+      });
+      triggerFields.append(unitSelect);
+    } else {
+      triggerFields.textContent = "Déclencheur : début de partie";
+    }
+    item.append(triggerFields);
+    const commandsLabel = document.createElement("div");
+    commandsLabel.className = "legend";
+    commandsLabel.textContent = "Commandes (JSON) :";
+    item.append(commandsLabel);
+    const textarea = document.createElement("textarea");
+    textarea.className = "tf-json";
+    textarea.rows = Math.min(12, Math.max(3, event.commands.length * 2 + 1));
+    textarea.value = JSON.stringify(event.commands, null, 2);
+    const saveBtn = document.createElement("button");
+    saveBtn.textContent = "Enregistrer les commandes";
+    const feedback = document.createElement("div");
+    feedback.className = "valid-error";
+    saveBtn.addEventListener("click", () => {
+      try {
+        const commands = loadEvents([{ id: event.id, trigger: event.trigger, commands: JSON.parse(textarea.value) }], "commandes", new Set(map.units.map((u) => u.id)))[0].commands;
+        updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, commands } : e)));
+        feedback.className = "valid-ok";
+        feedback.textContent = "Commandes enregistrées ✓";
+      } catch (error) {
+        feedback.className = "valid-error";
+        feedback.textContent = error instanceof Error ? error.message : String(error);
+      }
+    });
+    item.append(textarea, saveBtn, feedback);
+    listPanel.append(item);
+  });
+  const addBtn = document.createElement("button");
+  addBtn.textContent = "+ Nouvel événement";
+  addBtn.addEventListener("click", () => {
+    const event: MapEvent = {
+      id: `event-${map.events.length + 1}`,
+      trigger: { kind: "mapStart" },
+      commands: [{ type: "message", text: "Nouveau message" }],
+    };
+    updateEvents(map.id, [...map.events, event]);
+    render();
+  });
+  listPanel.append(addBtn);
+  const hint = document.createElement("div");
+  hint.className = "legend";
+  hint.textContent =
+    "Types de commande : message, choice, setVariable, addVariable, if, objective, victory, defeat. Les événements de début de tour sans numéro se rejouent à chaque tour.";
+  listPanel.append(hint);
+  body.append(listPanel);
+}
+
 function renderPlay(body: HTMLDivElement): void {
   const error = validate();
   if (error) {
@@ -485,7 +621,7 @@ function renderPlay(body: HTMLDivElement): void {
   const { game, mapFiles } = serialize();
   const { game: loaded, maps } = loadGame(game, mapFiles);
   const engine = new GameEngine(loaded, maps, state.mapId);
-  ui.runtime = mountRuntime(host, engine);
+  ui.runtime = mountRuntime(host, engine, { events: maps.find((m) => m.id === state.mapId)?.events ?? [] });
 }
 
 function renderExport(body: HTMLDivElement): void {
@@ -501,10 +637,45 @@ function renderExport(body: HTMLDivElement): void {
   for (const map of state.maps) {
     const mapBtn = document.createElement("button");
     mapBtn.textContent = `Télécharger maps/${map.id}.json`;
-    mapBtn.addEventListener("click", () => download(`maps-${map.id}.json`, JSON.stringify(map, null, 2)));
+    mapBtn.addEventListener("click", () => download(`maps-${map.id}.json`, JSON.stringify({ ...map, id: undefined }, null, 2)));
     exportPanel.append(mapBtn);
   }
-  body.append(exportPanel);
+  const importPanel = panel("Importer un projet");
+  const importHint = document.createElement("div");
+  importHint.className = "legend";
+  importHint.textContent = "Sélectionnez game.json et les fichiers de carte (maps-<id>.json ou <id>.json).";
+  importPanel.append(importHint);
+  const importInput = document.createElement("input");
+  importInput.type = "file";
+  importInput.multiple = true;
+  importInput.accept = ".json,application/json";
+  importInput.addEventListener("change", async () => {
+    const files = Array.from(importInput.files ?? []);
+    if (files.length === 0) return;
+    try {
+      let importedGame: unknown = null;
+      const mapFiles: Record<string, unknown> = {};
+      for (const file of files) {
+        const json: unknown = JSON.parse(await file.text());
+        if (file.name === "game.json") {
+          importedGame = json;
+        } else {
+          const id = file.name.replace(/\.json$/, "").replace(/^maps-/, "");
+          mapFiles[id] = json;
+        }
+      }
+      if (!importedGame) throw new Error("fichier game.json manquant");
+      const loaded = loadGame(importedGame, mapFiles);
+      state.game = loaded.game;
+      state.maps = loaded.maps;
+      state.mapId = loaded.maps[0]?.id ?? state.mapId;
+      render();
+    } catch (error) {
+      alert(`Import impossible : ${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
+  importPanel.append(importInput);
+  body.append(exportPanel, importPanel);
 }
 
 function download(filename: string, content: string): void {

@@ -11,13 +11,14 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Format de projet** : dossier JSON lisible et versionnable dans git, validation stricte avec messages d'erreur pédagogiques
 - **Différenciation** : multiplateforme là où SRPG Studio est Windows-only, format ouvert là où il utilise une archive opaque
 
-## État actuel (phase 3 — éditeur minimal)
+## État actuel (phase 4 — événements et narration)
 
 - Spécification du format de projet v0 : [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)
 - Noyau TypeScript : validation stricte, portée de déplacement (BFS), combat, moteur de phases
-- Rendu canvas sans assets (palette de couleurs)
-- **Éditeur web minimal** (`editor.html`) : éditeur de terrains et de classes (base de données), éditeur de cartes (peinture de terrain, placement d'unités, redimensionnement), test de jeu intégré avec validation en continu, export JSON
-- Projet de démonstration éditable : `games/demo/`
+- **Système d'événements** : déclencheurs (début de carte, début de tour, visite de case, mort d'unité), commandes (dialogue, choix, variables, conditions, objectif, victoire/défaite), variables persistantes
+- Rendu canvas sans assets (palette de couleurs) et boîtes de dialogue dans le runtime
+- **Éditeur web** (`editor.html`) : base de données (terrains, classes), éditeur de cartes (peinture de terrain, placement d'unités, redimensionnement), éditeur d'événements, test de jeu intégré avec validation en continu, import/export JSON du projet
+- Projet de démonstration éditable et scénarisé : `games/demo/`
 - CI GitHub Actions : typecheck + tests + build à chaque push
 - Tests : `npm test`
 

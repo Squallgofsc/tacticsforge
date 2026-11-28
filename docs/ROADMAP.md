@@ -18,11 +18,11 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Validation en continu dans l'éditeur
 - [ ] Import de fichiers projet (l'export existe ; l'import arrive en phase 4)
 
-## Phase 4 — Événements et narration
-- [ ] Spécification du système d'événements (déclencheurs, commandes, variables, conditions)
-- [ ] Dialogues, choix, objectifs de carte
-- [ ] Éditeur d'événements visuel
-- [ ] Import de fichiers projet dans l'éditeur
+## Phase 4 — Événements et narration (terminé)
+- [x] Spécification du système d'événements (déclencheurs, commandes, variables, conditions)
+- [x] Dialogues, choix, objectifs de carte
+- [x] Éditeur d'événements (formulaire de déclencheurs + commandes JSON, v1 graphique à venir)
+- [x] Import de fichiers projet dans l'éditeur
 
 ## Phase 5 — Écosystème
 - [ ] Objets, compétences, équipement, promotion de classes
