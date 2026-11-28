@@ -38,6 +38,10 @@ npm run build:game # export autonome d'un projet (défaut : games/demo)
 
 Voir [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Historique des décisions
+
+Le journal de bord de la conversation fondatrice (cadre juridique, audit, choix d'architecture, phases) : [docs/JOURNAL.md](docs/JOURNAL.md).
+
 ## Cadre juridique
 
 Projet *clean room* : ce dépôt ne contient et ne contiendra jamais de code, d'assets, de nom ou d'élément de marque provenant de SRPG Studio, de SapphireSoft, de Nintendo ou d'Intelligent Systems. Les mécaniques de jeu ne sont pas protégées par le droit d'auteur (précédent Tear Ring Saga, 2001) ; tout ce qui est expression (assets, noms, UI) est créé original ou sous licence libre. Le projet n'est affilié à aucun éditeur. Les dépôts étudiés (LT-Maker, MIT ; OpenTacticsEngine, GPL-3.0) n'ont fourni que des enseignements d'architecture via leur documentation publique — aucun code GPL n'est copié.
