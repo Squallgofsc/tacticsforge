@@ -1,0 +1,22 @@
+{
+  "name": "Chapitre 1 : La Vallée de Fer",
+  "width": 12,
+  "height": 8,
+  "rows": [
+    "ww........ww",
+    "w..........w",
+    "....ff......",
+    "..m.f..f.m..",
+    "......f.....",
+    "..m.....m..w",
+    "...........w",
+    "ww.......www"
+  ],
+  "units": [
+    { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 },
+    { "id": "ela", "name": "Ela", "class": "archer", "side": "player", "x": 3, "y": 5 },
+    { "id": "brigand-1", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 9, "y": 2 },
+    { "id": "brigand-2", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 10, "y": 4 },
+    { "id": "brigand-3", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 8, "y": 6 }
+  ]
+}

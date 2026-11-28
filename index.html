@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TacticsForge</title>
+    <style>
+      body {
+        background: #1e2126;
+        color: #d7dae0;
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      #controls {
+        margin: 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      button {
+        padding: 6px 14px;
+        background: #2f3640;
+        color: #d7dae0;
+        border: 1px solid #444;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #3a4250;
+      }
+      #status {
+        min-height: 20px;
+        margin-bottom: 8px;
+      }
+      canvas {
+        border: 2px solid #444;
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>TacticsForge</h1>
+    <div id="controls">
+      <button id="wait">Attendre</button>
+      <button id="endTurn">Fin du tour</button>
+      <span id="status"></span>
+    </div>
+    <canvas id="board"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

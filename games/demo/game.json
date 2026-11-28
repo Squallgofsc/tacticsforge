@@ -1,0 +1,17 @@
+{
+  "title": "La Vallée de Fer",
+  "formatVersion": 1,
+  "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
+  "terrain": [
+    { "id": "plain", "name": "Plaine", "color": "#7ec850", "moveCost": 1, "defenseBonus": 0 },
+    { "id": "forest", "name": "Forêt", "color": "#3e8948", "moveCost": 2, "defenseBonus": 20 },
+    { "id": "mountain", "name": "Montagne", "color": "#9a7b5f", "moveCost": 3, "defenseBonus": 30 },
+    { "id": "water", "name": "Rivière", "color": "#4a90d9", "moveCost": 0, "defenseBonus": 0 }
+  ],
+  "classes": [
+    { "id": "knight", "name": "Chevalier", "maxHp": 30, "attack": 12, "defense": 8, "moveRange": 4, "minRange": 1, "maxRange": 1 },
+    { "id": "archer", "name": "Archer", "maxHp": 22, "attack": 11, "defense": 4, "moveRange": 5, "minRange": 2, "maxRange": 2 },
+    { "id": "brigand", "name": "Brigand", "maxHp": 24, "attack": 10, "defense": 5, "moveRange": 4, "minRange": 1, "maxRange": 1 }
+  ],
+  "maps": { "chapter1": "maps/chapter1.json" }
+}

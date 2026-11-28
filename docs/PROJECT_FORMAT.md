@@ -1,0 +1,93 @@
+# Format de projet — spécification v0
+
+Un projet TacticsForge est un **dossier de fichiers texte lisibles**, versionnable dans git, contrairement à l'archive opaque (`data.dts`) de SRPG Studio. Chaque référence à un identifiant inexistant est une **erreur de chargement**, jamais un silence.
+
+## Structure
+
+```
+mon-jeu/
+  game.json            métadonnées, légende de terrain, terrains, classes, index des cartes
+  maps/<id>.json       une carte de bataille par fichier
+  (prévu v1) data/items.json, data/skills.json, data/events.json, scripts/, assets/
+```
+
+## Règles de validation
+
+- Tout objet lu **refuse une clé inconnue**. Le message nomme le fichier, l'entrée et la clé, et propose la clé la plus proche : `maps/chapter1.json: unit "brigand-1": unknown key "clsss" - did you mean "class"?`
+- Les identifiants (`id`, `class`, `side`, terrains) sont des chaînes uniques dans leur liste ; toute référence inconnue est une erreur.
+- Les nombres sont bornés : `moveCost` ≥ 0 (0 = infranchissable), `defenseBonus` 0–100, `maxHp` ≥ 1, `minRange` ≤ `maxRange`, `formatVersion` = 1.
+- Les cartes vérifient : `rows` de longueur `width`, exactement `height` lignes, chaque caractère présent dans `terrainLegend`, chaque unité dans les limites de la carte.
+
+## game.json
+
+```jsonc
+{
+  "title": "La Vallée de Fer",       // titre du jeu
+  "formatVersion": 1,                // version du format (1 à ce jour)
+  "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
+  "terrain": [ /* voir ci-dessous */ ],
+  "classes": [ /* voir ci-dessous */ ],
+  "maps": { "chapter1": "maps/chapter1.json" }
+}
+```
+
+### terrain (tableau)
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `id` | string | identifiant unique |
+| `name` | string | nom affiché |
+| `color` | string | couleur hexadécimale de rendu (le runtime sans assets l'utilise) |
+| `moveCost` | number | coût de déplacement, 0 = infranchissable |
+| `defenseBonus` | number | réduction des dégâts subis, en %, 0–100 |
+
+### classes (tableau)
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `id` | string | identifiant unique |
+| `name` | string | nom affiché |
+| `maxHp` | number | points de vie maximum |
+| `attack` | number | attaque brute |
+| `defense` | number | défense |
+| `moveRange` | number | portée de déplacement par tour |
+| `minRange` | number | distance d'attaque minimale |
+| `maxRange` | number | distance d'attaque maximale |
+
+## maps/<id>.json
+
+```jsonc
+{
+  "name": "Chapitre 1 : La Vallée de Fer",
+  "width": 12,
+  "height": 8,
+  "rows": [ "ww........ww", "..." ],   // width caractères par ligne, height lignes
+  "units": [
+    { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 }
+  ]
+}
+```
+
+### unit (objet du tableau `units`)
+
+| Clé | Type | Description |
+| --- | --- | --- |
+| `id` | string | identifiant unique dans la carte |
+| `name` | string | nom affiché |
+| `class` | string | référence à une classe de `game.json` |
+| `side` | string | `player` ou `enemy` |
+| `x`, `y` | number | position de départ, dans les limites de la carte |
+
+## Règles de jeu standardisées (v0)
+
+- Les unités démarrent à `maxHp` de leur classe.
+- Dégâts : `max(1, round((attack - defense) * (1 - defenseBonus_terrain_défenseur / 100)))`.
+- Riposte : si le défenseur survit et que la distance est dans sa portée, il riposte avec la même formule.
+- Victoire : tous les ennemis hors de combat. Défaite : tous les joueurs hors de combat.
+
+## Décisions de conception (issues de l'audit)
+
+1. **Dossier lisible plutôt qu'archive** : diff git significatif, outils externes triviaux, pas de format chiffré à contourner.
+2. **Erreurs pédagogiques** : la charge entière échoue avec le premier problème rencontré, nommé précisément (leçon du format strict d'OpenTacticsEngine, réimplémentée de zéro).
+3. **Rendu découplé des données** : la couleur de terrain vit dans les données du jeu, pas dans le moteur — un futur éditeur n'a rien à deviner.
+4. **Idempotence** : le moteur clone l'état au chargement ; les fichiers du projet ne sont jamais mutés pendant une partie.
