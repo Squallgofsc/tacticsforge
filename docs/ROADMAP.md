@@ -11,16 +11,18 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Rendu canvas sans assets + démo jouable
 - [ ] Sauvegarde/chargement de partie (sérialisation de l'état)
 
-## Phase 3 — Éditeur minimal
-- [ ] Éditeur de base de données (classes, unités, terrains) en formulaires
-- [ ] Éditeur de cartes (peinture de terrain, placement d'unités)
-- [ ] Test de jeu depuis l'éditeur
-- [ ] Validation en continu dans l'éditeur
+## Phase 3 — Éditeur minimal (terminé)
+- [x] Éditeur de base de données (classes, terrains) en formulaires
+- [x] Éditeur de cartes (peinture de terrain, placement d'unités, redimensionnement)
+- [x] Test de jeu depuis l'éditeur
+- [x] Validation en continu dans l'éditeur
+- [ ] Import de fichiers projet (l'export existe ; l'import arrive en phase 4)
 
 ## Phase 4 — Événements et narration
 - [ ] Spécification du système d'événements (déclencheurs, commandes, variables, conditions)
 - [ ] Dialogues, choix, objectifs de carte
 - [ ] Éditeur d'événements visuel
+- [ ] Import de fichiers projet dans l'éditeur
 
 ## Phase 5 — Écosystème
 - [ ] Objets, compétences, équipement, promotion de classes
