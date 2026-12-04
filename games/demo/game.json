@@ -1,0 +1,44 @@
+{
+  "title": "La Vallée de Fer",
+  "formatVersion": 1,
+  "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
+  "terrain": [
+    { "id": "plain", "name": "Plaine", "color": "#7ec850", "moveCost": 1, "defenseBonus": 0, "sprite": "assets/sprites/terrain/plain.png" },
+    { "id": "forest", "name": "Forêt", "color": "#3e8948", "moveCost": 2, "defenseBonus": 20, "sprite": "assets/sprites/terrain/forest.png" },
+    { "id": "mountain", "name": "Montagne", "color": "#9a7b5f", "moveCost": 3, "defenseBonus": 30, "sprite": "assets/sprites/terrain/mountain.png" },
+    { "id": "water", "name": "Rivière", "color": "#4a90d9", "moveCost": 0, "defenseBonus": 0, "sprite": "assets/sprites/terrain/water.png" }
+  ],
+  "classes": [
+    { "id": "knight", "name": "Chevalier", "color": "#2f6fd0", "maxHp": 30, "attack": 12, "defense": 8, "moveRange": 4, "minRange": 1, "maxRange": 1, "items": ["lame-longue"], "skill": "fureur", "promotion": "paladin" },
+    { "id": "paladin", "name": "Paladin", "color": "#7a4fd0", "maxHp": 40, "attack": 15, "defense": 11, "moveRange": 5, "minRange": 1, "maxRange": 1 },
+    { "id": "archer", "name": "Archer", "color": "#3aa655", "maxHp": 22, "attack": 11, "defense": 4, "moveRange": 5, "minRange": 2, "maxRange": 2, "items": ["arc-long"] },
+    { "id": "brigand", "name": "Brigand", "color": "#c0392b", "maxHp": 24, "attack": 10, "defense": 5, "moveRange": 4, "minRange": 1, "maxRange": 1 }
+  ],
+  "items": [
+    { "id": "lame-longue", "name": "Lame longue", "kind": "weapon", "attack": 2 },
+    { "id": "arc-long", "name": "Arc long", "kind": "weapon", "attack": 1 },
+    { "id": "armure-cuir", "name": "Armure de cuir", "kind": "armor", "defense": 2 },
+    { "id": "potion", "name": "Potion", "kind": "consumable", "heal": 10, "uses": 2 }
+  ],
+  "skills": [
+    { "id": "fureur", "name": "Fureur", "kind": "strike", "power": 6 },
+    { "id": "premier-soin", "name": "Premier soin", "kind": "heal", "power": 8 }
+  ],
+  "sounds": {
+    "select": "assets/sfx/select.ogg",
+    "move": "assets/sfx/move.ogg",
+    "attack": "assets/sfx/attack.ogg",
+    "attackBow": "assets/sfx/attackBow.ogg",
+    "death": "assets/sfx/death.ogg",
+    "heal": "assets/sfx/heal.ogg",
+    "item": "assets/sfx/item.ogg",
+    "promote": "assets/sfx/promote.ogg",
+    "turnStart": "assets/sfx/turnStart.ogg",
+    "cancel": "assets/sfx/cancel.ogg",
+    "victory": "assets/sfx/victory.ogg",
+    "defeat": "assets/sfx/defeat.ogg"
+  },
+  "customCommands": [],
+  "plugins": [],
+  "maps": { "chapter1": "maps/chapter1.json" }
+}

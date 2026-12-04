@@ -1,0 +1,80 @@
+{
+  "name": "Chapitre 1 : La Vallée de Fer",
+  "width": 12,
+  "height": 8,
+  "rows": [
+    "ww........ww",
+    "w..........w",
+    "....ff......",
+    "..m.f..f.m..",
+    "......f.....",
+    "..m.....m..w",
+    "...........w",
+    "ww.......www"
+  ],
+  "units": [
+    { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 },
+    { "id": "ela", "name": "Ela", "class": "archer", "side": "player", "x": 3, "y": 5 },
+    { "id": "brigand-1", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 9, "y": 2 },
+    { "id": "brigand-2", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 10, "y": 4 },
+    { "id": "brigand-3", "name": "Brigand", "class": "brigand", "side": "enemy", "x": 8, "y": 6 }
+  ],
+  "events": [
+    {
+      "id": "intro",
+      "trigger": { "kind": "mapStart" },
+      "commands": [
+        { "type": "objective", "text": "Vaincre tous les brigands" },
+        { "type": "message", "text": "Sir Roland : Voilà la Vallée de Fer. Les brigands ont établi leur camp au fond de la vallée." },
+        {
+          "type": "choice",
+          "text": "Ela : On les affronte directement ?",
+          "options": ["Attaque frontale", "Prudence"],
+          "variable": "plan"
+        },
+        {
+          "type": "if",
+          "condition": { "variable": "plan", "op": "equals", "value": "Prudence" },
+          "then": [
+            { "type": "message", "text": "Sir Roland : Bien. Progressez case par case, la forêt offre une bonne couverture." }
+          ],
+          "else": [
+            { "type": "message", "text": "Sir Roland : Parfait. Chargeons ! Le terrain montagneux nous protégera de leurs flèches." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "renforts-rumeur",
+      "trigger": { "kind": "turnStart", "turn": 3 },
+      "commands": [
+        { "type": "message", "text": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs." }
+      ]
+    },
+    {
+      "id": "avant-poste",
+      "trigger": { "kind": "tileVisit", "x": 8, "y": 6 },
+      "commands": [
+        { "type": "setVariable", "name": "avantPostePris", "value": true },
+        { "type": "message", "text": "Vous atteignez l'avant-poste abandonné des brigands." }
+      ]
+    },
+    {
+      "id": "chef-abattu",
+      "trigger": { "kind": "unitDeath", "unit": "brigand-3" },
+      "commands": [
+        { "type": "message", "text": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir." },
+        { "type": "giveItem", "unit": "ela", "item": "potion" },
+        { "type": "addVariable", "name": "prestige", "value": 1 }
+      ]
+    },
+    {
+      "id": "consécration",
+      "trigger": { "kind": "turnStart", "turn": 5 },
+      "commands": [
+        { "type": "message", "text": "Une lumière dorée entoure Sir Roland : sa foi est récompensée." },
+        { "type": "promote", "unit": "sir-roland" }
+      ]
+    }
+  ]
+}
