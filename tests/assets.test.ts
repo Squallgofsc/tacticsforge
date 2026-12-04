@@ -38,10 +38,13 @@ describe("asset fields", () => {
     expect(maps[0].music).toBe("assets/music/map-theme.ogg");
   });
 
-  it("defaults to empty sounds and no asset fields", () => {
-    const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
+  it("falls back to procedural rendering when asset fields are absent", () => {
+    const raw = JSON.parse(JSON.stringify(gameRaw));
+    delete raw.sounds;
+    for (const terrain of raw.terrain) delete terrain.sprite;
+    const { game, maps } = loadGame(raw, { chapter1: mapRaw });
     expect(game.sounds).toEqual({});
-    expect(game.classes[0].sprite).toBeUndefined();
+    expect(game.terrain.every((terrain) => terrain.sprite === undefined)).toBe(true);
     expect(maps[0].music).toBeUndefined();
   });
 

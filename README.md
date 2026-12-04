@@ -19,7 +19,7 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Objets, compétences, promotion** : armes/armures/consommables avec usages, compétences une fois par bataille, classes évoluées
 - **API de plugins JavaScript** : [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
 - **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
-- Rendu 100 % procédural sans assets (politique CC0 : [docs/ASSETS.md](docs/ASSETS.md))
+- Rendu procédural sans assets requis + pack CC0 embarqué dans la démo (tuiles Kenney, sons, jingles : [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) et [docs/ASSETS.md](docs/ASSETS.md))
 - **Éditeur web** (`editor.html`) : base de données (terrains, classes, objets, compétences), éditeur de cartes, éditeur d'événements, plugins, test de jeu intégré avec validation en continu, import/export JSON du projet
 - Projet de démonstration éditable et scénarisé : `games/demo/`
 - CI GitHub Actions : typecheck + tests + build à chaque push

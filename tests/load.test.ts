@@ -13,6 +13,17 @@ describe("loadGame", () => {
     expect(maps[0].units).toHaveLength(5);
   });
 
+  it("bundles default assets in the demo project", () => {
+    const { game } = loadGame(gameRaw, { chapter1: mapRaw });
+    for (const terrain of game.terrain) {
+      expect(terrain.sprite).toMatch(/^assets\/sprites\/terrain\//);
+    }
+    expect(Object.keys(game.sounds ?? {})).toHaveLength(12);
+    for (const soundPath of Object.values(game.sounds ?? {})) {
+      expect(soundPath).toMatch(/^assets\/sfx\//);
+    }
+  });
+
   it("rejects an unknown key with a suggestion", () => {
     const broken = JSON.parse(JSON.stringify(mapRaw));
     broken.units[0].clsss = "knight";

@@ -59,6 +59,15 @@ Stratégie validée : assets générés par IA à partir de **figures historique
 
 **18 fichiers** pour une démo complète : 4 unités + 4 terrains + 3 portraits + 4 SFX (select, move, attack, death) + 3 musiques. Aucun asset n'est requis pour qu'un projet charge : le rendu procédural et le silence restent les fallbacks tant que les champs d'assets ne sont pas déclarés dans `game.json`.
 
+### Pack par défaut intégré (implémenté)
+
+La démo embarque un **pack CC0** (Kenney Asset Pack 1 — tuiles de terrain + effets sonores + jingles) directement dans le dépôt, sous `games/demo/assets/`. Concrètement :
+
+- compiler le jeu suffit : `npm run build` (démo servie par Vite) et `npm run build:game` (export autonome) copient le dossier `assets/` du projet — le jeu livré affiche des tuiles dessinées et joue des sons **sans aucune manipulation** ;
+- l'import de ressources (onglet **Assets** de l'éditeur) sert ensuite à **enrichir** : remplacer une tuile ou un son, ajouter les sprites de classes, portraits et icônes générés par IA ;
+- les sprites de classes, portraits et icônes ne sont pas encore fournis : le rendu procédural (couleurs, initiales) et le silence restent les replis pour ces catégories ;
+- traçabilité : [games/demo/assets/CREDITS.md](../games/demo/assets/CREDITS.md) (source Kenney, licence CC0, fichier source par asset ; licence complète dans `KENNEY-LICENSE.txt`).
+
 ### Intégration dans le moteur (implémentée)
 
 - `classes[].sprite` / `classes[].portrait` / `terrain[].sprite` : chemins relatifs au dossier du projet, éditables dans l'onglet **Assets** de l'éditeur.

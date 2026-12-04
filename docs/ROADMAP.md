@@ -30,6 +30,7 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Export de jeu autonome (`npm run build:game` : build statique du runtime + projet)
 - [x] Assets libres par défaut : rendu 100 % procédural piloté par les données, politique CC0 documentée
 - [x] Import de ressources externes : champs `sprite`/`portrait`/`sounds`/`music` dans le format, chargement PNG/OGG dans le runtime (fallback procédural), édition des chemins dans l'onglet Assets
+- [x] Pack CC0 embarqué (Kenney) : tuiles de terrain + sons + jingles livrés avec le jeu compilé, traçabilité dans `games/demo/assets/CREDITS.md` ; l'import sert à enrichir
 
 ## Phase 6 — Différenciation
 - [ ] Pack multiplateforme (Tauri desktop, PWA mobile)
