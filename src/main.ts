@@ -3,7 +3,10 @@ import mapRaw from "../games/demo/maps/chapter1.json";
 import { GameEngine } from "./core/engine";
 import { loadGame } from "./core/load";
 import { mountRuntime } from "./runtime/app";
+import { registerServiceWorker } from "./runtime/pwa";
 import "./style.css";
+
+registerServiceWorker();
 
 const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
 const engine = new GameEngine(game, maps, "chapter1");

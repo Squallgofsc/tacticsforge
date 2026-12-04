@@ -33,5 +33,5 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Pack CC0 embarqué (Kenney) : tuiles de terrain + sons + jingles livrés avec le jeu compilé, traçabilité dans `games/demo/assets/CREDITS.md` ; l'import sert à enrichir
 
 ## Phase 6 — Différenciation
-- [ ] Pack multiplateforme (Tauri desktop, PWA mobile)
-- [ ] Serveur MCP d'édition assistée par IA (leçon d'OpenTacticsEngine, à réimplémenter proprement)
+- [x] Pack multiplateforme : PWA (manifest + service worker) incluse au build ; scaffolding Tauri 2 dans `src-tauri/` ([docs/DESKTOP.md](DESKTOP.md))
+- [x] Serveur MCP d'édition assistée par IA : JSON-RPC stdio zéro dépendance, 4 outils (valider / lire / écrire + revalidation) ([docs/MCP.md](MCP.md))

@@ -6,6 +6,7 @@ import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
 import { mountRuntime, type RuntimeHandle } from "../runtime/app";
+import { registerServiceWorker } from "../runtime/pwa";
 import "../style.css";
 import {
   classInUse,
@@ -1030,4 +1031,5 @@ function download(filename: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
+registerServiceWorker();
 render();

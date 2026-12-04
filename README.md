@@ -18,6 +18,8 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Système d'événements** : déclencheurs (début de carte, début de tour, visite de case, mort d'unité), commandes (dialogue, choix, variables, conditions, objectif, promotion, objets, victoire/défaite), variables persistantes
 - **Objets, compétences, promotion** : armes/armures/consommables avec usages, compétences une fois par bataille, classes évoluées
 - **API de plugins JavaScript** : [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
+- **Serveur MCP d'édition assistée par IA** : [docs/MCP.md](docs/MCP.md)
+- **Desktop (Tauri) et PWA** : [docs/DESKTOP.md](docs/DESKTOP.md)
 - **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
 - Rendu procédural sans assets requis + pack CC0 embarqué dans la démo (tuiles Kenney, sons, jingles : [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) et [docs/ASSETS.md](docs/ASSETS.md))
 - **Éditeur web** (`editor.html`) : base de données (terrains, classes, objets, compétences), éditeur de cartes, éditeur d'événements, plugins, test de jeu intégré avec validation en continu, import/export JSON du projet
