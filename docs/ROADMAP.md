@@ -29,7 +29,7 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] API de plugins JavaScript (compatible dans l'esprit avec l'écosystème SRPG Studio, écrite depuis la documentation publique)
 - [x] Export de jeu autonome (`npm run build:game` : build statique du runtime + projet)
 - [x] Assets libres par défaut : rendu 100 % procédural piloté par les données, politique CC0 documentée
-- [ ] Import de ressources externes (sprites, sons) dans l'éditeur
+- [x] Import de ressources externes : champs `sprite`/`portrait`/`sounds`/`music` dans le format, chargement PNG/OGG dans le runtime (fallback procédural), édition des chemins dans l'onglet Assets
 
 ## Phase 6 — Différenciation
 - [ ] Pack multiplateforme (Tauri desktop, PWA mobile)

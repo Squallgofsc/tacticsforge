@@ -57,4 +57,13 @@ Stratégie validée : assets générés par IA à partir de **figures historique
 
 ### MVP
 
-**18 fichiers** pour une démo complète : 4 unités + 4 terrains + 3 portraits + 4 SFX (select, move, attack, death) + 3 musiques. Aucun asset n'est requis pour qu'un projet charge : le rendu procédural et le silence restent les fallbacks tant que les champs d'assets ne sont pas déclarés dans `game.json` (l'import de ressources est la dernière brique ouverte de la phase 5).
+**18 fichiers** pour une démo complète : 4 unités + 4 terrains + 3 portraits + 4 SFX (select, move, attack, death) + 3 musiques. Aucun asset n'est requis pour qu'un projet charge : le rendu procédural et le silence restent les fallbacks tant que les champs d'assets ne sont pas déclarés dans `game.json`.
+
+### Intégration dans le moteur (implémentée)
+
+- `classes[].sprite` / `classes[].portrait` / `terrain[].sprite` : chemins relatifs au dossier du projet, éditables dans l'onglet **Assets** de l'éditeur.
+- `game.json` → `sounds` : sons joués aux bons moments (sélection, déplacement, attaque mêlée ou à distance selon la portée de la classe, mort, début de tour, victoire/défaite).
+- `maps/<id>.json` → `music` : musique de carte en boucle (démarrage différé au premier clic si le navigateur bloque l'autoplay).
+- `message`/`choice` → `speaker` : affiche le portrait de la classe de l'unité qui parle dans les dialogues.
+- L'export autonome (`npm run build:game`) copie le dossier `assets/` du projet dans le build.
+- Prompts de génération de la démo : [games/demo/assets/PROMPTS.md](../games/demo/assets/PROMPTS.md).

@@ -1,18 +1,29 @@
 import { loadEvents } from "./events";
 import type { ClassDef, GameDef, ItemDef, MapDef, Side, SkillDef, TerrainDef, UnitSpawn } from "./types";
+import { SOUND_KEYS } from "./types";
 import { checkKeys, fail, hexColor, int, isObject, oneOf, ref, str, uniqueIds, ValidationError } from "./validate";
 
 export { ValidationError };
 
+function optStr(obj: Record<string, unknown>, key: string, path: string): string | undefined {
+  if (!(key in obj)) return undefined;
+  const value = obj[key];
+  if (typeof value !== "string" || value.length === 0) fail(path, `"${key}" must be a non-empty string`);
+  return value;
+}
+
 function loadTerrain(raw: unknown, path: string): TerrainDef {
-  checkKeys(raw, ["id", "name", "color", "moveCost", "defenseBonus"], path);
-  return {
+  checkKeys(raw, ["id", "name", "color", "moveCost", "defenseBonus", "sprite"], path);
+  const terrain: TerrainDef = {
     id: str(raw, "id", path),
     name: str(raw, "name", path),
     color: hexColor(raw, "color", path),
     moveCost: int(raw, "moveCost", path, 0, 9999),
     defenseBonus: int(raw, "defenseBonus", path, 0, 100),
   };
+  const sprite = optStr(raw, "sprite", path);
+  if (sprite) terrain.sprite = sprite;
+  return terrain;
 }
 
 function loadItem(raw: unknown, path: string): ItemDef {
@@ -41,7 +52,7 @@ function loadSkill(raw: unknown, path: string): SkillDef {
 function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>): ClassDef {
   checkKeys(
     raw,
-    ["id", "name", "color", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion"],
+    ["id", "name", "color", "sprite", "portrait", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion"],
     path,
   );
   const minRange = int(raw, "minRange", path, 1, 99);
@@ -58,6 +69,10 @@ function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<s
     maxRange,
   };
   if ("color" in raw) cls.color = hexColor(raw, "color", path);
+  const sprite = optStr(raw, "sprite", path);
+  if (sprite) cls.sprite = sprite;
+  const portrait = optStr(raw, "portrait", path);
+  if (portrait) cls.portrait = portrait;
   if ("items" in raw) {
     const list = raw["items"];
     if (!Array.isArray(list)) fail(path, `"items" must be an array of item ids`);
@@ -121,6 +136,21 @@ function loadUnit(
   return unit;
 }
 
+function loadSounds(raw: Record<string, unknown>, path: string): Record<string, string> {
+  const soundsRaw = raw["sounds"];
+  if (soundsRaw === undefined) return {};
+  if (!isObject(soundsRaw)) fail(path, `"sounds" must be an object`);
+  const sounds: Record<string, string> = {};
+  for (const [key, value] of Object.entries(soundsRaw)) {
+    if (!SOUND_KEYS.includes(key as (typeof SOUND_KEYS)[number])) {
+      fail(path, `"sounds"."${key}" is not a known sound key (expected one of ${SOUND_KEYS.join(", ")})`);
+    }
+    if (typeof value !== "string" || value.length === 0) fail(path, `"sounds"."${key}" must be a non-empty file path`);
+    sounds[key] = value;
+  }
+  return sounds;
+}
+
 function loadMap(
   raw: unknown,
   mapId: string,
@@ -130,7 +160,7 @@ function loadMap(
   customCommands: string[],
 ): MapDef {
   const path = `maps/${mapId}.json`;
-  checkKeys(raw, ["name", "width", "height", "rows", "units", "events"], path);
+  checkKeys(raw, ["name", "width", "height", "rows", "units", "events", "music"], path);
   const width = int(raw, "width", path, 1, 16384);
   const height = int(raw, "height", path, 1, 16384);
   const rows = raw["rows"];
@@ -151,7 +181,10 @@ function loadMap(
   uniqueIds(units, path);
   const unitIds = new Set(units.map((u) => u.id));
   const events = "events" in raw ? loadEvents(raw["events"], `${path}: events`, unitIds, customCommands) : [];
-  return { id: mapId, name: str(raw, "name", path), width, height, rows: rows as string[], units, events };
+  const map: MapDef = { id: mapId, name: str(raw, "name", path), width, height, rows: rows as string[], units, events };
+  const music = optStr(raw, "music", path);
+  if (music) map.music = music;
+  return map;
 }
 
 export interface LoadedGame {
@@ -172,7 +205,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const path = "game.json";
   checkKeys(
     gameRaw,
-    ["title", "formatVersion", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "maps"],
+    ["title", "formatVersion", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps"],
     path,
   );
   const game = gameRaw as Record<string, unknown>;
@@ -210,6 +243,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const skillIds = new Set(skills.map((s) => s.id));
   const customCommands = "customCommands" in game ? stringList(game, "customCommands", path) : [];
   const plugins = "plugins" in game ? stringList(game, "plugins", path) : [];
+  const sounds = loadSounds(game, path);
   const classIds = new Set<string>();
   const classesRaw = game["classes"];
   if (!Array.isArray(classesRaw)) fail(path, `"classes" must be an array`);
@@ -238,6 +272,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
       skills,
       customCommands,
       plugins,
+      sounds,
       maps: game["maps"] as Record<string, string>,
     },
     maps,

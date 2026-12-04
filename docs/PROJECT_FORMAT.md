@@ -31,9 +31,12 @@ mon-jeu/
   "skills": [ /* tableau, voir ci-dessous */ ],
   "customCommands": [],              // types de commande d'événement fournis par plugins
   "plugins": [],                     // sources JavaScript exécutées au lancement
+  "sounds": { "select": "assets/sfx/select.ogg" },  // sons par événement, voir ci-dessous
   "maps": { "chapter1": "maps/chapter1.json" }
 }
 ```
+
+Tous les chemins d'assets sont **relatifs au dossier du projet** (ex. `assets/sprites/classes/knight.png`). Un champ d'asset absent ou vide garde le rendu procédural / le silence : aucun asset n'est requis pour qu'un projet charge.
 
 ### terrain (tableau)
 
@@ -41,9 +44,10 @@ mon-jeu/
 | --- | --- | --- |
 | `id` | string | identifiant unique |
 | `name` | string | nom affiché |
-| `color` | string | couleur hexadécimale de rendu (le runtime sans assets l'utilise) |
+| `color` | string | couleur hexadécimale de rendu (fallback si aucun sprite) |
 | `moveCost` | number | coût de déplacement, 0 = infranchissable |
 | `defenseBonus` | number | réduction des dégâts subis, en %, 0–100 |
+| `sprite` | string ? | sprite de tuile (PNG 44×44, sans couture) |
 
 ### classes (tableau)
 
@@ -52,6 +56,8 @@ mon-jeu/
 | `id` | string | identifiant unique |
 | `name` | string | nom affiché |
 | `color` | string ? | couleur de rendu de l'unité (sinon couleur par défaut du camp) |
+| `sprite` | string ? | sprite d'unité (PNG 44×44, fond transparent) |
+| `portrait` | string ? | portrait de dialogue (PNG 128×128) |
 | `maxHp` | number | points de vie maximum |
 | `attack` | number | attaque brute |
 | `defense` | number | défense |
@@ -76,6 +82,10 @@ mon-jeu/
 
 L'équipement équippé est la meilleure arme + la meilleure armure (les bonus ne se cumulent pas entre armes). Les consommables se débarrassent une fois leurs usages épuisés.
 
+### sounds (objet, optionnel)
+
+Clés autorisées : `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, `promote`, `turnStart`, `cancel`, `victory`, `defeat`. Valeurs : chemins de fichiers audio (OGG recommandé). Les clés absentes restent silencieuses.
+
 ### skills (tableau)
 
 | Clé | Type | Description |
@@ -93,6 +103,7 @@ L'équipement équippé est la meilleure arme + la meilleure armure (les bonus n
   "width": 12,
   "height": 8,
   "rows": [ "ww........ww", "..." ],   // width caractères par ligne, height lignes
+  "music": "assets/music/map-theme.ogg",  // optionnel : musique de la carte, en boucle
   "units": [
     { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 }
   ]
@@ -145,8 +156,8 @@ Chaque événement associe un **déclencheur** à une liste de **commandes** ex�
 
 | `type` | Clés | Effet |
 | --- | --- | --- |
-| `message` | `text` | affiche une boîte de dialogue |
-| `choice` | `text`, `options` (≥ 2), `variable` | affiche un choix ; la valeur choisie est stockée dans la variable |
+| `message` | `text`, `speaker` ? | affiche une boîte de dialogue ; `speaker` référence une unité et affiche le portrait de sa classe |
+| `choice` | `text`, `options` (≥ 2), `variable`, `speaker` ? | affiche un choix avec portrait ; la valeur choisie est stockée dans la variable |
 | `setVariable` | `name`, `value` (string, number ou boolean) | définit une variable d'événement |
 | `addVariable` | `name`, `value` (number) | incrémente une variable (0 si absente) |
 | `if` | `condition`, `then`, `else` ? | exécute la branche selon la condition |

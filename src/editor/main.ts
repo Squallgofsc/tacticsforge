@@ -1,6 +1,7 @@
 import gameRaw from "../../games/demo/game.json";
 import mapRaw from "../../games/demo/maps/chapter1.json";
 import type { GameDef, ItemDef, MapDef, MapEvent, Side, SkillDef } from "../core/types";
+import { SOUND_KEYS } from "../core/types";
 import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
@@ -32,7 +33,7 @@ interface EditorState {
   mapId: string;
 }
 
-type TabId = "terrains" | "classes" | "items" | "map" | "events" | "plugins" | "play" | "export";
+type TabId = "terrains" | "classes" | "items" | "assets" | "map" | "events" | "plugins" | "play" | "export";
 
 interface UiState {
   tab: TabId;
@@ -95,6 +96,7 @@ function render(): void {
     ["terrains", "Terrains"],
     ["classes", "Classes"],
     ["items", "Objets"],
+    ["assets", "Assets"],
     ["map", "Carte"],
     ["events", "Événements"],
     ["plugins", "Plugins"],
@@ -117,6 +119,7 @@ function render(): void {
   if (ui.tab === "terrains") renderTerrains(body);
   else if (ui.tab === "classes") renderClasses(body);
   else if (ui.tab === "items") renderItems(body);
+  else if (ui.tab === "assets") renderAssets(body);
   else if (ui.tab === "map") renderMap(body);
   else if (ui.tab === "events") renderEvents(body);
   else if (ui.tab === "plugins") renderPlugins(body);
@@ -780,6 +783,115 @@ function renderEvents(body: HTMLDivElement): void {
   body.append(listPanel);
 }
 
+function renderAssets(body: HTMLDivElement): void {
+  const soundsPanel = panel("Sons");
+  const soundsTable = document.createElement("table");
+  soundsTable.append(headerRow(["Événement", "Fichier"]));
+  const labels: Record<string, string> = {
+    select: "Sélection",
+    move: "Déplacement",
+    attack: "Attaque mêlée",
+    attackBow: "Attaque à distance",
+    death: "Mort",
+    heal: "Soin",
+    item: "Objet",
+    promote: "Promotion",
+    turnStart: "Début de tour",
+    cancel: "Annulation",
+    victory: "Victoire",
+    defeat: "Défaite",
+  };
+  for (const key of SOUND_KEYS) {
+    const row = document.createElement("tr");
+    cell(row, document.createTextNode(labels[key] ?? key));
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = state.game.sounds[key] ?? "";
+    input.placeholder = "assets/sfx/…";
+    input.addEventListener("change", () => {
+      const sounds = { ...state.game.sounds };
+      if (input.value.trim()) sounds[key] = input.value.trim();
+      else delete sounds[key];
+      state.game = { ...state.game, sounds };
+    });
+    const td = document.createElement("td");
+    input.style.width = "200px";
+    td.append(input);
+    row.append(td);
+    soundsTable.append(row);
+  }
+  soundsPanel.append(soundsTable);
+  body.append(soundsPanel);
+
+  const spritesPanel = panel("Sprites");
+  const terrainTable = document.createElement("table");
+  terrainTable.append(headerRow(["Terrain", "Sprite"]));
+  for (const terrain of state.game.terrain) {
+    const row = document.createElement("tr");
+    cell(row, document.createTextNode(terrain.name));
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = terrain.sprite ?? "";
+    input.placeholder = "assets/sprites/terrain/…";
+    input.addEventListener("change", () => {
+      state.game = upsertTerrain(state.game, { ...terrain, sprite: input.value.trim() || undefined });
+    });
+    const td = document.createElement("td");
+    input.style.width = "220px";
+    td.append(input);
+    row.append(td);
+    terrainTable.append(row);
+  }
+  spritesPanel.append(terrainTable);
+  const classTable = document.createElement("table");
+  classTable.append(headerRow(["Classe", "Sprite", "Portrait"]));
+  for (const cls of state.game.classes) {
+    const row = document.createElement("tr");
+    cell(row, document.createTextNode(cls.name));
+    for (const field of ["sprite", "portrait"] as const) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = cls[field] ?? "";
+      input.placeholder = field === "sprite" ? "assets/sprites/classes/…" : "assets/sprites/portraits/…";
+      input.addEventListener("change", () => {
+        state.game = upsertClass(state.game, { ...cls, [field]: input.value.trim() || undefined });
+      });
+      const td = document.createElement("td");
+      input.style.width = "200px";
+      td.append(input);
+      row.append(td);
+    }
+    classTable.append(row);
+  }
+  spritesPanel.append(classTable);
+  const musicRow = document.createElement("div");
+  musicRow.className = "event-trigger";
+  musicRow.append("Musique de la carte courante :");
+  const musicInput = document.createElement("input");
+  musicInput.type = "text";
+  musicInput.value = currentMap().music ?? "";
+  musicInput.placeholder = "assets/music/map-theme.ogg";
+  musicInput.style.width = "240px";
+  musicInput.addEventListener("change", () => {
+    const music = musicInput.value.trim();
+    state.maps = state.maps.map((m) => {
+      if (m.id !== state.mapId) return m;
+      const next = { ...m };
+      if (music) (next as MapDef).music = music;
+      else delete (next as MapDef).music;
+      return next;
+    });
+  });
+  musicRow.append(musicInput);
+  spritesPanel.append(musicRow);
+  const hint = document.createElement("div");
+  hint.className = "legend";
+  hint.textContent =
+    "Chemins relatifs au dossier du projet (ex. assets/sprites/classes/knight.png). Un champ vide garde le rendu procédural. Placez les fichiers correspondants dans games/<projet>/assets/.";
+  spritesPanel.append(hint);
+  body.append(spritesPanel);
+}
+
 function renderPlugins(body: HTMLDivElement): void {
   const pluginsPanel = panel("Plugins JavaScript");
   const hint = document.createElement("div");
@@ -850,6 +962,7 @@ function renderPlay(body: HTMLDivElement): void {
   ui.runtime = mountRuntime(host, engine, {
     events: maps.find((m) => m.id === state.mapId)?.events ?? [],
     plugins: loaded.plugins,
+    assetsBase: "games/demo/",
   });
 }
 

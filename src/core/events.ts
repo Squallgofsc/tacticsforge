@@ -57,17 +57,26 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
   }
   const type = declaredType;
   if (type === "message") {
-    checkKeys(obj, ["type", "text"], path);
-    return { type, text: str(obj, "text", path) };
+    checkKeys(obj, ["type", "text", "speaker"], path);
+    const command: EventCommand = { type, text: str(obj, "text", path) };
+    if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
+    return command;
   }
   if (type === "choice") {
-    checkKeys(obj, ["type", "text", "options", "variable"], path);
+    checkKeys(obj, ["type", "text", "options", "variable", "speaker"], path);
     const options = obj["options"];
     if (!Array.isArray(options) || options.length < 2) fail(path, `"options" must be an array of at least 2 strings`);
     options.forEach((option, i) => {
       if (typeof option !== "string" || option.length === 0) fail(path, `"options"[${i}] must be a non-empty string`);
     });
-    return { type, text: str(obj, "text", path), options: options as string[], variable: str(obj, "variable", path) };
+    const command: EventCommand = {
+      type,
+      text: str(obj, "text", path),
+      options: options as string[],
+      variable: str(obj, "variable", path),
+    };
+    if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
+    return command;
   }
   if (type === "setVariable") {
     checkKeys(obj, ["type", "name", "value"], path);
@@ -160,8 +169,8 @@ export function triggerMatches(def: TriggerDef, trigger: TriggerDef): boolean {
 }
 
 export interface EventUI {
-  showMessage(text: string): Promise<void>;
-  showChoice(text: string, options: string[]): Promise<number>;
+  showMessage(text: string, portrait?: string): Promise<void>;
+  showChoice(text: string, options: string[], portrait?: string): Promise<number>;
 }
 
 export class EventRunner {
@@ -203,12 +212,19 @@ export class EventRunner {
     }
   }
 
+  private portraitOf(speaker: string | undefined): string | undefined {
+    if (!speaker) return undefined;
+    const unit = this.engine.unitById(speaker);
+    if (!unit) return undefined;
+    return this.engine.classOf(unit.classId).portrait;
+  }
+
   private async runCommands(commands: EventCommand[]): Promise<void> {
     for (const command of commands) {
       if (command.type === "message") {
-        await this.ui.showMessage(command.text);
+        await this.ui.showMessage(command.text, this.portraitOf(command.speaker));
       } else if (command.type === "choice") {
-        const index = await this.ui.showChoice(command.text, command.options);
+        const index = await this.ui.showChoice(command.text, command.options, this.portraitOf(command.speaker));
         this.variables[command.variable] = command.options[index];
       } else if (command.type === "setVariable") {
         this.variables[command.name] = command.value;

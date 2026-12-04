@@ -43,7 +43,7 @@ const main = [
   `const title = document.createElement("h1");`,
   `title.textContent = game.title;`,
   `document.body.append(title);`,
-  `mountRuntime(document.body, engine, { events: maps[0]?.events ?? [], plugins: game.plugins });`,
+  `mountRuntime(document.body, engine, { events: maps[0]?.events ?? [], plugins: game.plugins, assetsBase: "" });`,
   ``,
 ].join("\n");
 fs.writeFileSync(path.join(standaloneDir, "main.ts"), main);
@@ -72,5 +72,14 @@ await build({
     rollupOptions: { input: path.join(standaloneDir, "index.html") },
   },
 });
+
+const copyIgnores = new Set([".standalone", "dist-game"]);
+for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {
+  if (copyIgnores.has(entry.name)) continue;
+  const from = path.join(projectDir, entry.name);
+  const to = path.join(outDir, entry.name);
+  if (entry.isDirectory()) fs.cpSync(from, to, { recursive: true });
+  else fs.copyFileSync(from, to);
+}
 
 console.log(`Jeu autonome généré dans ${path.relative(process.cwd(), outDir)}`);

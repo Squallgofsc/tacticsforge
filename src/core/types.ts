@@ -9,6 +9,7 @@ export interface TerrainDef {
   color: string;
   moveCost: number;
   defenseBonus: number;
+  sprite?: string;
 }
 
 export type ItemKind = "weapon" | "armor" | "consumable";
@@ -36,6 +37,8 @@ export interface ClassDef {
   id: string;
   name: string;
   color?: string;
+  sprite?: string;
+  portrait?: string;
   maxHp: number;
   attack: number;
   defense: number;
@@ -79,8 +82,8 @@ export interface ConditionDef {
 }
 
 export type EventCommand =
-  | { type: "message"; text: string }
-  | { type: "choice"; text: string; options: string[]; variable: string }
+  | { type: "message"; text: string; speaker?: string }
+  | { type: "choice"; text: string; options: string[]; variable: string; speaker?: string }
   | { type: "setVariable"; name: string; value: VariableValue }
   | { type: "addVariable"; name: string; value: number }
   | { type: "if"; condition: ConditionDef; then: EventCommand[]; else?: EventCommand[] }
@@ -105,6 +108,7 @@ export interface MapDef {
   rows: string[];
   units: UnitSpawn[];
   events: MapEvent[];
+  music?: string;
 }
 
 export interface GameDef {
@@ -117,8 +121,24 @@ export interface GameDef {
   skills: SkillDef[];
   customCommands: string[];
   plugins: string[];
+  sounds: Record<string, string>;
   maps: Record<string, string>;
 }
+
+export const SOUND_KEYS = [
+  "select",
+  "move",
+  "attack",
+  "attackBow",
+  "death",
+  "heal",
+  "item",
+  "promote",
+  "turnStart",
+  "cancel",
+  "victory",
+  "defeat",
+] as const;
 
 export interface UnitState {
   id: string;

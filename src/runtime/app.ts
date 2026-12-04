@@ -3,6 +3,8 @@ import type { MapEvent } from "../core/types";
 import { EventRunner, type EventUI } from "../core/events";
 import { createPluginRuntime, runPlugins } from "../plugins/api";
 import { render, TILE } from "../render/canvas";
+import { resolveAsset } from "../render/sprites";
+import { SoundManager } from "./sound";
 
 export interface RuntimeHandle {
   destroy(): void;
@@ -11,6 +13,7 @@ export interface RuntimeHandle {
 export interface RuntimeOptions {
   events?: MapEvent[];
   plugins?: string[];
+  assetsBase?: string;
 }
 
 function describe(engine: GameEngine): string {
@@ -32,10 +35,23 @@ function describe(engine: GameEngine): string {
   return parts.join(" | ");
 }
 
-function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement): EventUI {
+function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: string): EventUI {
+  const withPortrait = (container: HTMLElement, portrait: string | undefined, text: string): void => {
+    container.innerHTML = "";
+    if (portrait) {
+      const img = document.createElement("img");
+      img.className = "tf-portrait";
+      img.src = resolveAsset(assetsBase, portrait);
+      img.alt = "";
+      container.append(img);
+    }
+    const span = document.createElement("span");
+    span.textContent = text;
+    container.append(span);
+  };
   return {
-    showMessage(text: string): Promise<void> {
-      dialog.textContent = text;
+    showMessage(text: string, portrait?: string): Promise<void> {
+      withPortrait(dialog, portrait, text);
       dialog.hidden = false;
       return new Promise((resolve) => {
         const ok = document.createElement("button");
@@ -48,8 +64,8 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement): EventUI {
         buttons.append(ok);
       });
     },
-    showChoice(text: string, options: string[]): Promise<number> {
-      dialog.textContent = text;
+    showChoice(text: string, options: string[], portrait?: string): Promise<number> {
+      withPortrait(dialog, portrait, text);
       dialog.hidden = false;
       return new Promise((resolve) => {
         options.forEach((option, index) => {
@@ -87,24 +103,40 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   dialogButtons.className = "tf-dialog-buttons";
   root.innerHTML = "";
   root.append(toolbar, objective, canvas, dialog, dialogButtons);
+  const sound = new SoundManager(engine.game.sounds, options.assetsBase);
   const pluginRuntime = createPluginRuntime();
   const runner = options.events
-    ? new EventRunner(engine, options.events, makeDialogUI(dialog, dialogButtons), pluginRuntime)
+    ? new EventRunner(engine, options.events, makeDialogUI(dialog, dialogButtons, options.assetsBase), pluginRuntime)
     : null;
   if (runner && options.plugins?.length) {
     const errors = runPlugins(options.plugins, pluginRuntime, runner.variables);
     for (const message of errors) console.warn(message);
   }
+  let lastState = engine.state;
   const draw = (): void => {
-    render(canvas, engine);
+    render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: draw });
     status.textContent = describe(engine);
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
+    if (engine.state !== lastState) {
+      if (engine.state === "victory") sound.play("victory");
+      if (engine.state === "defeat") sound.play("defeat");
+      if (engine.state === "victory" || engine.state === "defeat") sound.stopMusic();
+      lastState = engine.state;
+    }
   };
+  if (engine.map.music) sound.playMusic(engine.map.music);
+  const unlock = (): void => {
+    sound.unlockMusic();
+    root.removeEventListener("pointerdown", unlock);
+  };
+  root.addEventListener("pointerdown", unlock);
   let busy = false;
   const afterDeaths = async (): Promise<void> => {
+    const dead = engine.drainDeaths();
+    if (dead.length > 0) sound.play("death");
     if (!runner) return;
-    for (const dead of engine.drainDeaths()) {
-      await runner.fire({ kind: "unitDeath", unit: dead.id });
+    for (const unit of dead) {
+      await runner.fire({ kind: "unitDeath", unit: unit.id });
     }
   };
   const runAction = (action: () => void | Promise<void>): void => {
@@ -132,16 +164,19 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       const clicked = engine.unitAt(x, y);
       if (engine.selectedUnit) {
         if (clicked && engine.canAttack(engine.selectedUnit, clicked)) {
+          sound.play(engine.classOf(engine.selectedUnit.classId).minRange > 1 ? "attackBow" : "attack");
           engine.attack(engine.selectedUnit.id, clicked.id);
           await afterDeaths();
         } else if (engine.canMoveTo(x, y)) {
           engine.moveTo(x, y);
+          sound.play("move");
           await runner?.fire({ kind: "tileVisit", x, y });
         } else {
           engine.clearSelection();
         }
       } else if (clicked && clicked.side === "player" && !clicked.acted) {
         engine.selectUnit(clicked.id);
+        sound.play("select");
       }
     });
   };
@@ -153,6 +188,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     if (busy) return;
     runAction(async () => {
       engine.endTurn();
+      sound.play("turnStart");
       await runner?.fire({ kind: "turnStart", turn: engine.turnCount, side: "player" });
     });
   };
@@ -172,9 +208,11 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   }
   return {
     destroy(): void {
+      root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);
       waitBtn.removeEventListener("click", onWait);
       endBtn.removeEventListener("click", onEnd);
+      sound.stopMusic();
       root.innerHTML = "";
     },
   };
