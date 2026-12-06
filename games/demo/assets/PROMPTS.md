@@ -1,82 +1,102 @@
-# Prompts de génération — démo « La Vallée de Fer »
+# Prompts de génération (v2) — démo « La Vallée de Fer »
 
-Prompts pour ComfyUI + SD 1.5 (ou SDXL + [Pixel Art XL](https://huggingface.co/nerijs/pixel-art-xl)). Consignés ici conformément à la politique de traçabilité de [docs/ASSETS.md](../../../docs/ASSETS.md) : note le seed réellement utilisé pour chaque asset conservé dans `assets/CREDITS.md`.
+Prompts pour ComfyUI + SD 1.5. Version 2 : corrige les défauts rencontrés en v1 (mauvais cadrage, personnages en double, identité floue, style non homogène). Consigne prompt + seed + modèle dans `assets/CREDITS.md` pour chaque asset conservé.
+
+## Diagnostic des défauts v1 → corrections v2
+
+| Défaut constaté | Cause | Correction |
+| --- | --- | --- |
+| Tête coupée / mauvais cadrage | « top-down view » contredit « full body » ; SD 1.5 cadre par défaut en plan taille | Vue unique « three-quarter view » + bloc cadrage verrouillé avec pondération `(full body:1.3)`, pieds et tête exigés, et négatifs anti-crop |
+| Personnages en double | Aucune contrainte de quantité | `(single character:1.3)` en tête + négatifs `duplicate, twins, two characters, clone` |
+| Unités méconnaissables | Jargon historique non appris par SD 1.5 (« 14th century French man-at-arms ») | Descriptions **visuelles concrètes** (matière + pièce d'armure + arme + couleur de vêtement), placées tôt dans le prompt |
+| Pas d'unité de style | Préfixe de style trop générique, palette non spécifiée | Bloc de style **unique et verrouillé** (même palette nommée dans chaque prompt, contour noir 1 px, ombrage plat) + même session + post-traitement commun (réduction nearest-neighbor + quantification de palette) |
 
 ## Réglages communs
 
 | Paramètre | Valeur |
 | --- | --- |
-| Résolution | 512×512 (réduire ensuite en nearest-neighbor vers la taille cible) |
-| Steps | 20-28 (LCM-LoRA / SD-Turbo : 4-8) |
-| CFG | 6-8 |
+| Résolution | 512×512 (réduction nearest-neighbor ensuite) |
+| Steps | 25-30 |
+| CFG | 7 |
 | Sampler | DPM++ 2M Karras |
-| Stratégie | **Un seed par personnage**, verrouillé entre les variantes ; même palette pour les 4 unités |
+| Seed | **Un seed verrouillé par personnage** ; testez 4-6 seeds et gardez le meilleur |
+| Session | Générez les 4 unités **dans la même session** (même checkpoint, même VAE) |
+| À éviter | Hires-fix / refiner / upscale (réintroduisent de l'anti-aliasing et détruisent le style pixel) |
+| Optionnel | Un LoRA pixel art SD 1.5 (Civitai) uniformise énormément le style ; alors retirez « pixel art » du prompt et gardez le reste |
 
-**Prompt de style commun** (préfixer chaque prompt positif) :
+## Bloc de style commun (identique mot pour mot dans chaque prompt)
+
 ```
-pixel art, game sprite, 16-bit SNES style, clean pixels, limited palette, top-down view
+pixel art, 16-bit SNES style game sprite, clean thick pixels, black 1px outline, flat shading, limited 12-color palette (dark navy, steel grey, silver, gold, crimson, forest green, brown, tan skin, off-white), three-quarter view, plain solid light grey background
 ```
 
-**Prompt négatif commun** :
+## Bloc de cadrage (unités seulement, à la fin du prompt)
+
 ```
-blurry, photo, realistic, 3d render, text, watermark, signature, anti-aliasing, gradient background, jpeg artifacts
+(single character:1.3), (full body:1.3), head to feet visible, standing pose, centered, feet on the ground
 ```
 
-## Unités — 44×44 final, fond transparent (détourer ensuite)
+## Prompt négatif commun
 
-Même seed pour les quatre ; c'est le costume qui change (sources d'inspiration : enluminures et effigies du XIVᵉ siècle, domaine public).
+```
+blurry, photorealistic, photo, 3d render, text, watermark, signature, cropped, out of frame, head cut off, feet cut off, close-up, portrait crop, (multiple characters:1.3), two people, duplicate, twins, clone, extra limbs, deformed hands, detailed background, gradient background, jpeg artifacts, anti-aliasing
+```
 
-| Fichier | Prompt positif (après le préfixe commun) |
+## Unités — 44×44 final, fond transparent (détourage après réduction)
+
+Structure : **bloc de style + identité visuelle (3-5 tokens concrets, couleurs d'abord) + bloc de cadrage**. Les couleurs de vêtement font partie de l'identité : ne les changez pas d'un essai à l'autre.
+
+| Fichier | Prompt d'identité (entre le bloc de style et le bloc de cadrage) |
 | --- | --- |
-| `classes/knight.png` | single male knight, 14th century French man-at-arms, mail hauberk, blue surcoat with gold heraldic lion, sword and shield, centered, full body, transparent background, facing camera |
-| `classes/paladin.png` | same knight promoted, 14th century French knight commander, polished plate armor over mail, purple tabard with gold cross, flowing cape, centered, full body, transparent background, facing camera |
-| `classes/archer.png` | single female archer, 14th century English longbowwoman, green hood and quiver, longbow in hand, centered, full body, transparent background, facing camera |
-| `classes/brigand.png` | single male bandit, medieval robber, dark rough tunic, leather cap, rusty axe, shifty pose, centered, full body, transparent background, facing camera |
+| `classes/knight.png` | male knight, mail hauberk, (blue surcoat:1.2), gold lion emblem on chest, round steel shield in left hand, one-handed sword |
+| `classes/paladin.png` | male knight commander, polished plate armor, (purple tabard:1.2), gold cross emblem, long red cape, greatsword |
+| `classes/archer.png` | female archer, (green hooded cloak:1.2), leather quiver on back, longbow in hand, leather boots |
+| `classes/brigand.png` | male bandit, (dark brown rough tunic:1.2), leather cap, rusty hand axe, dirty grey pants |
 
-## Terrains — 44×44 final, **sans couture** (tileable)
+Astuce lisibilité : à 44×44, des proportions légèrement stylisées (tête un peu grande) se lisent mieux. Si le résultat est trop fin, ajoutez `chibi proportions` après l'identité et conservez-le pour les 4 unités.
 
-| Fichier | Prompt positif (après le préfixe commun) |
+Variantes : gardez le même prompt et changez uniquement le seed pour explorer ; gardez le même seed et changez un seul token d'identité pour corriger un détail.
+
+## Portraits — 128×128 final, buste
+
+Même bloc de style (sans « three-quarter view »), puis :
+
+| Fichier | Prompt |
 | --- | --- |
-| `terrain/plain.png` | grass field tile, short green grass with tiny tufts, seamless tileable texture, no borders, flat lighting |
-| `terrain/forest.png` | dense forest tile seen from above, dark green canopy, tree crowns, seamless tileable texture |
-| `terrain/mountain.png` | rocky mountain peak tile, grey stone with light snow on top, seen from above, seamless tileable texture |
-| `terrain/water.png` | river water tile, blue water with small simple wave lines, seen from above, seamless tileable texture |
+| `portraits/sir-roland.png` | (single bust portrait:1.3), kind determined male knight face, brown hair, mail coif, blue surcoat collar, head and shoulders, centered, facing viewer |
+| `portraits/ela.png` | (single bust portrait:1.3), confident smiling young female archer face, freckles, green hood, head and shoulders, centered, facing viewer |
+| `portraits/brigand.png` | (single bust portrait:1.3), angry unshaven male bandit face, scar on cheek, leather cap, head and shoulders, centered, facing viewer |
 
-## Portraits — 128×128 final, buste, fond transparent
+Négatif commun + `feet, body below shoulders, cropped face, multiple heads`.
 
-| Fichier | Prompt positif (après le préfixe commun) |
+## Objets — 32×32 final (générez en 512, réduisez à 256 puis 32)
+
+| Fichier | Prompt |
 | --- | --- |
-| `portraits/sir-roland.png` | portrait bust of a noble medieval French knight, 14th century, kind determined face, brown hair, mail coif, blue surcoat, facing left, dialogue portrait |
-| `portraits/ela.png` | portrait bust of a young medieval archer woman, 14th century, confident smile, green hood, freckles, facing right, dialogue portrait |
-| `portraits/brigand.png` | portrait bust of a medieval bandit leader, unshaven, scar on cheek, leather cap, dark tunic, angry expression, facing left, dialogue portrait |
-
-## Objets — 32×32 final
-
-| Fichier | Prompt positif (après le préfixe commun) |
-| --- | --- |
-| `items/lame-longue.png` | item icon of a longsword, diagonal blade, simple pixel icon, transparent background |
-| `items/arc-long.png` | item icon of a longbow, wooden bow with string, simple pixel icon, transparent background |
-| `items/armure-cuir.png` | item icon of a leather armor chest piece, simple pixel icon, transparent background |
-| `items/potion.png` | item icon of a red healing potion in a glass flask, simple pixel icon, transparent background |
+| `items/lame-longue.png` | (single item:1.3), longsword with diagonal blade, gold crossguard, game inventory icon, centered |
+| `items/arc-long.png` | (single item:1.3), wooden longbow with string, game inventory icon, centered |
+| `items/armure-cuir.png` | (single item:1.3), brown leather armor chest piece, game inventory icon, centered |
+| `items/potion.png` | (single item:1.3), red healing potion in glass flask, gold cap, game inventory icon, centered |
 
 ## Compétences — 32×32 final
 
-| Fichier | Prompt positif (après le préfixe commun) |
+| Fichier | Prompt |
 | --- | --- |
-| `skills/fureur.png` | skill icon of a shouting warrior head with impact lines, rage aura, simple pixel icon, transparent background |
-| `skills/premier-soin.png` | skill icon of a glowing hand with sparkle, healing light, simple pixel icon, transparent background |
+| `skills/fureur.png` | (single icon:1.3), shouting warrior head with rage aura and impact lines, crimson tones, game skill icon, centered |
+| `skills/premier-soin.png` | (single icon:1.3), glowing open hand with healing sparkles, gold and white light, game skill icon, centered |
 
 ## Interface
 
-| Fichier | Prompt positif (après le préfixe commun) |
+| Fichier | Prompt |
 | --- | --- |
-| `ui/cursor.png` | UI selection cursor, golden square bracket frame, thin, simple pixel icon, transparent background |
-| `ui/objective.png` | small banner flag icon, golden, simple pixel icon, transparent background |
+| `ui/cursor.png` | (single ui element:1.3), golden square bracket selection frame, thin corners only, game ui icon, centered |
+| `ui/objective.png` | (single ui element:1.3), small golden banner flag on pole, game ui icon, centered |
 
-## Après génération (checklist)
+## Après génération — checklist (c'est elle qui unifie le style)
 
-1. Réduire en nearest-neighbor (LibreSprite/Piskel) vers la taille cible.
-2. Verrouiller la palette des 4 unités sur une même palette (15-20 couleurs).
-3. Détourer proprement les fonds (tests de transparence sur fond de carte).
-4. Enregistrer en PNG-32 dans `games/demo/assets/sprites/...`.
-5. Consigner prompt + seed + modèle dans `assets/CREDITS.md`.
+1. **Sélection** : générez 4-6 seeds par asset, gardez le meilleur ; ne retouchez pas les perdants.
+2. **Réduction nearest-neighbor** (LibreSprite, Piskel, ou Aseprite) : 512 → 44 px (unités), 128 px (portraits), 32 px (icônes). La réduction agressive fusionne les styles entre images : c'est l'étape qui « pixelise » et homogénéise.
+3. **Quantification de palette** : réduisez chaque image à la palette commune (les 12 couleurs du bloc de style). Dans Piskel/LibreSprite : importez la palette puis « reduce color count ». Aseprite : `Sprite → Color Mode → Indexed` avec palette partagée.
+4. **Détourage** : supprimez le fond gris sur les unités/portraits/icônes (baguette magique sur le fond uni + tolérance faible).
+5. **Test de lisibilité** : affichez l'asset à sa taille finale sur une carte de la couleur des terrains du jeu. S'il n'est pas lisible en 44 px, il est trop détaillé — reprenez au seed suivant.
+6. **Traçabilité** : consignez fichier, modèle, prompt, seed dans `assets/CREDITS.md`.
