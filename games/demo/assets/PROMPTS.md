@@ -39,8 +39,10 @@ pixel art, 16-bit SNES style game sprite, clean thick pixels, black 1px outline,
 ## Prompt négatif commun
 
 ```
-blurry, photorealistic, photo, 3d render, text, watermark, signature, cropped, out of frame, head cut off, feet cut off, close-up, portrait crop, (multiple characters:1.3), two people, duplicate, twins, clone, extra limbs, deformed hands, detailed background, gradient background, jpeg artifacts, anti-aliasing
+blurry, photorealistic, photo, 3d render, text, watermark, signature, cropped, out of frame, head cut off, feet cut off, close-up, portrait crop, (multiple characters:1.3), two people, duplicate, twins, clone, (anthropomorphic:1.3), animal, cat, furry, beast, yellow skin, extra limbs, deformed hands, detailed background, gradient background, jpeg artifacts, anti-aliasing
 ```
+
+Leçon v2.1 : les emblèmes héraldiques (« gold lion emblem ») sont surpondérés par SD 1.5 — le modèle fusionne l'animal avec le personnage (chevalier transformé en chat doré lors du test v2). À 44×44, un emblème serait de toute façon invisible : ne nommez jamais d'animal dans les prompts d'unités ; la couleur de la cotte suffit à identifier le camp.
 
 ## Unités — 44×44 final, fond transparent (détourage après réduction)
 
@@ -48,7 +50,7 @@ Structure : **bloc de style + identité visuelle (3-5 tokens concrets, couleurs 
 
 | Fichier | Prompt d'identité (entre le bloc de style et le bloc de cadrage) |
 | --- | --- |
-| `classes/knight.png` | male knight, mail hauberk, (blue surcoat:1.2), gold lion emblem on chest, round steel shield in left hand, one-handed sword |
+| `classes/knight.png` | (human male knight:1.3), mail hauberk, (blue surcoat:1.2), round steel shield in left hand, one-handed sword, leather boots |
 | `classes/paladin.png` | male knight commander, polished plate armor, (purple tabard:1.2), gold cross emblem, long red cape, greatsword |
 | `classes/archer.png` | female archer, (green hooded cloak:1.2), leather quiver on back, longbow in hand, leather boots |
 | `classes/brigand.png` | male bandit, (dark brown rough tunic:1.2), leather cap, rusty hand axe, dirty grey pants |
