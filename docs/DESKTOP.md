@@ -1,0 +1,44 @@
+# Application de bureau (Tauri) et PWA
+
+## PWA (navigateur, installable)
+
+Le build Vite (`npm run build`) est une PWA installable :
+
+- `public/manifest.webmanifest` : nom, couleurs, icônes 192/512 (générées procéduralement, 0 droit d'auteur) ;
+- `public/sw.js` : service worker cache-first (app shell + assets du jeu, versionné par la constante `CACHE`) ;
+- enregistrement automatique en production uniquement (`src/runtime/pwa.ts`).
+
+Test local du service worker : `npm run build && npm run preview` (le SW n'est pas enregistré en dev).
+
+## Desktop (Tauri 2)
+
+Le scaffolding complet est dans `src-tauri/` :
+
+- `tauri.conf.json` : fenêtre 1280×800, `frontendDist: "../dist"` (le build Vite sert d'interface), `devUrl` pour le hot reload ;
+- `Cargo.toml` / `build.rs` / `src/main.rs` : shell Tauri minimal, sans commande personnalisée.
+
+### Compilation (sur votre machine)
+
+Prérequis : Rust (rustup), et sur Linux `libwebkit2gtk-4.1-dev libgtk-3-dev` ; sur Windows, Visual Studio Build Tools + WebView2 ; sur macOS, Xcode CLT.
+
+```bash
+npm install
+npm run build
+cargo install tauri-cli --version "^2"
+cargo tauri dev      # développement (hot reload)
+cargo tauri build    # installateurs (exe/msi, dmg/app, deb/AppImage)
+```
+
+Alternative sans la CLI : `npm run build` puis `cargo run` dans `src-tauri/`.
+
+### Icônes complètes
+
+Les icônes de base (32/128/256/512) sont fournies. Pour générer le jeu d'icônes complet par plateforme (.ico, .icns) :
+
+```bash
+cargo tauri icon public/icon-512.png
+```
+
+### Fonctionnement
+
+La fenêtre charge le build statique Vite : la démo (`dist/`) embarque le pack CC0 et les assets du projet, l'éditeur est accessible via `editor.html`. Le runtime et le rendu sont identiques au navigateur ; aucune API Tauri spécifique n'est utilisée, ce qui garantit que le même projet fonctionne web, PWA et desktop.

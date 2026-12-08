@@ -1,0 +1,85 @@
+import { build } from "vite";
+import fs from "node:fs";
+import path from "node:path";
+
+const projectArg = process.argv[2] ?? "games/demo";
+const projectDir = path.resolve(projectArg);
+const gameFile = path.join(projectDir, "game.json");
+
+if (!fs.existsSync(gameFile)) {
+  console.error(`Projet introuvable : ${gameFile}`);
+  process.exit(1);
+}
+
+const gameRaw = JSON.parse(fs.readFileSync(gameFile, "utf8"));
+const maps = gameRaw.maps ?? {};
+const mapImports = [];
+const mapEntries = [];
+let index = 0;
+for (const [mapId, file] of Object.entries(maps)) {
+  const name = `map${index}`;
+  index += 1;
+  mapImports.push(`import ${name} from "../${file}";`);
+  mapEntries.push(`  ${JSON.stringify(mapId)}: ${name},`);
+}
+
+const standaloneDir = path.join(projectDir, ".standalone");
+fs.mkdirSync(standaloneDir, { recursive: true });
+const srcRelative = path.relative(standaloneDir, path.resolve("src")).split(path.sep).join("/");
+
+const main = [
+  `import { GameEngine } from "${srcRelative}/core/engine";`,
+  `import { loadGame } from "${srcRelative}/core/load";`,
+  `import { mountRuntime } from "${srcRelative}/runtime/app";`,
+  `import "${srcRelative}/style.css";`,
+  `import gameRaw from "../game.json";`,
+  ...mapImports,
+  ``,
+  `const mapFiles = {`,
+  ...mapEntries,
+  `};`,
+  `const { game, maps } = loadGame(gameRaw, mapFiles);`,
+  `const engine = new GameEngine(game, maps);`,
+  `const title = document.createElement("h1");`,
+  `title.textContent = game.title;`,
+  `document.body.append(title);`,
+  `mountRuntime(document.body, engine, { events: maps[0]?.events ?? [], plugins: game.plugins, assetsBase: "" });`,
+  ``,
+].join("\n");
+fs.writeFileSync(path.join(standaloneDir, "main.ts"), main);
+
+const html = `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${String(gameRaw.title ?? "TacticsForge").replace(/</g, "&lt;")}</title>
+  </head>
+  <body>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
+`;
+fs.writeFileSync(path.join(standaloneDir, "index.html"), html);
+
+const outDir = path.join(projectDir, "dist-game");
+await build({
+  configFile: false,
+  root: standaloneDir,
+  build: {
+    outDir,
+    emptyOutDir: true,
+    rollupOptions: { input: path.join(standaloneDir, "index.html") },
+  },
+});
+
+const copyIgnores = new Set([".standalone", "dist-game"]);
+for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {
+  if (copyIgnores.has(entry.name)) continue;
+  const from = path.join(projectDir, entry.name);
+  const to = path.join(outDir, entry.name);
+  if (entry.isDirectory()) fs.cpSync(from, to, { recursive: true });
+  else fs.copyFileSync(from, to);
+}
+
+console.log(`Jeu autonome généré dans ${path.relative(process.cwd(), outDir)}`);
