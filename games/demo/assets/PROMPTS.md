@@ -20,14 +20,14 @@ Prompts pour ComfyUI + SD 1.5. Version 2 : corrige les défauts rencontrés en v
 | CFG | 7 |
 | Sampler | DPM++ 2M Karras |
 | Seed | **Un seed verrouillé par personnage** ; testez 4-6 seeds et gardez le meilleur |
-| Session | Générez les 4 unités **dans la même session** (même checkpoint, même VAE) |
+| Session | Générez les 4 unités **dans la même session** (même checkpoint, même VAE, même sampler) et **gelez ce réglage entre les tests** : changer de checkpoint d'un test à l'autre invalide toute comparaison |
 | À éviter | Hires-fix / refiner / upscale (réintroduisent de l'anti-aliasing et détruisent le style pixel) |
-| Optionnel | Un LoRA pixel art SD 1.5 (Civitai) uniformise énormément le style ; alors retirez « pixel art » du prompt et gardez le reste |
+| **Fortement recommandé** | Un **LoRA pixel art SD 1.5** (Civitai, recherchez « pixel art », prenez le mieux noté pour SD 1.5, poids 0.8-1.0, avec son trigger word). SD 1.5 de base connaît mal « pixel art » : sans LoRA il produit de l'illustration ou des trames. Si le LoRA a un trigger word, mettez-le en tête et retirez « pixel art » du prompt |
 
 ## Bloc de style commun (identique mot pour mot dans chaque prompt)
 
 ```
-pixel art, 16-bit SNES style game sprite, clean thick pixels, black 1px outline, flat shading, limited 12-color palette (dark navy, steel grey, silver, gold, crimson, forest green, brown, tan skin, off-white), three-quarter view, plain solid light grey background
+(pixel art:1.4), 16-bit retro video game sprite, clean thick pixels, black 1px outline, flat shading, limited 12-color palette (dark navy, steel grey, silver, gold, crimson, forest green, brown, tan skin, off-white), three-quarter view, plain solid light grey background
 ```
 
 ## Bloc de cadrage (unités seulement, à la fin du prompt)
@@ -39,10 +39,12 @@ pixel art, 16-bit SNES style game sprite, clean thick pixels, black 1px outline,
 ## Prompt négatif commun
 
 ```
-blurry, photorealistic, photo, 3d render, text, watermark, signature, cropped, out of frame, head cut off, feet cut off, close-up, portrait crop, (multiple characters:1.3), two people, duplicate, twins, clone, (anthropomorphic:1.3), animal, cat, furry, beast, yellow skin, extra limbs, deformed hands, detailed background, gradient background, jpeg artifacts, anti-aliasing
+blurry, photorealistic, photo, 3d render, text, watermark, signature, cropped, out of frame, head cut off, feet cut off, close-up, portrait crop, (multiple characters:1.3), two people, duplicate, twins, clone, (anthropomorphic:1.3), animal, cat, furry, beast, yellow skin, illustration, painting, sketch, halftone, cross-hatching, detailed shading, high detail, robot, mech, grid background, video game screenshot, extra limbs, deformed hands, detailed background, gradient background, jpeg artifacts, anti-aliasing
 ```
 
 Leçon v2.1 : les emblèmes héraldiques (« gold lion emblem ») sont surpondérés par SD 1.5 — le modèle fusionne l'animal avec le personnage (chevalier transformé en chat doré lors du test v2). À 44×44, un emblème serait de toute façon invisible : ne nommez jamais d'animal dans les prompts d'unités ; la couleur de la cotte suffit à identifier le camp.
+
+Leçon v2.2 (tests 3 seeds v2.1) : l'identité et le cadrage sont acquis (2 humains bien cadrés sur 3), mais sans LoRA le style reste aléatoire — illustration propre, trame d'impression, voire robot sur grille (« SNES » a dérivé vers un souvenir de console, d'où « retro video game » et les négatifs `robot, mech, grid background`). Si un essai donne une belle illustration propre (comme le test 00004), récupérez-la en secours : img2img avec le LoRA pixel art à denoise 0.4, puis réduction 44 px + quantification. Et rappelez-vous : changer de checkpoint entre deux tests fausse toute comparaison.
 
 ## Unités — 44×44 final, fond transparent (détourage après réduction)
 
