@@ -24,6 +24,21 @@ Prompts pour ComfyUI + SD 1.5. Version 2 : corrige les défauts rencontrés en v
 | À éviter | Hires-fix / refiner / upscale (réintroduisent de l'anti-aliasing et détruisent le style pixel) |
 | **Fortement recommandé** | Un **LoRA pixel art SD 1.5** (Civitai, recherchez « pixel art », prenez le mieux noté pour SD 1.5, poids 0.8-1.0, avec son trigger word). SD 1.5 de base connaît mal « pixel art » : sans LoRA il produit de l'illustration ou des trames. Si le LoRA a un trigger word, mettez-le en tête et retirez « pixel art » du prompt |
 
+## Workflow ComfyUI minimal (vérifié)
+
+```
+Load Checkpoint (v1-5) → Load LoRA (pixel art, strength 0.9) → CLIP Text Encode (+/−)
+                                          ↓
+Empty Latent 512×512 → KSampler (DPM++ 2M Karras, steps 25-30, CFG 7) → VAE Decode → Save Image
+```
+
+Pièges relevés lors des premiers tests :
+
+- **Copier-coller les blocs ci-dessous, jamais de saisie manuelle** : un test a perdu toutes ses pondérations (`(token:1.3)` retapé en `(token)(1:1)` = poids neutre, sans effet) et corrompu le bloc de style (`black (imp outline`).
+- Syntaxe de pondération ComfyUI : parenthèses **autour** du token, deux-points, `(token:1.3)`.
+- Le nœud **Load LoRA** s'intercale entre Load Checkpoint et KSampler : les sorties MODEL et CLIP passent toutes deux par lui ; fichier `.safetensors` dans `ComfyUI/models/loras/`.
+- Conserver la palette telle quelle et les négatifs anti-animal : ce sont les garde-fous identifiés par les tests.
+
 ## Bloc de style commun (identique mot pour mot dans chaque prompt)
 
 ```
