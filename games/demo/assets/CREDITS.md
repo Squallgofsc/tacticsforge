@@ -42,7 +42,7 @@ Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de m�
 | `sprites/classes/knight.png` | `tile_0097` | Chevalier (armure + épée) |
 | `sprites/classes/paladin.png` | `tile_0096` | Paladin (armure + bouclier) |
 | `sprites/classes/archer.png` | `tile_0088` avec arc ajouté en retouche manuelle (2 colonnes de pixels, palette d'origine — voir `docs/archer-retouche.png`) | Archer |
-| `sprites/classes/brigand.png` | `tile_0085` avec retouche manuelle : capuche ajoutée (reprise de la tuile 88) et vêtements gris recolorés en noir (palette d'origine — voir `docs/brigand-retouche.png`) | Brigand |
+| `sprites/classes/brigand.png` | `tile_0085` avec retouche manuelle : capuche ajoutée (reprise de la tuile 88) puis recolorée comme les vêtements, eux-mêmes passés du gris au noir (palette d'origine — voir `docs/brigand-retouche.png`) | Brigand |
 
 - Source : https://kenney.nl/assets/tiny-dungeon (pack « Tiny Dungeon », 2022, tuiles 16×16)
 - Licence : CC0 1.0 Universal — planche de vérification : [docs/tiny-dungeon-tiles.png](../../../docs/tiny-dungeon-tiles.png)
