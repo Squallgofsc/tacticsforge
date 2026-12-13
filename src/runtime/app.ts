@@ -2,6 +2,7 @@ import type { GameEngine } from "../core/engine";
 import type { MapEvent } from "../core/types";
 import { EventRunner, type EventUI } from "../core/events";
 import { createPluginRuntime, runPlugins } from "../plugins/api";
+import { Animator } from "../render/anim";
 import { render, TILE } from "../render/canvas";
 import { resolveAsset } from "../render/sprites";
 import { SoundManager } from "./sound";
@@ -96,6 +97,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const objective = document.createElement("div");
   objective.className = "tf-objective";
   const canvas = document.createElement("canvas");
+  const animator = new Animator();
   const dialog = document.createElement("div");
   dialog.className = "tf-dialog";
   dialog.hidden = true;
@@ -113,8 +115,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     for (const message of errors) console.warn(message);
   }
   let lastState = engine.state;
-  const draw = (): void => {
-    render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: draw });
+  const draw = (now: number = performance.now()): void => {
+    render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: draw, animator, now });
     status.textContent = describe(engine);
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
     if (engine.state !== lastState) {
@@ -131,6 +133,27 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   };
   root.addEventListener("pointerdown", unlock);
   let busy = false;
+  let looping = false;
+  const feedAnimations = (): void => {
+    const now = performance.now();
+    for (const move of engine.drainMoves()) {
+      animator.moveUnit(move.unitId, move.fromX, move.fromY, move.toX, move.toY, now);
+    }
+    for (const unitId of engine.drainHits()) animator.flash(unitId, now);
+  };
+  const loop = (): void => {
+    const now = performance.now();
+    animator.prune(now);
+    draw(now);
+    if (animator.pending(now)) requestAnimationFrame(loop);
+    else looping = false;
+  };
+  const startLoop = (): void => {
+    if (!looping) {
+      looping = true;
+      requestAnimationFrame(loop);
+    }
+  };
   const afterDeaths = async (): Promise<void> => {
     const dead = engine.drainDeaths();
     if (dead.length > 0) sound.play("death");
@@ -142,7 +165,9 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const runAction = (action: () => void | Promise<void>): void => {
     if (!runner) {
       action();
+      feedAnimations();
       draw();
+      startLoop();
       return;
     }
     busy = true;
@@ -151,7 +176,9 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .catch(() => undefined)
       .finally(() => {
         busy = false;
+        feedAnimations();
         draw();
+        startLoop();
       });
   };
   const onClick = (event: MouseEvent): void => {

@@ -3,6 +3,14 @@ import { manhattan, reachableTiles } from "./grid";
 import type { ClassDef, GameDef, ItemDef, MapDef, TerrainDef, UnitState } from "./types";
 import type { GameState } from "./types";
 
+interface MoveRecord {
+  unitId: string;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+}
+
 interface Battle {
   map: MapDef;
   units: UnitState[];
@@ -18,6 +26,8 @@ export class GameEngine {
   private reach = new Map<string, number>();
   private turn = 1;
   private deaths: UnitState[] = [];
+  private moveLog: MoveRecord[] = [];
+  private hitLog: string[] = [];
 
   constructor(game: GameDef, maps: MapDef[], startMapId?: string) {
     this.game = game;
@@ -149,6 +159,7 @@ export class GameEngine {
   moveTo(x: number, y: number): boolean {
     const unit = this.selectedUnit;
     if (!unit || !this.canMoveTo(x, y)) return false;
+    this.moveLog.push({ unitId: unit.id, fromX: unit.x, fromY: unit.y, toX: x, toY: y });
     unit.x = x;
     unit.y = y;
     this.reach.clear();
@@ -235,6 +246,7 @@ export class GameEngine {
   }
 
   private performAttack(attacker: UnitState, target: UnitState, bonus = 0): void {
+    this.hitLog.push(target.id);
     target.hp = Math.max(
       0,
       target.hp - computeDamage(this.effectiveAttack(attacker) + bonus, this.effectiveDefense(target), this.terrainOf(target.x, target.y).defenseBonus),
@@ -247,6 +259,7 @@ export class GameEngine {
           0,
           attacker.hp - computeDamage(this.effectiveAttack(target), this.effectiveDefense(attacker), this.terrainOf(attacker.x, attacker.y).defenseBonus),
         );
+        this.hitLog.push(attacker.id);
         if (attacker.hp === 0) this.deaths.push(attacker);
       }
     }
@@ -254,6 +267,14 @@ export class GameEngine {
 
   drainDeaths(): UnitState[] {
     return this.deaths.splice(0);
+  }
+
+  drainMoves(): MoveRecord[] {
+    return this.moveLog.splice(0);
+  }
+
+  drainHits(): string[] {
+    return this.hitLog.splice(0);
   }
 
   wait(): void {
@@ -287,19 +308,40 @@ export class GameEngine {
         (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
         (x, y) => this.unitAt(x, y) !== undefined,
       );
-      let best: { x: number; y: number; target: UnitState } | null = null;
-      let bestDistance = Infinity;
+      let best: { x: number; y: number; target: UnitState; score: number } | null = null;
       for (const key of reach.keys()) {
         const [x, y] = key.split(",").map(Number);
+        const occupied = this.unitAt(x, y);
+        if (occupied && occupied !== enemy) continue;
         for (const target of targets) {
           const distance = manhattan({ x, y }, target);
-          if (distance >= cls.minRange && distance <= cls.maxRange && distance < bestDistance) {
-            bestDistance = distance;
-            best = { x, y, target };
+          if (distance < cls.minRange || distance > cls.maxRange) continue;
+          const damage = computeDamage(
+            this.effectiveAttack(enemy),
+            this.effectiveDefense(target),
+            this.terrainOf(target.x, target.y).defenseBonus,
+          );
+          const kills = damage >= target.hp;
+          let score = damage + (kills ? 1000 : 0) + Math.round((this.maxHpOf(target) - target.hp) / 4);
+          if (!kills) {
+            const targetClass = this.classOf(target.classId);
+            if (canCounter(targetClass.minRange, targetClass.maxRange, distance)) {
+              const counter = computeDamage(
+                this.effectiveAttack(target),
+                this.effectiveDefense(enemy),
+                this.terrainOf(x, y).defenseBonus,
+              );
+              score -= counter + (counter >= enemy.hp ? 800 : 0);
+            }
+            score += this.terrainOf(x, y).defenseBonus / 10;
           }
+          if (!best || score > best.score) best = { x, y, target, score };
         }
       }
       if (best) {
+        if (best.x !== enemy.x || best.y !== enemy.y) {
+          this.moveLog.push({ unitId: enemy.id, fromX: enemy.x, fromY: enemy.y, toX: best.x, toY: best.y });
+        }
         enemy.x = best.x;
         enemy.y = best.y;
         this.performAttack(enemy, best.target);
@@ -307,19 +349,28 @@ export class GameEngine {
         if (this.state !== "enemyPhase") return;
         continue;
       }
+      let target = targets[0];
+      for (const candidate of targets.slice(1)) {
+        const delta = manhattan(enemy, candidate) - manhattan(enemy, target);
+        if (delta < 0 || (delta === 0 && candidate.hp < target.hp)) target = candidate;
+      }
       let bestKey: string | null = null;
       let bestTravel = Infinity;
       for (const key of reach.keys()) {
         const [x, y] = key.split(",").map(Number);
-        if (this.unitAt(x, y)) continue;
-        const nearest = Math.min(...targets.map((t) => manhattan({ x, y }, t)));
-        if (nearest < bestTravel) {
-          bestTravel = nearest;
+        const occupied = this.unitAt(x, y);
+        if (occupied && occupied !== enemy) continue;
+        const travel = manhattan({ x, y }, target);
+        if (travel < bestTravel) {
+          bestTravel = travel;
           bestKey = key;
         }
       }
       if (bestKey) {
         const [x, y] = bestKey.split(",").map(Number);
+        if (x !== enemy.x || y !== enemy.y) {
+          this.moveLog.push({ unitId: enemy.id, fromX: enemy.x, fromY: enemy.y, toX: x, toY: y });
+        }
         enemy.x = x;
         enemy.y = y;
       }

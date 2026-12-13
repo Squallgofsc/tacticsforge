@@ -34,6 +34,14 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] External resource import: `sprite`/`portrait`/`sounds`/`music` fields in the format, PNG/OGG loading in the runtime (procedural fallback), path editing in the Assets tab
 - [x] Bundled CC0 pack (Kenney): terrain tiles + sounds + jingles shipped with the compiled game, traceability in `games/demo/assets/CREDITS.md`; import serves to enrich
 
-## Phase 6 — Differentiation
+## Phase 6 — Differentiation (done)
 - [x] Cross-platform packaging: PWA (manifest + service worker) included in the build; Tauri 2 scaffolding in `src-tauri/` ([docs/en/DESKTOP.md](DESKTOP.md))
 - [x] AI-assisted editing MCP server: zero-dependency stdio JSON-RPC, 4 tools (validate / read / write + revalidation) ([docs/en/MCP.md](MCP.md))
+- [x] Demo assets finalized: 4 Tiny Dungeon class sprites (CC0) verified and retouched, CC0 music theme, complete credits
+
+## Phase 7 — Game feel (in progress)
+- [x] Richer enemy AI: scoring of reachable positions (damage dealt, kills, counters taken, defensive terrain), targeting weakened units, approaching the nearest player
+- [x] Animations: movement interpolation and impact flash in the render layer, played by the runtime and the editor
+- [x] First demo balancing pass (threatening brigand, sturdier archer)
+- [ ] Character portraits
+- [ ] Item and skill icons (fields + rendering)
