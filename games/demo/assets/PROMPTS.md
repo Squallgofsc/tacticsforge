@@ -119,3 +119,9 @@ Négatif commun + `feet, body below shoulders, cropped face, multiple heads`.
 4. **Détourage** : supprimez le fond gris sur les unités/portraits/icônes (baguette magique sur le fond uni + tolérance faible).
 5. **Test de lisibilité** : affichez l'asset à sa taille finale sur une carte de la couleur des terrains du jeu. S'il n'est pas lisible en 44 px, il est trop détaillé — reprenez au seed suivant.
 6. **Traçabilité** : consignez fichier, modèle, prompt, seed dans `assets/CREDITS.md`.
+
+## English summary
+
+This file documents the AI sprite-generation experiments for the demo (ComfyUI + Stable Diffusion 1.5, local): common settings, 18 MVP prompts (4 class sprites, 4 seamless terrain tiles, 3 portraits, 4 item icons, 2 skill icons, UI), and a post-generation checklist (seed selection, nearest-neighbor downscaling, palette quantization, background removal, legibility test, traceability).
+
+**Status: on hold.** Despite iterative prompt tuning and two pixel-art LoRAs, results lacked framing, identity and style consistency, so missing graphic and sound assets are covered by free CC0 packs (see `CREDITS.md`). The prompts and checklist below remain usable if you want to try AI generation for portraits or icons.

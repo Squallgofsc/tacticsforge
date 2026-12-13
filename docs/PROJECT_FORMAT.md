@@ -1,5 +1,7 @@
 # Format de projet — spécification v0
 
+> English version: [en/PROJECT_FORMAT.md](en/PROJECT_FORMAT.md)
+
 Un projet TacticsForge est un **dossier de fichiers texte lisibles**, versionnable dans git, contrairement à l'archive opaque (`data.dts`) de SRPG Studio. Chaque référence à un identifiant inexistant est une **erreur de chargement**, jamais un silence.
 
 ## Structure

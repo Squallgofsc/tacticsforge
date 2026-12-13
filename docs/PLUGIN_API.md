@@ -1,5 +1,7 @@
 # API de plugins
 
+> English version: [en/PLUGIN_API.md](en/PLUGIN_API.md)
+
 Les plugins sont des sources JavaScript (chaînes stockées dans `game.json` sous `"plugins"`) exécutées au lancement d'une partie, dans le navigateur du joueur. Ils étendent le moteur **sans modifier le noyau** — inspiré dans l'esprit de l'écosystème de plugins de SRPG Studio, écrit ici depuis zéro.
 
 Chaque plugin reçoit un unique objet `api` :

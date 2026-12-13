@@ -1,5 +1,7 @@
 # Politique d'assets
 
+> English version: [en/ASSETS.md](en/ASSETS.md)
+
 ## Rendu par défaut sans assets
 
 Le runtime et l'éditeur de TacticsForge n'embarquent **aucun fichier image, son ou police** : tout le rendu est procédural (canvas 2D) et piloté par les données du projet.

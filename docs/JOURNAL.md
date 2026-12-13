@@ -1,5 +1,7 @@
 # Journal de bord — conversation fondatrice
 
+> English version: [en/JOURNAL.md](en/JOURNAL.md)
+
 Historique des décisions prises avec Squallgofsc entre la première question juridique et le plan de production d'assets. Chaque entrée résume l'échange et la décision retenue ; ce document sert de preuve de la méthode clean-room (les choix de conception sont motivés ici, jamais copiés d'aucun produit).
 
 ## 1. Cadre juridique d'un clone open source

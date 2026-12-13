@@ -1,5 +1,7 @@
 # Feuille de route
 
+> English version: [en/ROADMAP.md](en/ROADMAP.md)
+
 Estimations pour un développement avec assistance IA (itérations de ce type de session) ; en solo classique, multiplier par 4 à 5.
 
 ## Phase 2 — Noyau (en cours)

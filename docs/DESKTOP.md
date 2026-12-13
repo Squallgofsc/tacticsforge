@@ -1,5 +1,7 @@
 # Application de bureau (Tauri) et PWA
 
+> English version: [en/DESKTOP.md](en/DESKTOP.md)
+
 ## PWA (navigateur, installable)
 
 Le build Vite (`npm run build`) est une PWA installable :

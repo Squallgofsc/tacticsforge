@@ -59,3 +59,13 @@ Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de m�
 La génération par IA (ComfyUI + SD 1.5, cf. `games/demo/assets/PROMPTS.md`) n'a pas atteint une qualité suffisante pour les sprites d'unités ; les assets manquants sont couverts par des packs CC0 (voir sections ci-dessus). L'option IA reste ouverte pour les portraits et icônes, avec la même traçabilité (modèle, prompt, seed, figure historique du domaine public).
 
 Chaque asset généré par IA devra être tracé ici : nom du fichier, modèle utilisé, prompt, graine (seed), date de génération, et confirmation que la figure représentée est du domaine public.
+
+## English summary
+
+All assets bundled with the demo are **CC0 (public domain)**, shipped with the compiled game:
+
+- **Kenney Asset Pack 1** (kenney.nl, mirrored at `iwenzhou/kenney`): terrain sprites, sound effects and jingles — full license in `KENNEY-LICENSE.txt`.
+- **Kenney Tiny Dungeon**: the four class sprites (`knight` = tile 97, `paladin` = tile 96, `archer` = tile 88 with a hand-added bow, `brigand` = tile 85 with a hood added and its clothes recolored black; light manual pixel retouches, original palette only). Full verification sheet: `docs/tiny-dungeon-tiles.png`.
+- **Music**: "From Here to Where?" by Écrivain, https://opengameart.org/content/from-here-to-where (CC0).
+
+No attribution is required (courtesy credit only). AI-generated assets are on hold; if any are ever added, they will be traced here (model, prompt, seed, public-domain historical figure).

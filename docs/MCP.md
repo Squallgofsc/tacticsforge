@@ -1,5 +1,7 @@
 # Serveur MCP d'édition assistée par IA
 
+> English version: [en/MCP.md](en/MCP.md)
+
 TacticsForge expose un serveur **MCP (Model Context Protocol)** permettant à un assistant IA (Claude Desktop, éditeur compatible MCP, etc.) de lire, valider et modifier un projet directement dans son dossier. Implémentation **sans aucune dépendance** : JSON-RPC 2.0 sur stdio, cœur de validation TypeScript partagé avec le moteur.
 
 ## Installation

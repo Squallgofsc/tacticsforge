@@ -1,5 +1,7 @@
 # Architecture
 
+> English version: [en/ARCHITECTURE.md](en/ARCHITECTURE.md)
+
 ## Cible (v1)
 
 ```
