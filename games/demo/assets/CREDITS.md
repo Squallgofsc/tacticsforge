@@ -35,8 +35,27 @@ Tous les fichiers listés ci-dessous sont intégrés au dépôt et livrés avec 
 
 Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de même série) : ils peuvent être remplacés librement depuis l'onglet Assets de l'éditeur.
 
-## Assets générés par IA (à venir)
+## Sprites des classes — Kenney Tiny Dungeon (CC0)
 
-Les sprites de classes, portraits et icônes d'objets ne sont pas encore fournis : le moteur applique alors ses solutions de repli procédurales (couleurs, initiales, silence). Ils seront générés localement via ComfyUI + Stable Diffusion 1.5 d'après `games/demo/assets/PROMPTS.md`, sur la base de figures historiques du domaine public (guerre de Cent Ans).
+| Fichier | Tuile source | Description |
+| --- | --- | --- |
+| `sprites/classes/knight.png` | `tile_0097` | Chevalier (armure + épée) |
+| `sprites/classes/paladin.png` | `tile_0096` | Paladin (armure + bouclier) |
+| `sprites/classes/archer.png` | `tile_0088` (provisoire, à confirmer) | Archer |
+| `sprites/classes/brigand.png` | `tile_0100` | Brigand (capuche) |
+
+- Source : https://kenney.nl/assets/tiny-dungeon (pack « Tiny Dungeon », 2022, tuiles 16×16)
+- Licence : CC0 1.0 Universal — planche de vérification : [docs/tiny-dungeon-tiles.png](../../../docs/tiny-dungeon-tiles.png)
+- Aucune attribution exigée ; crédit fourni par courtoisie.
+
+## Musique de carte — OpenGameArt (CC0)
+
+| Fichier | Source |
+| --- | --- |
+| `music/theme.ogg` (79 s, boucle) | Collection « CC0 – Fantasy Music & Sounds », https://opengameart.org/content/cc0-fantasy-music-sounds — titre exact de la piste à confirmer |
+
+## Assets générés par IA (en pause)
+
+La génération par IA (ComfyUI + SD 1.5, cf. `games/demo/assets/PROMPTS.md`) n'a pas atteint une qualité suffisante pour les sprites d'unités ; les assets manquants sont couverts par des packs CC0 (voir sections ci-dessus). L'option IA reste ouverte pour les portraits et icônes, avec la même traçabilité (modèle, prompt, seed, figure historique du domaine public).
 
 Chaque asset généré par IA devra être tracé ici : nom du fichier, modèle utilisé, prompt, graine (seed), date de génération, et confirmation que la figure représentée est du domaine public.

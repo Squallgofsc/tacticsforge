@@ -14,14 +14,18 @@ describe("loadGame", () => {
   });
 
   it("bundles default assets in the demo project", () => {
-    const { game } = loadGame(gameRaw, { chapter1: mapRaw });
+    const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
     for (const terrain of game.terrain) {
       expect(terrain.sprite).toMatch(/^assets\/sprites\/terrain\//);
+    }
+    for (const cls of game.classes) {
+      expect(cls.sprite).toBe(`assets/sprites/classes/${cls.id}.png`);
     }
     expect(Object.keys(game.sounds ?? {})).toHaveLength(12);
     for (const soundPath of Object.values(game.sounds ?? {})) {
       expect(soundPath).toMatch(/^assets\/sfx\//);
     }
+    expect(maps[0].music).toBe("assets/music/theme.ogg");
   });
 
   it("rejects an unknown key with a suggestion", () => {

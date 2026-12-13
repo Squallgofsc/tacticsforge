@@ -40,11 +40,15 @@ describe("asset fields", () => {
 
   it("falls back to procedural rendering when asset fields are absent", () => {
     const raw = JSON.parse(JSON.stringify(gameRaw));
+    const rawMap = JSON.parse(JSON.stringify(mapRaw));
     delete raw.sounds;
     for (const terrain of raw.terrain) delete terrain.sprite;
-    const { game, maps } = loadGame(raw, { chapter1: mapRaw });
+    for (const cls of raw.classes) delete cls.sprite;
+    delete rawMap.music;
+    const { game, maps } = loadGame(raw, { chapter1: rawMap });
     expect(game.sounds).toEqual({});
     expect(game.terrain.every((terrain) => terrain.sprite === undefined)).toBe(true);
+    expect(game.classes.every((cls) => cls.sprite === undefined)).toBe(true);
     expect(maps[0].music).toBeUndefined();
   });
 
