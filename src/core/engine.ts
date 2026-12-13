@@ -3,6 +3,25 @@ import { manhattan, reachableTiles } from "./grid";
 import type { ClassDef, GameDef, ItemDef, MapDef, TerrainDef, UnitState } from "./types";
 import type { GameState } from "./types";
 
+export interface UnitSave {
+  id: string;
+  classId: string;
+  x: number;
+  y: number;
+  hp: number;
+  acted: boolean;
+  items: Array<{ id: string; uses: number | null }>;
+  skillUsed: boolean;
+  promoted: boolean;
+}
+
+export interface EngineSave {
+  currentMapId: string;
+  turn: number;
+  state: GameState;
+  battles: Record<string, UnitSave[]>;
+}
+
 interface MoveRecord {
   unitId: string;
   fromX: number;
@@ -275,6 +294,50 @@ export class GameEngine {
 
   drainHits(): string[] {
     return this.hitLog.splice(0);
+  }
+
+  exportState(): EngineSave {
+    const battles: Record<string, UnitSave[]> = {};
+    for (const [mapId, battle] of this.battles) {
+      battles[mapId] = battle.units.map((unit) => ({
+        id: unit.id,
+        classId: unit.classId,
+        x: unit.x,
+        y: unit.y,
+        hp: unit.hp,
+        acted: unit.acted,
+        items: unit.items.map((slot) => ({ id: slot.id, uses: slot.uses === Infinity ? null : slot.uses })),
+        skillUsed: unit.skillUsed,
+        promoted: unit.promoted,
+      }));
+    }
+    return { currentMapId: this.currentMapId, turn: this.turn, state: this.state, battles };
+  }
+
+  importState(data: EngineSave): void {
+    this.currentMapId = data.currentMapId;
+    this.turn = data.turn;
+    this.state = data.state;
+    this.clearSelection();
+    for (const [mapId, savedUnits] of Object.entries(data.battles)) {
+      const battle = this.battles.get(mapId);
+      if (!battle) continue;
+      for (const saved of savedUnits) {
+        const unit = battle.units.find((u) => u.id === saved.id);
+        if (!unit) continue;
+        unit.classId = saved.classId;
+        unit.x = saved.x;
+        unit.y = saved.y;
+        unit.hp = saved.hp;
+        unit.acted = saved.acted;
+        unit.items = saved.items.map((slot) => ({ id: slot.id, uses: slot.uses === null ? Infinity : slot.uses }));
+        unit.skillUsed = saved.skillUsed;
+        unit.promoted = saved.promoted;
+      }
+    }
+    this.deaths = [];
+    this.moveLog = [];
+    this.hitLog = [];
   }
 
   wait(): void {

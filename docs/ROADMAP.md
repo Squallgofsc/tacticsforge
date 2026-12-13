@@ -11,7 +11,7 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Combat : dégâts, bonus défensif de terrain, riposte
 - [x] Moteur : phases joueur/ennemie, sélection, déplacement, attaque, IA basique, conditions de victoire
 - [x] Rendu canvas sans assets + démo jouable
-- [ ] Sauvegarde/chargement de partie (sérialisation de l'état)
+- [x] Sauvegarde/chargement de partie (livré en phase 7)
 
 ## Phase 3 — Éditeur minimal (terminé)
 - [x] Éditeur de base de données (classes, terrains) en formulaires
@@ -39,9 +39,10 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Serveur MCP d'édition assistée par IA : JSON-RPC stdio zéro dépendance, 4 outils (valider / lire / écrire + revalidation) ([docs/MCP.md](MCP.md))
 - [x] Assets de la démo finalisés : 4 sprites de classes Tiny Dungeon (CC0) vérifiés et retouchés, thème musical CC0, crédits complets
 
-## Phase 7 — Game feel (en cours)
+## Phase 7 — Game feel et compléments (en cours)
 - [x] IA ennemie enrichie : scoring des positions atteignables (dégâts infligés, mise à mort, riposte subie, terrain défensif), ciblage des unités affaiblies, approche du joueur le plus proche
 - [x] Animations : interpolation des déplacements et flash d'impact côté rendu, jouées par le runtime et l'éditeur
 - [x] Premier équilibrage de la démo (brigand plus menaçant, archer moins fragile)
-- [ ] Portraits des personnages
-- [ ] Icônes d'objets et de compétences (champs + rendu)
+- [x] Sauvegarde/chargement de partie : boutons Sauvegarder/Charger dans le runtime, fichier JSON validé (état des unités, tour, phase, variables et événements déjà joués)
+- [x] Portraits des classes de la démo (créations originales, palette Tiny Dungeon) affichés dans les dialogues
+- [x] Icônes d'objets et de compétences : champ `icon` dans le format, édition dans l'éditeur, icônes de la démo créées en pixel art original

@@ -77,6 +77,7 @@ Tous les chemins d'assets sont **relatifs au dossier du projet** (ex. `assets/sp
 | `id` | string | identifiant unique |
 | `name` | string | nom affiché |
 | `kind` | string | `weapon`, `armor` ou `consumable` |
+| `icon` | string ? | icône de l'objet (PNG 32×32) |
 | `attack` | number ? | bonus d'attaque (`weapon` uniquement) |
 | `defense` | number ? | bonus de défense (`armor` uniquement) |
 | `heal` | number ? | PV restaurés par usage (`consumable` uniquement) |
@@ -95,6 +96,7 @@ Clés autorisées : `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `i
 | `id` | string | identifiant unique |
 | `name` | string | nom affiché |
 | `kind` | string | `strike` (attaque renforcée sur une cible à portée) ou `heal` (se soigne soi-même) |
+| `icon` | string ? | icône de la compétence (PNG 32×32) |
 | `power` | number | bonus de dégâts ou PV restaurés |
 
 ## maps/<id>.json

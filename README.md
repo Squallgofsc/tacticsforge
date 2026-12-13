@@ -26,6 +26,7 @@ An editor + a cross-platform runtime (web-first) for creating Fire Emblem-style 
 - **JavaScript plugin API**: [docs/en/PLUGIN_API.md](docs/en/PLUGIN_API.md)
 - **AI-assisted editing MCP server**: [docs/en/MCP.md](docs/en/MCP.md)
 - **Desktop (Tauri) and PWA**: [docs/en/DESKTOP.md](docs/en/DESKTOP.md)
+- **Save/load**: Save/Load buttons in the runtime (validated JSON file with unit states, turn, phase and event variables)
 - **Standalone game export**: `npm run build:game -- games/demo` produces a playable static folder (`dist-game/`)
 - Procedural rendering with no assets required + a CC0 pack bundled in the demo (Kenney tiles, sounds, jingles: [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) and [docs/en/ASSETS.md](docs/en/ASSETS.md))
 - **Web editor** (`editor.html`): database (terrains, classes, items, skills), map editor, event editor, plugins, built-in play-testing with continuous validation, JSON project import/export
@@ -82,6 +83,7 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **API de plugins JavaScript** : [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
 - **Serveur MCP d'édition assistée par IA** : [docs/MCP.md](docs/MCP.md)
 - **Desktop (Tauri) et PWA** : [docs/DESKTOP.md](docs/DESKTOP.md)
+- **Sauvegarde/chargement** : boutons Sauvegarder/Charger dans le runtime (fichier JSON validé : état des unités, tour, phase, variables d'événements)
 - **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
 - Rendu procédural sans assets requis + pack CC0 embarqué dans la démo (tuiles Kenney, sons, jingles : [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) et [docs/ASSETS.md](docs/ASSETS.md))
 - **Éditeur web** (`editor.html`) : base de données (terrains, classes, objets, compétences), éditeur de cartes, éditeur d'événements, plugins, test de jeu intégré avec validation en continu, import/export JSON du projet

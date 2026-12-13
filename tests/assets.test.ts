@@ -93,6 +93,6 @@ describe("dialog portraits", () => {
     const runner = new EventRunner(engine, events, fakeUI(log));
     await runner.fire({ kind: "mapStart" });
     expect(log[0]).toBe("message:En avant !|portrait:assets/sprites/portraits/sir-roland.png");
-    expect(log[1]).toBe("choice:Le plan ?|portrait:none");
+    expect(log[1]).toBe("choice:Le plan ?|portrait:assets/sprites/portraits/archer.png");
   });
 });

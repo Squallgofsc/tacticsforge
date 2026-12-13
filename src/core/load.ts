@@ -27,7 +27,7 @@ function loadTerrain(raw: unknown, path: string): TerrainDef {
 }
 
 function loadItem(raw: unknown, path: string): ItemDef {
-  checkKeys(raw, ["id", "name", "kind", "attack", "defense", "heal", "uses"], path);
+  checkKeys(raw, ["id", "name", "kind", "icon", "attack", "defense", "heal", "uses"], path);
   const kind = oneOf(raw, "kind", path, ["weapon", "armor", "consumable"]) as ItemDef["kind"];
   const item: ItemDef = { id: str(raw, "id", path), name: str(raw, "name", path), kind };
   if (kind === "weapon") item.attack = int(raw, "attack", path, 0, 9999);
@@ -36,17 +36,22 @@ function loadItem(raw: unknown, path: string): ItemDef {
     item.heal = int(raw, "heal", path, 1, 9999);
     item.uses = "uses" in raw ? int(raw, "uses", path, 1, 99) : 1;
   }
+  const icon = optStr(raw, "icon", path);
+  if (icon) item.icon = icon;
   return item;
 }
 
 function loadSkill(raw: unknown, path: string): SkillDef {
-  checkKeys(raw, ["id", "name", "kind", "power"], path);
-  return {
+  checkKeys(raw, ["id", "name", "kind", "icon", "power"], path);
+  const skill: SkillDef = {
     id: str(raw, "id", path),
     name: str(raw, "name", path),
     kind: oneOf(raw, "kind", path, ["strike", "heal"]) as SkillDef["kind"],
     power: int(raw, "power", path, 0, 9999),
   };
+  const icon = optStr(raw, "icon", path);
+  if (icon) skill.icon = icon;
+  return skill;
 }
 
 function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>): ClassDef {

@@ -11,7 +11,7 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Combat: damage, defensive terrain bonus, counterattack
 - [x] Engine: player/enemy phases, selection, movement, attack, basic AI, victory conditions
 - [x] Asset-free canvas rendering + playable demo
-- [ ] Save/load (state serialization)
+- [x] Save/load (delivered in phase 7)
 
 ## Phase 3 — Minimal editor (done)
 - [x] Database editor (classes, terrains) in forms
@@ -39,9 +39,10 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] AI-assisted editing MCP server: zero-dependency stdio JSON-RPC, 4 tools (validate / read / write + revalidation) ([docs/en/MCP.md](MCP.md))
 - [x] Demo assets finalized: 4 Tiny Dungeon class sprites (CC0) verified and retouched, CC0 music theme, complete credits
 
-## Phase 7 — Game feel (in progress)
+## Phase 7 — Game feel and extras (in progress)
 - [x] Richer enemy AI: scoring of reachable positions (damage dealt, kills, counters taken, defensive terrain), targeting weakened units, approaching the nearest player
 - [x] Animations: movement interpolation and impact flash in the render layer, played by the runtime and the editor
 - [x] First demo balancing pass (threatening brigand, sturdier archer)
-- [ ] Character portraits
-- [ ] Item and skill icons (fields + rendering)
+- [x] Save/load: Save/Load buttons in the runtime, validated JSON file (unit states, turn, phase, variables and already-fired events)
+- [x] Demo class portraits (original creations, Tiny Dungeon palette) shown in dialogues
+- [x] Item and skill icons: `icon` field in the format, editor inputs, original demo pixel-art icons

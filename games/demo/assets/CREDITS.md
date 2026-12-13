@@ -54,6 +54,10 @@ Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de m�
 | --- | --- |
 | `music/theme.ogg` (79 s, boucle) | « From Here to Where? » par Écrivain, https://opengameart.org/content/from-here-to-where (collection « CC0 – Fantasy Music & Sounds ») |
 
+## Portraits et icônes de la démo (créations originales)
+
+Les portraits de classes (`sprites/portraits/{knight,paladin,archer,brigand}.png`, 32×32) et les icônes d'objets et de compétences (`sprites/items/*.png`, `sprites/skills/*.png`, 32×32) sont des **créations pixel art originales réalisées pour TacticsForge** (licence MIT du projet). Elles utilisent la palette de couleurs du pack Kenney Tiny Dungeon afin de rester cohérentes avec les sprites de classes, mais ne contiennent aucun pixel extrait du pack.
+
 ## Assets générés par IA (en pause)
 
 La génération par IA (ComfyUI + SD 1.5, cf. `games/demo/assets/PROMPTS.md`) n'a pas atteint une qualité suffisante pour les sprites d'unités ; les assets manquants sont couverts par des packs CC0 (voir sections ci-dessus). L'option IA reste ouverte pour les portraits et icônes, avec la même traçabilité (modèle, prompt, seed, figure historique du domaine public).
@@ -69,3 +73,7 @@ All assets bundled with the demo are **CC0 (public domain)**, shipped with the c
 - **Music**: "From Here to Where?" by Écrivain, https://opengameart.org/content/from-here-to-where (CC0).
 
 No attribution is required (courtesy credit only). AI-generated assets are on hold; if any are ever added, they will be traced here (model, prompt, seed, public-domain historical figure).
+
+## English summary
+
+The class portraits (`sprites/portraits/*.png`) and the item/skill icons (`sprites/items/*.png`, `sprites/skills/*.png`) are **original pixel art created for TacticsForge** (project MIT license), drawn with the Kenney Tiny Dungeon color palette for visual consistency. No pixels were extracted from the pack.
