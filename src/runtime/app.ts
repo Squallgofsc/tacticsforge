@@ -118,9 +118,10 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   root.append(toolbar, objective, canvas, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
-    const available = Math.max(TILE * 4, root.clientWidth - 24);
-    const scale = Math.min(available / canvas.width, options.maxScale ?? 4);
-    canvas.style.width = `${Math.floor(canvas.width * Math.max(1, scale))}px`;
+    const availW = Math.max(TILE * 4, root.clientWidth - 24);
+    const availH = Math.max(TILE * 4, window.innerHeight - 250);
+    const scale = Math.min(availW / canvas.width, availH / canvas.height, options.maxScale ?? 4);
+    canvas.style.width = `${Math.floor(canvas.width * scale)}px`;
   };
   window.addEventListener("resize", fitCanvas);
   fitCanvas();
