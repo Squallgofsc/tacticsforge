@@ -19,6 +19,7 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
     canvas.height = map.height * TILE;
   }
   const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   const reload = options.onSpriteLoad ?? ((): void => undefined);
   for (let y = 0; y < map.height; y++) {
