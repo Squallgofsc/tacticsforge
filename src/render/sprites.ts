@@ -28,6 +28,7 @@ export function requestSprite(url: string | undefined, onLoad: () => void): void
   }
   pending.set(url, [onLoad]);
   const img = new Image();
+  img.decoding = "async";
   img.onload = (): void => {
     images.set(url, img);
     for (const callback of pending.get(url) ?? []) callback();

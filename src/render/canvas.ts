@@ -14,8 +14,10 @@ export interface RenderOptions {
 
 export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: RenderOptions = {}): void {
   const map = engine.map;
-  canvas.width = map.width * TILE;
-  canvas.height = map.height * TILE;
+  if (canvas.width !== map.width * TILE || canvas.height !== map.height * TILE) {
+    canvas.width = map.width * TILE;
+    canvas.height = map.height * TILE;
+  }
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   const reload = options.onSpriteLoad ?? ((): void => undefined);

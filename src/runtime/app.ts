@@ -135,8 +135,17 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     for (const message of errors) console.warn(message);
   }
   let lastState = engine.state;
+  let redrawQueued = false;
+  const queueRedraw = (): void => {
+    if (redrawQueued) return;
+    redrawQueued = true;
+    requestAnimationFrame(() => {
+      redrawQueued = false;
+      draw();
+    });
+  };
   const draw = (now: number = performance.now()): void => {
-    render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: draw, animator, now });
+    render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: queueRedraw, animator, now });
     status.textContent = describe(engine);
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
     if (engine.state !== lastState) {
