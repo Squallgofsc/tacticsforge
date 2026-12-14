@@ -5,7 +5,7 @@ import { buildSaveFile, parseSaveFile } from "../core/save";
 import { createPluginRuntime, runPlugins } from "../plugins/api";
 import { Animator } from "../render/anim";
 import { render, TILE } from "../render/canvas";
-import { resolveAsset } from "../render/sprites";
+import { registerEmbeddedAssets, resolveAsset } from "../render/sprites";
 import { SoundManager } from "./sound";
 
 export interface RuntimeHandle {
@@ -16,6 +16,8 @@ export interface RuntimeOptions {
   events?: MapEvent[];
   plugins?: string[];
   assetsBase?: string;
+  embeddedAssets?: Record<string, string>;
+  maxScale?: number;
 }
 
 function describe(engine: GameEngine): string {
@@ -114,6 +116,14 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   dialogButtons.className = "tf-dialog-buttons";
   root.innerHTML = "";
   root.append(toolbar, objective, canvas, dialog, dialogButtons, fileInput);
+  if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
+  const fitCanvas = (): void => {
+    const available = Math.max(TILE * 4, root.clientWidth - 24);
+    const scale = Math.min(available / canvas.width, options.maxScale ?? 4);
+    canvas.style.width = `${Math.floor(canvas.width * Math.max(1, scale))}px`;
+  };
+  window.addEventListener("resize", fitCanvas);
+  fitCanvas();
   const sound = new SoundManager(engine.game.sounds, options.assetsBase);
   const pluginRuntime = createPluginRuntime();
   const runner = options.events
@@ -193,8 +203,10 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const onClick = (event: MouseEvent): void => {
     if (busy || engine.state !== "playerPhase") return;
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((event.clientX - rect.left) / TILE);
-    const y = Math.floor((event.clientY - rect.top) / TILE);
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = Math.floor(((event.clientX - rect.left) * scaleX) / TILE);
+    const y = Math.floor(((event.clientY - rect.top) * scaleY) / TILE);
     if (!engine.inBounds(x, y)) return;
     runAction(async () => {
       const clicked = engine.unitAt(x, y);
@@ -282,6 +294,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   }
   return {
     destroy(): void {
+      window.removeEventListener("resize", fitCanvas);
       root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);
       waitBtn.removeEventListener("click", onWait);
