@@ -52,6 +52,18 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
     const [x, y] = key.split(",").map(Number);
     ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
   }
+  const selected = engine.selectedUnit;
+  if (selected) {
+    for (const target of engine.units) {
+      if (target.hp <= 0 || target.side === selected.side) continue;
+      if (!engine.canAttack(selected, target)) continue;
+      ctx.fillStyle = "rgba(232, 69, 55, 0.4)";
+      ctx.fillRect(target.x * TILE, target.y * TILE, TILE, TILE);
+      ctx.strokeStyle = "#e84537";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(target.x * TILE + 1, target.y * TILE + 1, TILE - 2, TILE - 2);
+    }
+  }
   for (const unit of engine.units) {
     if (unit.hp <= 0) continue;
     drawUnit(ctx, engine, unit, options);
