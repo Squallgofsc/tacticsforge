@@ -66,12 +66,30 @@ const outDir = path.join(projectDir, "dist-game");
 await build({
   configFile: false,
   root: standaloneDir,
+  base: "./",
   build: {
     outDir,
     emptyOutDir: true,
     rollupOptions: { input: path.join(standaloneDir, "index.html") },
   },
 });
+
+const indexPath = path.join(outDir, "index.html");
+let outHtml = fs.readFileSync(indexPath, "utf8");
+outHtml = outHtml.replace(/<link rel="modulepreload"[^>]*href="[^"]*">\n?/g, "");
+const jsMatch = outHtml.match(/<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"><\/script>/);
+if (jsMatch) {
+  const js = fs.readFileSync(path.join(outDir, jsMatch[1]), "utf8").replace(/<\/script>/g, "<\\/script>");
+  outHtml = outHtml.replace(jsMatch[0], `<script type="module">\n${js}\n</script>`);
+  fs.rmSync(path.join(outDir, jsMatch[1]));
+}
+const cssMatch = outHtml.match(/<link rel="stylesheet"[^>]*href="\.\/(assets\/[^"]+\.css)">/);
+if (cssMatch) {
+  const css = fs.readFileSync(path.join(outDir, cssMatch[1]), "utf8");
+  outHtml = outHtml.replace(cssMatch[0], `<style>\n${css}\n</style>`);
+  fs.rmSync(path.join(outDir, cssMatch[1]));
+}
+fs.writeFileSync(indexPath, outHtml);
 
 const copyIgnores = new Set([".standalone", "dist-game"]);
 for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {
