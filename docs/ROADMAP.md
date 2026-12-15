@@ -39,10 +39,45 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Serveur MCP d'édition assistée par IA : JSON-RPC stdio zéro dépendance, 4 outils (valider / lire / écrire + revalidation) ([docs/MCP.md](MCP.md))
 - [x] Assets de la démo finalisés : 4 sprites de classes Tiny Dungeon (CC0) vérifiés et retouchés, thème musical CC0, crédits complets
 
-## Phase 7 — Game feel et compléments (en cours)
+## Phase 7 — Game feel et compléments (terminé)
 - [x] IA ennemie enrichie : scoring des positions atteignables (dégâts infligés, mise à mort, riposte subie, terrain défensif), ciblage des unités affaiblies, approche du joueur le plus proche
 - [x] Animations : interpolation des déplacements et flash d'impact côté rendu, jouées par le runtime et l'éditeur
 - [x] Premier équilibrage de la démo (brigand plus menaçant, archer moins fragile)
 - [x] Sauvegarde/chargement de partie : boutons Sauvegarder/Charger dans le runtime, fichier JSON validé (état des unités, tour, phase, variables et événements déjà joués)
 - [x] Portraits des classes de la démo (créations originales, palette Tiny Dungeon) affichés dans les dialogues
 - [x] Icônes d'objets et de compétences : champ `icon` dans le format, édition dans l'éditeur, icônes de la démo créées en pixel art original
+- [x] Repères visuels : cibles attaquables surlignées en rouge à la sélection, canvas adapté à la fenêtre, export autonome single-file (assets embarqués, anti-freeze, anti-fantômes)
+- [x] Release v0.1.0 publiée avec la démo en pièce jointe, workflow de release automatisé
+
+## Phase 8 — Progression : expérience, niveaux et menu de jeu (à venir — v0.2)
+- [ ] Système d'expérience : XP gagnée en combat (dégâts infligés, bonus de mise à mort), seuil de montée de niveau
+- [ ] Montée de niveau : gains de statistiques par taux de croissance de classe (`growth` dans le format), plafond de niveau avant promotion
+- [ ] Menu de jeu SRPG-like : après sélection et déplacement d'une unité, menu Attaque / Objets / Compétence / Attendre
+- [ ] Fenêtres d'information : inventaire de l'unité (utilisation des objets), fiche de stats (niveau, XP, portrait)
+- [ ] Utilisation des compétences en jeu avec confirmation
+- [ ] Sauvegarde : niveau et XP inclus dans le fichier de sauvegarde
+- [ ] Équilibrage de la démo autour du nouveau système (récompense d'XP, difficulté)
+
+## Phase 9 — Campagnes multi-chapitres (à venir — v0.3)
+- [ ] Fin de carte : condition de victoire par carte + commande d'événement « chapitre suivant »
+- [ ] Transitions : écran de titre de chapitre, enchaînement automatique des cartes dans le runtime
+- [ ] Report des unités : les survivants (HP, objets, XP, promotion) passent au chapitre suivant, les morts restent morts
+- [ ] Sauvegarde persistante entre chapitres
+- [ ] Démonstration : extension de la démo en 2 chapitres
+
+## Phase 10 — Éditeur visuel et confort (à venir — v0.4)
+- [ ] Éditeur d'événements visuel : palette de commandes, formulaires guidés par type, constructeur de conditions, réordonnancement — plus jamais de JSON à écrire
+- [ ] Prévisualisation des assets dans l'éditeur (sprites, portraits, icônes, tuiles)
+- [ ] Gestion multi-cartes : créer / renommer / supprimer / réordonner des chapitres
+- [ ] Confort : annuler/rétablir sur la peinture de carte, raccourcis clavier
+
+## Phase 11 — Internationalisation et tutoriel (à venir — v0.5)
+- [ ] i18n de l'interface de jeu : français et anglais, détection du navigateur, chaînes surchargeables par le créateur
+- [ ] Tutoriel pas-à-pas bilingue : « créer son premier jeu en 30 minutes »
+- [ ] Second jeu d'exemple illustrant les mécaniques avancées (compétences, promotion, multi-chapitres)
+
+## Phase 12 — Desktop et v1.0 (à venir)
+- [ ] Binaires Tauri 2 compilés par CI : installateur Windows + paquet Linux
+- [ ] Attachement automatique des binaires desktop aux releases
+- [ ] Campagne de tests et corrections
+- [ ] Release v1.0.0

@@ -39,10 +39,45 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] AI-assisted editing MCP server: zero-dependency stdio JSON-RPC, 4 tools (validate / read / write + revalidation) ([docs/en/MCP.md](MCP.md))
 - [x] Demo assets finalized: 4 Tiny Dungeon class sprites (CC0) verified and retouched, CC0 music theme, complete credits
 
-## Phase 7 — Game feel and extras (in progress)
+## Phase 7 — Game feel and extras (done)
 - [x] Richer enemy AI: scoring of reachable positions (damage dealt, kills, counters taken, defensive terrain), targeting weakened units, approaching the nearest player
 - [x] Animations: movement interpolation and impact flash in the render layer, played by the runtime and the editor
 - [x] First demo balancing pass (threatening brigand, sturdier archer)
 - [x] Save/load: Save/Load buttons in the runtime, validated JSON file (unit states, turn, phase, variables and already-fired events)
 - [x] Demo class portraits (original creations, Tiny Dungeon palette) shown in dialogues
 - [x] Item and skill icons: `icon` field in the format, editor inputs, original demo pixel-art icons
+- [x] Visual aids: attackable targets highlighted in red on selection, canvas fitted to the window, single-file standalone export (embedded assets, no-freeze, no-ghost fixes)
+- [x] Release v0.1.0 published with the demo attached, automated release workflow
+
+## Phase 8 — Progression: experience, levels and game menu (upcoming — v0.2)
+- [ ] Experience system: XP earned in combat (damage dealt, kill bonus), level-up threshold
+- [ ] Level-up: stat gains through class growth rates (`growth` in the format), level cap before promotion
+- [ ] SRPG-like game menu: after selecting and moving a unit, an Attack / Items / Skill / Wait menu
+- [ ] Information windows: unit inventory (item use), stats sheet (level, XP, portrait)
+- [ ] In-game skill use with confirmation
+- [ ] Save: level and XP included in the save file
+- [ ] Demo balancing around the new system (XP rewards, difficulty)
+
+## Phase 9 — Multi-chapter campaigns (upcoming — v0.3)
+- [ ] Map completion: per-map victory condition + "next chapter" event command
+- [ ] Transitions: chapter title screen, automatic map chaining in the runtime
+- [ ] Unit carry-over: survivors (HP, items, XP, promotion) move to the next chapter, the dead stay dead
+- [ ] Persistent saves between chapters
+- [ ] Demo: extend the demo game to 2 chapters
+
+## Phase 10 — Visual editor and comfort (upcoming — v0.4)
+- [ ] Visual event editor: command palette, guided forms per type, condition builder, reordering — no more JSON to write
+- [ ] Asset previews in the editor (sprites, portraits, icons, tiles)
+- [ ] Multi-map management: create / rename / delete / reorder chapters
+- [ ] Comfort: undo/redo on map painting, keyboard shortcuts
+
+## Phase 11 — Internationalization and tutorial (upcoming — v0.5)
+- [ ] Game UI i18n: French and English, browser detection, creator-overridable strings
+- [ ] Bilingual step-by-step tutorial: "create your first game in 30 minutes"
+- [ ] A second example game showcasing advanced mechanics (skills, promotion, multi-chapter)
+
+## Phase 12 — Desktop and v1.0 (upcoming)
+- [ ] CI-built Tauri 2 binaries: Windows installer + Linux package
+- [ ] Automatic attachment of desktop binaries to releases
+- [ ] Testing campaign and fixes
+- [ ] v1.0.0 release
