@@ -1,3 +1,4 @@
+import { Animator } from "./anim";
 import type { GameEngine } from "../core/engine";
 import type { UnitState } from "../core/types";
 import { requestSprite, resolveAsset, spriteAt } from "./sprites";
@@ -7,13 +8,18 @@ export const TILE = 44;
 export interface RenderOptions {
   assetsBase?: string;
   onSpriteLoad?: () => void;
+  animator?: Animator;
+  now?: number;
 }
 
 export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: RenderOptions = {}): void {
   const map = engine.map;
-  canvas.width = map.width * TILE;
-  canvas.height = map.height * TILE;
+  if (canvas.width !== map.width * TILE || canvas.height !== map.height * TILE) {
+    canvas.width = map.width * TILE;
+    canvas.height = map.height * TILE;
+  }
   const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   const reload = options.onSpriteLoad ?? ((): void => undefined);
   for (let y = 0; y < map.height; y++) {
@@ -49,20 +55,35 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
     const [x, y] = key.split(",").map(Number);
     ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
   }
+  const selected = engine.selectedUnit;
+  if (selected) {
+    for (const target of engine.units) {
+      if (target.hp <= 0 || target.side === selected.side) continue;
+      if (!engine.canAttack(selected, target)) continue;
+      ctx.fillStyle = "rgba(232, 69, 55, 0.4)";
+      ctx.fillRect(target.x * TILE, target.y * TILE, TILE, TILE);
+      ctx.strokeStyle = "#e84537";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(target.x * TILE + 1, target.y * TILE + 1, TILE - 2, TILE - 2);
+    }
+  }
   for (const unit of engine.units) {
     if (unit.hp <= 0) continue;
     drawUnit(ctx, engine, unit, options);
   }
   if (engine.selectedUnit) {
+    const selected = engine.selectedUnit;
+    const pos = options.animator ? options.animator.positionOf(selected, options.now ?? 0) : selected;
     ctx.strokeStyle = "#ffd54a";
     ctx.lineWidth = 3;
-    ctx.strokeRect(engine.selectedUnit.x * TILE + 1.5, engine.selectedUnit.y * TILE + 1.5, TILE - 3, TILE - 3);
+    ctx.strokeRect(pos.x * TILE + 1.5, pos.y * TILE + 1.5, TILE - 3, TILE - 3);
   }
 }
 
 function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitState, options: RenderOptions = {}): void {
-  const px = unit.x * TILE;
-  const py = unit.y * TILE;
+  const pos = options.animator ? options.animator.positionOf(unit, options.now ?? 0) : unit;
+  const px = pos.x * TILE;
+  const py = pos.y * TILE;
   const cls = engine.classOf(unit.classId);
   const spriteUrl = cls.sprite ? resolveAsset(options.assetsBase, cls.sprite) : undefined;
   requestSprite(spriteUrl, options.onSpriteLoad ?? ((): void => undefined));
@@ -88,4 +109,11 @@ function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitS
   ctx.fillRect(bx - 1, by - 1, barWidth + 2, barHeight + 2);
   ctx.fillStyle = "#3ddc6f";
   ctx.fillRect(bx, by, (barWidth * unit.hp) / cls.maxHp, barHeight);
+  if (options.animator) {
+    const flash = options.animator.flashStrength(unit.id, options.now ?? 0);
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(255, 60, 40, ${(0.55 * flash).toFixed(3)})`;
+      ctx.fillRect(px, py, TILE, TILE);
+    }
+  }
 }

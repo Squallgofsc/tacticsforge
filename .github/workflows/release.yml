@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build:game
+      - name: Package demo build
+        run: |
+          cd games/demo/dist-game
+          zip -qr "tacticsforge-${GITHUB_REF_NAME}-demo.zip" .
+      - name: Ensure release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "TacticsForge $GITHUB_REF_NAME" --generate-notes
+      - name: Upload demo zip to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd games/demo/dist-game
+          gh release upload "$GITHUB_REF_NAME" "tacticsforge-${GITHUB_REF_NAME}-demo.zip" --clobber --repo "$GITHUB_REPOSITORY"

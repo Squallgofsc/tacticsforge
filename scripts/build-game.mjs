@@ -27,12 +27,50 @@ const standaloneDir = path.join(projectDir, ".standalone");
 fs.mkdirSync(standaloneDir, { recursive: true });
 const srcRelative = path.relative(standaloneDir, path.resolve("src")).split(path.sep).join("/");
 
+const mediaMimes = new Map([
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".gif", "image/gif"],
+  [".webp", "image/webp"],
+  [".svg", "image/svg+xml"],
+  [".ogg", "audio/ogg"],
+  [".mp3", "audio/mpeg"],
+  [".wav", "audio/wav"],
+  [".ttf", "font/ttf"],
+  [".woff", "font/woff"],
+  [".woff2", "font/woff2"],
+]);
+const embeddedEntries = [];
+const assetsDir = path.join(projectDir, "assets");
+if (fs.existsSync(assetsDir)) {
+  const walk = (dir, prefix) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
+      else {
+        const ext = path.extname(entry.name).toLowerCase();
+        const mime = mediaMimes.get(ext);
+        if (!mime) continue;
+        embeddedEntries.push([`assets/${rel}`, mime, fs.readFileSync(path.join(dir, entry.name)).toString("base64")]);
+      }
+    }
+  };
+  walk(assetsDir, "");
+}
+const assetsLines = embeddedEntries.map(([p, mime, b]) => `  ${JSON.stringify(p)}: "data:${mime};base64,${b}",`);
+fs.writeFileSync(
+  path.join(standaloneDir, "assets.ts"),
+  `const embeddedAssets: Record<string, string> = {\n${assetsLines.join("\n")}\n};\nexport default embeddedAssets;\n`,
+);
+
 const main = [
   `import { GameEngine } from "${srcRelative}/core/engine";`,
   `import { loadGame } from "${srcRelative}/core/load";`,
   `import { mountRuntime } from "${srcRelative}/runtime/app";`,
   `import "${srcRelative}/style.css";`,
   `import gameRaw from "../game.json";`,
+  `import embeddedAssets from "./assets";`,
   ...mapImports,
   ``,
   `const mapFiles = {`,
@@ -43,7 +81,7 @@ const main = [
   `const title = document.createElement("h1");`,
   `title.textContent = game.title;`,
   `document.body.append(title);`,
-  `mountRuntime(document.body, engine, { events: maps[0]?.events ?? [], plugins: game.plugins, assetsBase: "" });`,
+  `mountRuntime(document.body, engine, { events: maps[0]?.events ?? [], plugins: game.plugins, assetsBase: "", embeddedAssets });`,
   ``,
 ].join("\n");
 fs.writeFileSync(path.join(standaloneDir, "main.ts"), main);
@@ -66,12 +104,30 @@ const outDir = path.join(projectDir, "dist-game");
 await build({
   configFile: false,
   root: standaloneDir,
+  base: "./",
   build: {
     outDir,
     emptyOutDir: true,
     rollupOptions: { input: path.join(standaloneDir, "index.html") },
   },
 });
+
+const indexPath = path.join(outDir, "index.html");
+let outHtml = fs.readFileSync(indexPath, "utf8");
+outHtml = outHtml.replace(/<link rel="modulepreload"[^>]*href="[^"]*">\n?/g, "");
+const jsMatch = outHtml.match(/<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"><\/script>/);
+if (jsMatch) {
+  const js = fs.readFileSync(path.join(outDir, jsMatch[1]), "utf8").replace(/<\/script>/g, "<\\/script>");
+  outHtml = outHtml.replace(jsMatch[0], `<script type="module">\n${js}\n</script>`);
+  fs.rmSync(path.join(outDir, jsMatch[1]));
+}
+const cssMatch = outHtml.match(/<link rel="stylesheet"[^>]*href="\.\/(assets\/[^"]+\.css)">/);
+if (cssMatch) {
+  const css = fs.readFileSync(path.join(outDir, cssMatch[1]), "utf8");
+  outHtml = outHtml.replace(cssMatch[0], `<style>\n${css}\n</style>`);
+  fs.rmSync(path.join(outDir, cssMatch[1]));
+}
+fs.writeFileSync(indexPath, outHtml);
 
 const copyIgnores = new Set([".standalone", "dist-game"]);
 for (const entry of fs.readdirSync(projectDir, { withFileTypes: true })) {

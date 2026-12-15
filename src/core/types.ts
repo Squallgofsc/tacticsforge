@@ -18,6 +18,7 @@ export interface ItemDef {
   id: string;
   name: string;
   kind: ItemKind;
+  icon?: string;
   attack?: number;
   defense?: number;
   heal?: number;
@@ -30,6 +31,7 @@ export interface SkillDef {
   id: string;
   name: string;
   kind: SkillKind;
+  icon?: string;
   power: number;
 }
 

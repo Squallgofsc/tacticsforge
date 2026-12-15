@@ -163,6 +163,17 @@ function numberInput(value: number, onChange: (v: number) => void, min = 0, max 
   return input;
 }
 
+function pathInput(placeholder: string, value: string | undefined, onChange: (v: string | undefined) => void): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value ?? "";
+  input.placeholder = placeholder;
+  input.addEventListener("change", () => {
+    onChange(input.value.trim() || undefined);
+  });
+  return input;
+}
+
 function cell(row: HTMLTableRowElement, ...children: (HTMLElement | Text)[]): void {
   const td = document.createElement("td");
   td.append(...children);
@@ -497,7 +508,7 @@ function drawMapCanvas(canvas: HTMLCanvasElement, map: MapDef): void {
 function renderItems(body: HTMLDivElement): void {
   const itemsPanel = panel("Objets");
   const table = document.createElement("table");
-  table.append(headerRow(["Nom", "Type", "Att", "Déf", "Soin", "Usages", ""]));
+  table.append(headerRow(["Nom", "Type", "Icône", "Att", "Déf", "Soin", "Usages", ""]));
   for (const item of state.game.items) {
     const row = document.createElement("tr");
     const nameInput = document.createElement("input");
@@ -537,6 +548,9 @@ function renderItems(body: HTMLDivElement): void {
       render();
     });
     cell(row, kindSelect);
+    cell(row, pathInput("assets/sprites/items/…", item.icon, (v) => {
+      state.game = upsertItem(state.game, { ...item, icon: v });
+    }));
     cell(
       row,
       numberInput(item.attack ?? 0, (v) => {
@@ -589,7 +603,7 @@ function renderItems(body: HTMLDivElement): void {
 
   const skillsPanel = panel("Compétences");
   const skillsTable = document.createElement("table");
-  skillsTable.append(headerRow(["Nom", "Type", "Puissance", ""]));
+  skillsTable.append(headerRow(["Nom", "Type", "Icône", "Puissance", ""]));
   for (const skill of state.game.skills) {
     const row = document.createElement("tr");
     const nameInput = document.createElement("input");
@@ -613,6 +627,9 @@ function renderItems(body: HTMLDivElement): void {
       render();
     });
     cell(row, kindSelect);
+    cell(row, pathInput("assets/sprites/skills/…", skill.icon, (v) => {
+      state.game = upsertSkill(state.game, { ...skill, icon: v });
+    }));
     cell(
       row,
       numberInput(skill.power, (v) => {

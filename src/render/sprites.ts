@@ -1,7 +1,14 @@
 const images = new Map<string, HTMLImageElement>();
 const pending = new Map<string, (() => void)[]>();
+const embedded = new Map<string, string>();
+
+export function registerEmbeddedAssets(map: Record<string, string>): void {
+  for (const [key, value] of Object.entries(map)) embedded.set(key, value);
+}
 
 export function resolveAsset(base: string | undefined, path: string): string {
+  const data = embedded.get(path);
+  if (data) return data;
   if (!base) return path;
   return `${base.replace(/\/+$/, "")}/${path}`;
 }
@@ -21,6 +28,7 @@ export function requestSprite(url: string | undefined, onLoad: () => void): void
   }
   pending.set(url, [onLoad]);
   const img = new Image();
+  img.decoding = "async";
   img.onload = (): void => {
     images.set(url, img);
     for (const callback of pending.get(url) ?? []) callback();

@@ -3,6 +3,12 @@ import type { ConditionDef, EventCommand, MapEvent, TriggerDef, VariableValue } 
 import type { PluginRuntime } from "../plugins/api";
 import { checkKeys, fail, int, oneOf, ref, str } from "./validate";
 
+export interface RunnerSave {
+  variables: Record<string, VariableValue>;
+  objective: string;
+  firedEvents: string[];
+}
+
 const TRIGGER_KINDS = ["mapStart", "turnStart", "tileVisit", "unitDeath"];
 const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "promote", "giveItem"];
 const CONDITION_OPS = ["equals", "greaterThan", "lessThan"];
@@ -184,6 +190,20 @@ export class EventRunner {
     private ui: EventUI,
     private plugins?: PluginRuntime,
   ) {}
+
+  exportState(): RunnerSave {
+    return {
+      variables: { ...this.variables },
+      objective: this.objective,
+      firedEvents: [...this.firedEvents],
+    };
+  }
+
+  importState(data: RunnerSave): void {
+    this.variables = { ...data.variables };
+    this.objective = data.objective;
+    this.firedEvents = new Set(data.firedEvents);
+  }
 
   async fire(trigger: TriggerDef): Promise<void> {
     if (this.engine.state === "victory" || this.engine.state === "defeat") return;

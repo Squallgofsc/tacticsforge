@@ -77,6 +77,7 @@ All asset paths are **relative to the project folder** (e.g. `assets/sprites/cla
 | `id` | string | unique identifier |
 | `name` | string | display name |
 | `kind` | string | `weapon`, `armor` or `consumable` |
+| `icon` | string ? | item icon (PNG 32×32) |
 | `attack` | number ? | attack bonus (`weapon` only) |
 | `defense` | number ? | defense bonus (`armor` only) |
 | `heal` | number ? | HP restored per use (`consumable` only) |
@@ -95,6 +96,7 @@ Allowed keys: `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, 
 | `id` | string | unique identifier |
 | `name` | string | display name |
 | `kind` | string | `strike` (empowered attack on a target in range) or `heal` (heals self) |
+| `icon` | string ? | skill icon (PNG 32×32) |
 | `power` | number | damage bonus or HP restored |
 
 ## maps/<id>.json
