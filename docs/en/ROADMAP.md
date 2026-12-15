@@ -49,14 +49,14 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Visual aids: attackable targets highlighted in red on selection, canvas fitted to the window, single-file standalone export (embedded assets, no-freeze, no-ghost fixes)
 - [x] Release v0.1.0 published with the demo attached, automated release workflow
 
-## Phase 8 — Progression: experience, levels and game menu (upcoming — v0.2)
-- [ ] Experience system: XP earned in combat (damage dealt, kill bonus), level-up threshold
-- [ ] Level-up: stat gains through class growth rates (`growth` in the format), level cap before promotion
-- [ ] SRPG-like game menu: after selecting and moving a unit, an Attack / Items / Skill / Wait menu
-- [ ] Information windows: unit inventory (item use), stats sheet (level, XP, portrait)
-- [ ] In-game skill use with confirmation
-- [ ] Save: level and XP included in the save file
-- [ ] Demo balancing around the new system (XP rewards, difficulty)
+## Phase 8 — Progression: experience, levels and game menu (delivered — v0.2)
+- [x] Experience system: XP earned in combat (damage dealt, kill bonus), level-up threshold
+- [x] Level-up: stat gains through class growth rates (`growth` in the format), level cap before promotion (10)
+- [x] SRPG-like game menu: after selecting and moving a unit, an Attack / Items / Skill / Wait / Cancel menu
+- [x] Information windows: unit inventory (item use), stats sheet (level, XP, portrait)
+- [x] In-game skill use with confirmation
+- [x] Save: level, XP and bonuses included in the save file; auto (default) / manual option with game resume
+- [x] Demo balancing around the new system (growth rates for the 4 classes)
 
 ## Phase 9 — Multi-chapter campaigns (upcoming — v0.3)
 - [ ] Map completion: per-map victory condition + "next chapter" event command

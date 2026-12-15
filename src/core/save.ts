@@ -83,7 +83,7 @@ function sanitizeVariables(raw: Record<string, unknown>): Record<string, string 
 
 function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][number] {
   if (!isObject(raw)) fail(path, "expected an object");
-  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted"], path);
+  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "level", "xp", "bonus"], path);
   const id = str(raw, "id", path);
   const classId = str(raw, "classId", path);
   for (const key of ["x", "y", "hp"] as const) {
@@ -114,5 +114,31 @@ function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][nu
     items,
     skillUsed: raw.skillUsed as boolean,
     promoted: raw.promoted as boolean,
+    level: parseOptionalInt(raw, "level", path, 1, 10),
+    xp: parseOptionalInt(raw, "xp", path, 0, 99),
+    bonus: parseBonus(raw, path),
   };
+}
+
+function parseOptionalInt(raw: Record<string, unknown>, key: string, path: string, min: number, max: number): number | undefined {
+  if (!(key in raw) || raw[key] === undefined) return undefined;
+  const value = raw[key];
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    fail(path, `"${key}" must be an integer between ${min} and ${max}`);
+  }
+  return value;
+}
+
+function parseBonus(raw: Record<string, unknown>, path: string): { maxHp: number; attack: number; defense: number } | undefined {
+  if (!("bonus" in raw) || raw.bonus === undefined) return undefined;
+  const value = raw.bonus;
+  if (!isObject(value)) fail(path, '"bonus" must be an object');
+  checkKeys(value, ["maxHp", "attack", "defense"], path);
+  for (const key of ["maxHp", "attack", "defense"] as const) {
+    const stat = value[key];
+    if (typeof stat !== "number" || !Number.isInteger(stat) || stat < 0 || stat > 999) {
+      fail(path, `"bonus.${key}" must be an integer between 0 and 999`);
+    }
+  }
+  return { maxHp: value.maxHp as number, attack: value.attack as number, defense: value.defense as number };
 }

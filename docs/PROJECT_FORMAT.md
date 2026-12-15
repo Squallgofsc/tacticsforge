@@ -69,6 +69,7 @@ Tous les chemins d'assets sont **relatifs au dossier du projet** (ex. `assets/sp
 | `items` | string[] ? | équipement par défaut (références d'objets) |
 | `skill` | string ? | compétence utilisable une fois par bataille |
 | `promotion` | string ? | identifiant de la classe évoluée ; les chaînes cycliques sont refusées |
+| `growth` | object ? | taux de croissance en % (`maxHp`, `attack`, `defense`, 0-100), tirés à chaque montée de niveau (plafond 10) ; si aucun tir ne réussit, +1 PV garanti |
 
 ### items (tableau)
 

@@ -98,24 +98,48 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   saveBtn.textContent = "Sauvegarder";
   const loadBtn = document.createElement("button");
   loadBtn.textContent = "Charger";
+  const modeBtn = document.createElement("button");
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = ".json,application/json";
   fileInput.hidden = true;
   const status = document.createElement("span");
   status.className = "tf-status";
-  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, status);
+  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, modeBtn, status);
   const objective = document.createElement("div");
   objective.className = "tf-objective";
   const canvas = document.createElement("canvas");
   const animator = new Animator();
+  const infoCard = document.createElement("div");
+  infoCard.className = "tf-infocard";
+  infoCard.hidden = true;
+  const levelupBox = document.createElement("div");
+  levelupBox.className = "tf-levelup";
+  levelupBox.hidden = true;
+  const actionMenu = document.createElement("div");
+  actionMenu.className = "tf-menu";
+  actionMenu.hidden = true;
+  const attackMenuBtn = document.createElement("button");
+  attackMenuBtn.textContent = "Attaque";
+  const itemsMenuBtn = document.createElement("button");
+  itemsMenuBtn.textContent = "Objets";
+  const skillMenuBtn = document.createElement("button");
+  skillMenuBtn.textContent = "Compétence";
+  const waitMenuBtn = document.createElement("button");
+  waitMenuBtn.textContent = "Attendre";
+  const cancelMenuBtn = document.createElement("button");
+  cancelMenuBtn.textContent = "Annuler";
+  actionMenu.append(attackMenuBtn, itemsMenuBtn, skillMenuBtn, waitMenuBtn, cancelMenuBtn);
+  const inventoryPanel = document.createElement("div");
+  inventoryPanel.className = "tf-inventory";
+  inventoryPanel.hidden = true;
   const dialog = document.createElement("div");
   dialog.className = "tf-dialog";
   dialog.hidden = true;
   const dialogButtons = document.createElement("div");
   dialogButtons.className = "tf-dialog-buttons";
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -135,6 +159,40 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     for (const message of errors) console.warn(message);
   }
   let lastState = engine.state;
+  let targeting: "attack" | "skill" | null = null;
+  let levelupTimer: number | undefined;
+  const refreshMenu = (): void => {
+    const unit = engine.selectedUnit;
+    actionMenu.hidden = unit === null || engine.state !== "playerPhase" || targeting !== null || busy;
+    if (unit) {
+      attackMenuBtn.disabled = !engine.units.some((other) => engine.canAttack(unit, other));
+      itemsMenuBtn.disabled = unit.items.length === 0;
+      skillMenuBtn.disabled = !engine.canUseSkill(unit);
+      cancelMenuBtn.disabled = !engine.pendingMoveOrigin;
+    }
+    if (!unit) inventoryPanel.hidden = true;
+  };
+  const updateInfoCard = (): void => {
+    const unit = engine.selectedUnit;
+    infoCard.innerHTML = "";
+    infoCard.hidden = unit === null;
+    if (!unit) return;
+    const cls = engine.classOf(unit.classId);
+    if (cls.portrait) {
+      const img = document.createElement("img");
+      img.className = "tf-portrait";
+      img.src = resolveAsset(options.assetsBase, cls.portrait);
+      img.alt = "";
+      infoCard.append(img);
+    }
+    const name = document.createElement("strong");
+    name.textContent = `${unit.name} — ${cls.name} (niveau ${unit.level})`;
+    const stats = document.createElement("div");
+    stats.textContent = `PV ${unit.hp}/${engine.maxHpOf(unit)} | Attaque ${engine.effectiveAttack(unit)} | Défense ${engine.effectiveDefense(unit)}`;
+    const xp = document.createElement("div");
+    xp.textContent = unit.level >= 10 ? "Niveau maximum atteint" : `XP : ${unit.xp}/100`;
+    infoCard.append(name, stats, xp);
+  };
   let redrawQueued = false;
   const queueRedraw = (): void => {
     if (redrawQueued) return;
@@ -148,6 +206,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: queueRedraw, animator, now });
     status.textContent = describe(engine);
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
+    refreshMenu();
+    updateInfoCard();
     if (engine.state !== lastState) {
       if (engine.state === "victory") sound.play("victory");
       if (engine.state === "defeat") sound.play("defeat");
@@ -191,10 +251,54 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       await runner.fire({ kind: "unitDeath", unit: unit.id });
     }
   };
+  const showLevelUps = (): void => {
+    const records = engine.drainLevels();
+    if (records.length === 0) return;
+    sound.play("promote");
+    const parts = records.map((record) => {
+      const unit = engine.unitById(record.id);
+      const name = unit ? unit.name : record.id;
+      return `${name} passe niveau ${record.to} (+${record.gains.join(", +")})`;
+    });
+    levelupBox.textContent = parts.join(" • ");
+    levelupBox.hidden = false;
+    if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
+    levelupTimer = window.setTimeout(() => {
+      levelupBox.hidden = true;
+    }, 3500);
+  };
+  const slug = engine.game.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const saveKey = `tacticsforge-save:${slug}`;
+  const modeKey = "tacticsforge-savemode";
+  const storeGet = (key: string): string | null => {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const storeSet = (key: string, value: string): void => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  };
+  let autoSave = storeGet(modeKey) !== "manual";
+  const updateModeBtn = (): void => {
+    modeBtn.textContent = autoSave ? "Sauvegarde : auto" : "Sauvegarde : manuelle";
+  };
+  updateModeBtn();
+  const writeAutosave = (): void => {
+    if (!autoSave) return;
+    storeSet(saveKey, JSON.stringify(buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null)));
+  };
   const runAction = (action: () => void | Promise<void>): void => {
     if (!runner) {
       action();
       feedAnimations();
+      showLevelUps();
+      writeAutosave();
       draw();
       startLoop();
       return;
@@ -206,6 +310,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .finally(() => {
         busy = false;
         feedAnimations();
+        showLevelUps();
+        writeAutosave();
         draw();
         startLoop();
       });
@@ -218,6 +324,20 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const x = Math.floor(((event.clientX - rect.left) * scaleX) / TILE);
     const y = Math.floor(((event.clientY - rect.top) * scaleY) / TILE);
     if (!engine.inBounds(x, y)) return;
+    if (targeting) {
+      const selected = engine.selectedUnit;
+      const clicked = engine.unitAt(x, y);
+      if (!selected || !clicked || !engine.canAttack(selected, clicked)) return;
+      const mode = targeting;
+      targeting = null;
+      runAction(async () => {
+        sound.play(engine.classOf(selected.classId).minRange > 1 ? "attackBow" : "attack");
+        if (mode === "skill") engine.useSkill(selected.id, clicked.id);
+        else engine.attack(selected.id, clicked.id);
+        await afterDeaths();
+      });
+      return;
+    }
     runAction(async () => {
       const clicked = engine.unitAt(x, y);
       if (engine.selectedUnit) {
@@ -229,6 +349,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           engine.moveTo(x, y);
           sound.play("move");
           await runner?.fire({ kind: "tileVisit", x, y });
+        } else if (engine.pendingMoveOrigin) {
+          engine.undoMove();
         } else {
           engine.clearSelection();
         }
@@ -238,12 +360,137 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       }
     });
   };
+  const renderInventory = (): void => {
+    const unit = engine.selectedUnit;
+    inventoryPanel.innerHTML = "";
+    if (!unit) {
+      inventoryPanel.hidden = true;
+      return;
+    }
+    const title = document.createElement("strong");
+    title.textContent = `Objets de ${unit.name}`;
+    inventoryPanel.append(title);
+    if (unit.items.length === 0) {
+      const empty = document.createElement("div");
+      empty.textContent = "Aucun objet.";
+      inventoryPanel.append(empty);
+    }
+    for (const slot of unit.items) {
+      const def = engine.itemOf(slot.id);
+      const row = document.createElement("div");
+      row.className = "tf-inv-row";
+      const label = document.createElement("span");
+      const usesText = slot.uses === Infinity ? "" : ` (${slot.uses} utilisation${slot.uses > 1 ? "s" : ""})`;
+      label.textContent = `${def?.name ?? slot.id}${usesText}`;
+      row.append(label);
+      if (def?.kind === "consumable" && slot.uses > 0) {
+        const use = document.createElement("button");
+        use.textContent = "Utiliser";
+        use.addEventListener("click", () => {
+          if (busy || !engine.selectedUnit) return;
+          const unitId = engine.selectedUnit.id;
+          runAction(() => {
+            engine.useItem(unitId, slot.id);
+          });
+          sound.play("item");
+        });
+        row.append(use);
+      }
+      inventoryPanel.append(row);
+    }
+    const close = document.createElement("button");
+    close.textContent = "Fermer";
+    close.addEventListener("click", () => {
+      inventoryPanel.hidden = true;
+      refreshMenu();
+    });
+    inventoryPanel.append(close);
+  };
+  const onMenuAttack = (): void => {
+    if (busy) return;
+    targeting = "attack";
+    refreshMenu();
+  };
+  const onMenuItems = (): void => {
+    if (busy) return;
+    targeting = null;
+    renderInventory();
+    inventoryPanel.hidden = false;
+    actionMenu.hidden = true;
+  };
+  const onMenuSkill = (): void => {
+    if (busy) return;
+    const unit = engine.selectedUnit;
+    const skill = unit ? engine.skillOf(unit) : undefined;
+    if (!unit || !skill || !engine.canUseSkill(unit)) return;
+    targeting = null;
+    if (skill.kind === "strike") {
+      targeting = "skill";
+      refreshMenu();
+      return;
+    }
+    if (!window.confirm(`Utiliser ${skill.name} ?`)) return;
+    runAction(() => {
+      engine.useSkill(unit.id);
+    });
+    sound.play("heal");
+  };
+  const onMenuWait = (): void => {
+    if (busy) return;
+    targeting = null;
+    runAction(() => {
+      engine.wait();
+    });
+  };
+  const onMenuCancel = (): void => {
+    if (busy) return;
+    targeting = null;
+    runAction(() => {
+      engine.undoMove();
+    });
+  };
+  const promptResume = (): void => {
+    const raw = storeGet(saveKey);
+    if (!raw || engine.state !== "playerPhase") return;
+    let parsed: ReturnType<typeof parseSaveFile>;
+    try {
+      parsed = parseSaveFile(JSON.parse(raw));
+    } catch {
+      return;
+    }
+    if (parsed.title !== engine.game.title) return;
+    dialog.hidden = false;
+    dialog.innerHTML = "";
+    const span = document.createElement("span");
+    span.textContent = "Une sauvegarde automatique a été trouvée. Reprendre la partie ?";
+    dialog.append(span);
+    const choice = (label: string, apply: () => void): HTMLButtonElement => {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        dialog.hidden = true;
+        dialogButtons.innerHTML = "";
+        apply();
+      });
+      return button;
+    };
+    dialogButtons.innerHTML = "";
+    dialogButtons.append(
+      choice("Reprendre", () => {
+        engine.importState(parsed.engine);
+        runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
+        sound.stopMusic();
+        if (engine.map.music) sound.playMusic(engine.map.music);
+        draw();
+      }),
+      choice("Nouvelle partie", () => undefined),
+    );
+  };
   const onSave = (): void => {
     const save = buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null);
     const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    const slug = engine.game.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
     link.download = `${slug}-tour${engine.turnCount}.json`;
     link.click();
     URL.revokeObjectURL(link.href);
@@ -268,6 +515,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
         runner?.importState(save.events ?? { variables: {}, objective: "", firedEvents: [] });
         sound.stopMusic();
         if (engine.map.music) sound.playMusic(engine.map.music);
+        writeAutosave();
         draw();
       })
       .catch((error: unknown) => {
@@ -286,11 +534,23 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       await runner?.fire({ kind: "turnStart", turn: engine.turnCount, side: "player" });
     });
   };
+  const onMode = (): void => {
+    autoSave = !autoSave;
+    storeSet(modeKey, autoSave ? "auto" : "manual");
+    updateModeBtn();
+    if (autoSave) writeAutosave();
+  };
   canvas.addEventListener("click", onClick);
   waitBtn.addEventListener("click", onWait);
   endBtn.addEventListener("click", onEnd);
   saveBtn.addEventListener("click", onSave);
   loadBtn.addEventListener("click", onLoad);
+  modeBtn.addEventListener("click", onMode);
+  attackMenuBtn.addEventListener("click", onMenuAttack);
+  itemsMenuBtn.addEventListener("click", onMenuItems);
+  skillMenuBtn.addEventListener("click", onMenuSkill);
+  waitMenuBtn.addEventListener("click", onMenuWait);
+  cancelMenuBtn.addEventListener("click", onMenuCancel);
   draw();
   if (runner) {
     busy = true;
@@ -300,15 +560,25 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .finally(() => {
         busy = false;
         draw();
+        promptResume();
       });
+  } else {
+    promptResume();
   }
   return {
     destroy(): void {
+      if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
       window.removeEventListener("resize", fitCanvas);
       root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);
       waitBtn.removeEventListener("click", onWait);
       endBtn.removeEventListener("click", onEnd);
+      modeBtn.removeEventListener("click", onMode);
+      attackMenuBtn.removeEventListener("click", onMenuAttack);
+      itemsMenuBtn.removeEventListener("click", onMenuItems);
+      skillMenuBtn.removeEventListener("click", onMenuSkill);
+      waitMenuBtn.removeEventListener("click", onMenuWait);
+      cancelMenuBtn.removeEventListener("click", onMenuCancel);
       sound.stopMusic();
       root.innerHTML = "";
     },

@@ -218,3 +218,86 @@ textarea.tf-json {
 .event-item button {
   margin-top: 4px;
 }
+
+.tf-infocard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e2126;
+  border: 1px solid #3a3f47;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 10px;
+  color: #d7dae0;
+  font-size: 14px;
+}
+
+.tf-infocard img {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  border: 2px solid #3a3f47;
+  border-radius: 6px;
+  background: #1a1d21;
+}
+
+.tf-infocard .tf-infocard-line {
+  font-size: 13px;
+  color: #aab0b8;
+}
+
+.tf-menu {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.tf-menu button {
+  min-width: 90px;
+}
+
+.tf-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tf-levelup {
+  display: inline-block;
+  background: #2b2413;
+  border: 1px solid #c8a83e;
+  color: #f2d479;
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.tf-inventory {
+  background: #1e2126;
+  border: 1px solid #3a3f47;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 10px;
+  max-width: 420px;
+  color: #d7dae0;
+}
+
+.tf-inventory h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.tf-inv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #2a2e34;
+  font-size: 13px;
+}
+
+.tf-inv-row:last-of-type {
+  border-bottom: none;
+}
