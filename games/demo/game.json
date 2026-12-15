@@ -57,6 +57,11 @@
       ],
       "skill": "fureur",
       "promotion": "paladin",
+      "growth": {
+        "maxHp": 60,
+        "attack": 50,
+        "defense": 40
+      },
       "sprite": "assets/sprites/classes/knight.png",
       "portrait": "assets/sprites/portraits/knight.png"
     },
@@ -70,6 +75,11 @@
       "moveRange": 5,
       "minRange": 1,
       "maxRange": 1,
+      "growth": {
+        "maxHp": 60,
+        "attack": 55,
+        "defense": 50
+      },
       "sprite": "assets/sprites/classes/paladin.png",
       "portrait": "assets/sprites/portraits/paladin.png"
     },
@@ -86,6 +96,11 @@
       "items": [
         "arc-long"
       ],
+      "growth": {
+        "maxHp": 40,
+        "attack": 60,
+        "defense": 20
+      },
       "sprite": "assets/sprites/classes/archer.png",
       "portrait": "assets/sprites/portraits/archer.png"
     },
@@ -99,6 +114,11 @@
       "moveRange": 4,
       "minRange": 1,
       "maxRange": 1,
+      "growth": {
+        "maxHp": 50,
+        "attack": 45,
+        "defense": 30
+      },
       "sprite": "assets/sprites/classes/brigand.png",
       "portrait": "assets/sprites/portraits/brigand.png"
     }

@@ -69,6 +69,7 @@ All asset paths are **relative to the project folder** (e.g. `assets/sprites/cla
 | `items` | string[] ? | default equipment (item references) |
 | `skill` | string ? | skill usable once per battle |
 | `promotion` | string ? | identifier of the promoted class; cyclic chains are refused |
+| `growth` | object ? | growth rates in % (`maxHp`, `attack`, `defense`, 0-100), rolled on each level-up (cap 10); if every roll fails, +1 HP is guaranteed |
 
 ### items (array)
 

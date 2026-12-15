@@ -1,5 +1,5 @@
 import { loadEvents } from "./events";
-import type { ClassDef, GameDef, ItemDef, MapDef, Side, SkillDef, TerrainDef, UnitSpawn } from "./types";
+import type { ClassDef, GameDef, GrowthDef, ItemDef, MapDef, Side, SkillDef, TerrainDef, UnitSpawn } from "./types";
 import { SOUND_KEYS } from "./types";
 import { checkKeys, fail, hexColor, int, isObject, oneOf, ref, str, uniqueIds, ValidationError } from "./validate";
 
@@ -57,7 +57,7 @@ function loadSkill(raw: unknown, path: string): SkillDef {
 function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>): ClassDef {
   checkKeys(
     raw,
-    ["id", "name", "color", "sprite", "portrait", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion"],
+    ["id", "name", "color", "sprite", "portrait", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion", "growth"],
     path,
   );
   const minRange = int(raw, "minRange", path, 1, 99);
@@ -88,12 +88,23 @@ function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<s
     });
   }
   if ("skill" in raw) cls.skill = ref(raw, "skill", path, skills, "skill");
+  if ("growth" in raw) cls.growth = loadGrowth(raw["growth"], path);
   if ("promotion" in raw) {
     const target = str(raw, "promotion", path);
     if (target === cls.id) fail(path, `"promotion" must differ from "id"`);
     cls.promotion = target;
   }
   return cls;
+}
+
+function loadGrowth(raw: unknown, path: string): GrowthDef {
+  if (!isObject(raw)) fail(path, `"growth" must be an object`);
+  checkKeys(raw, ["maxHp", "attack", "defense"], path);
+  const growth: GrowthDef = {};
+  if ("maxHp" in raw) growth.maxHp = int(raw, "maxHp", path, 0, 100);
+  if ("attack" in raw) growth.attack = int(raw, "attack", path, 0, 100);
+  if ("defense" in raw) growth.defense = int(raw, "defense", path, 0, 100);
+  return growth;
 }
 
 function checkClassGraph(classes: ClassDef[], path: string): void {

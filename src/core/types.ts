@@ -35,6 +35,12 @@ export interface SkillDef {
   power: number;
 }
 
+export interface GrowthDef {
+  maxHp?: number;
+  attack?: number;
+  defense?: number;
+}
+
 export interface ClassDef {
   id: string;
   name: string;
@@ -50,6 +56,7 @@ export interface ClassDef {
   items?: string[];
   skill?: string;
   promotion?: string;
+  growth?: GrowthDef;
 }
 
 export type Side = "player" | "enemy";
@@ -154,6 +161,9 @@ export interface UnitState {
   items: { id: string; uses: number }[];
   skillUsed: boolean;
   promoted: boolean;
+  level: number;
+  xp: number;
+  bonus: { maxHp: number; attack: number; defense: number };
 }
 
 export type GameState = "playerPhase" | "enemyPhase" | "victory" | "defeat";

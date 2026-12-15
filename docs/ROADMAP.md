@@ -49,14 +49,14 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Repères visuels : cibles attaquables surlignées en rouge à la sélection, canvas adapté à la fenêtre, export autonome single-file (assets embarqués, anti-freeze, anti-fantômes)
 - [x] Release v0.1.0 publiée avec la démo en pièce jointe, workflow de release automatisé
 
-## Phase 8 — Progression : expérience, niveaux et menu de jeu (à venir — v0.2)
-- [ ] Système d'expérience : XP gagnée en combat (dégâts infligés, bonus de mise à mort), seuil de montée de niveau
-- [ ] Montée de niveau : gains de statistiques par taux de croissance de classe (`growth` dans le format), plafond de niveau avant promotion
-- [ ] Menu de jeu SRPG-like : après sélection et déplacement d'une unité, menu Attaque / Objets / Compétence / Attendre
-- [ ] Fenêtres d'information : inventaire de l'unité (utilisation des objets), fiche de stats (niveau, XP, portrait)
-- [ ] Utilisation des compétences en jeu avec confirmation
-- [ ] Sauvegarde : niveau et XP inclus dans le fichier de sauvegarde
-- [ ] Équilibrage de la démo autour du nouveau système (récompense d'XP, difficulté)
+## Phase 8 — Progression : expérience, niveaux et menu de jeu (livré — v0.2)
+- [x] Système d'expérience : XP gagnée en combat (dégâts infligés, bonus de mise à mort), seuil de montée de niveau
+- [x] Montée de niveau : gains de statistiques par taux de croissance de classe (`growth` dans le format), plafond de niveau avant promotion (10)
+- [x] Menu de jeu SRPG-like : après sélection et déplacement d'une unité, menu Attaque / Objets / Compétence / Attendre / Annuler
+- [x] Fenêtres d'information : inventaire de l'unité (utilisation des objets), fiche de stats (niveau, XP, portrait)
+- [x] Utilisation des compétences en jeu avec confirmation
+- [x] Sauvegarde : niveau, XP et bonus inclus dans le fichier de sauvegarde ; option auto (défaut) / manuelle avec reprise de partie
+- [x] Équilibrage de la démo autour du nouveau système (taux de croissance des 4 classes)
 
 ## Phase 9 — Campagnes multi-chapitres (à venir — v0.3)
 - [ ] Fin de carte : condition de victoire par carte + commande d'événement « chapitre suivant »
