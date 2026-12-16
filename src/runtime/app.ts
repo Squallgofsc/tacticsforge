@@ -138,8 +138,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   dialog.hidden = true;
   const dialogButtons = document.createElement("div");
   dialogButtons.className = "tf-dialog-buttons";
+  const chapterOverlay = document.createElement("div");
+  chapterOverlay.className = "tf-chapter";
+  chapterOverlay.hidden = true;
+  const chapterTitle = document.createElement("h2");
+  chapterOverlay.append(chapterTitle);
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -161,6 +166,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   let lastState = engine.state;
   let targeting: "attack" | "skill" | null = null;
   let levelupTimer: number | undefined;
+  const xpTimers: number[] = [];
+  let chapterTimer: number | undefined;
   const refreshMenu = (): void => {
     const unit = engine.selectedUnit;
     actionMenu.hidden = unit === null || engine.state !== "playerPhase" || targeting !== null || busy;
@@ -194,8 +201,24 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const stats = document.createElement("div");
     stats.textContent = `PV ${unit.hp}/${engine.maxHpOf(unit)} | Attaque ${engine.effectiveAttack(unit)} | Défense ${engine.effectiveDefense(unit)}`;
     const xp = document.createElement("div");
-    xp.textContent = unit.level >= 10 ? "Niveau maximum atteint" : `XP : ${unit.xp}/100`;
-    infoCard.append(name, stats, xp);
+    xp.textContent = `XP total gagné : ${unit.xpTotal}`;
+    const xpBar = document.createElement("div");
+    xpBar.className = "tf-xpbar";
+    const xpFill = document.createElement("div");
+    xpFill.className = "tf-xpbar-fill";
+    if (unit.level >= 10) {
+      xpFill.style.width = "100%";
+      xpBar.title = "Niveau maximum atteint";
+    } else {
+      xpFill.style.width = `${Math.min(100, Math.round((unit.xp / 100) * 100))}%`;
+      xpBar.title = `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+    }
+    xpBar.append(xpFill);
+    const xpText = document.createElement("div");
+    xpText.className = "tf-xpbar-text";
+    xpText.textContent =
+      unit.level >= 10 ? "Niveau maximum atteint" : `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+    infoCard.append(name, stats, xp, xpBar, xpText);
   };
   let redrawQueued = false;
   const queueRedraw = (): void => {
@@ -212,6 +235,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
     refreshMenu();
     updateInfoCard();
+    if (!inventoryPanel.hidden) renderInventory();
     if (engine.state !== lastState) {
       if (engine.state === "victory") sound.play("victory");
       if (engine.state === "defeat") sound.play("defeat");
@@ -271,6 +295,24 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       levelupBox.hidden = true;
     }, 3500);
   };
+  const showXpGains = (): void => {
+    const records = engine.drainXpLog();
+    if (records.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width / canvas.width;
+    const scaleY = rect.height / canvas.height;
+    for (const record of records) {
+      const unit = engine.unitById(record.id);
+      if (!unit || unit.hp <= 0) continue;
+      const pop = document.createElement("div");
+      pop.className = "tf-xp-pop";
+      pop.textContent = `+${record.amount} XP`;
+      pop.style.left = `${rect.left + window.scrollX + (unit.x + 0.5) * TILE * scaleX}px`;
+      pop.style.top = `${rect.top + window.scrollY + unit.y * TILE * scaleY - 6}px`;
+      document.body.append(pop);
+      xpTimers.push(window.setTimeout(() => pop.remove(), 1600));
+    }
+  };
   const slug = engine.game.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   const saveKey = `tacticsforge-save:${slug}`;
   const modeKey = "tacticsforge-savemode";
@@ -295,14 +337,59 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   updateModeBtn();
   const writeAutosave = (): void => {
     if (!autoSave) return;
+    if (engine.state !== "playerPhase" && engine.state !== "enemyPhase") return;
     storeSet(saveKey, JSON.stringify(buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null)));
+  };
+  const showChapterTitle = async (text: string): Promise<void> => {
+    chapterTitle.textContent = text;
+    chapterOverlay.hidden = false;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(chapterTimer);
+        chapterOverlay.removeEventListener("click", finish);
+        resolve();
+      };
+      chapterTimer = window.setTimeout(finish, 2400);
+      chapterOverlay.addEventListener("click", finish);
+    });
+    chapterOverlay.hidden = true;
+  };
+  const runChapterTransition = async (): Promise<void> => {
+    try {
+      const nextId = engine.nextChapterId;
+      if (!nextId) return;
+      const nextMap = engine.maps.find((m) => m.id === nextId);
+      const index = engine.game.chapters?.indexOf(nextId) ?? -1;
+      await showChapterTitle(nextMap ? `Chapitre ${index + 1} — ${nextMap.name}` : nextId);
+      engine.advanceChapter();
+      runner?.loadEvents(engine.maps.find((m) => m.id === nextId)?.events ?? []);
+      sound.stopMusic();
+      if (engine.map.music) sound.playMusic(engine.map.music);
+      draw();
+      await runner?.fire({ kind: "mapStart" });
+    } catch {
+      return;
+    } finally {
+      busy = false;
+      draw();
+      startLoop();
+    }
   };
   const runAction = (action: () => void | Promise<void>): void => {
     if (!runner) {
       action();
       feedAnimations();
+      showXpGains();
       showLevelUps();
       writeAutosave();
+      if (engine.state === "chapterComplete") {
+        busy = true;
+        void runChapterTransition();
+        return;
+      }
       draw();
       startLoop();
       return;
@@ -314,8 +401,14 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .finally(() => {
         busy = false;
         feedAnimations();
+        showXpGains();
         showLevelUps();
         writeAutosave();
+        if (engine.state === "chapterComplete") {
+          busy = true;
+          void runChapterTransition();
+          return;
+        }
         draw();
         startLoop();
       });
@@ -507,6 +600,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     dialogButtons.append(
       choice("Reprendre", () => {
         engine.importState(parsed.engine);
+        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
         runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
         sound.stopMusic();
         if (engine.map.music) sound.playMusic(engine.map.music);
@@ -541,6 +635,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           return;
         }
         engine.importState(save.engine);
+        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
         runner?.importState(save.events ?? { variables: {}, objective: "", firedEvents: [] });
         sound.stopMusic();
         if (engine.map.music) sound.playMusic(engine.map.music);
@@ -597,6 +692,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   return {
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
+      if (chapterTimer !== undefined) window.clearTimeout(chapterTimer);
+      for (const timer of xpTimers) window.clearTimeout(timer);
       window.removeEventListener("resize", fitCanvas);
       root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);

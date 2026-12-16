@@ -83,7 +83,7 @@ function sanitizeVariables(raw: Record<string, unknown>): Record<string, string 
 
 function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][number] {
   if (!isObject(raw)) fail(path, "expected an object");
-  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "moved", "level", "xp", "bonus"], path);
+  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "moved", "level", "xp", "xpTotal", "bonus"], path);
   const id = str(raw, "id", path);
   const classId = str(raw, "classId", path);
   for (const key of ["x", "y", "hp"] as const) {
@@ -117,6 +117,7 @@ function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][nu
     moved: parseOptionalBool(raw, "moved", path),
     level: parseOptionalInt(raw, "level", path, 1, 10),
     xp: parseOptionalInt(raw, "xp", path, 0, 99),
+    xpTotal: parseOptionalInt(raw, "xpTotal", path, 0, 999999),
     bonus: parseBonus(raw, path),
   };
 }

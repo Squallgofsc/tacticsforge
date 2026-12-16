@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner, loadEvents, type EventUI } from "../src/core/events";
 import { loadGame } from "../src/core/load";
 import { createPluginRuntime, runPlugins } from "../src/plugins/api";
 
 function demoEngine(): GameEngine {
-  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
+  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
   return new GameEngine(game, maps, "chapter1");
 }
 
@@ -22,7 +23,7 @@ function fakeUI(log: string[]): EventUI {
 
 describe("loadGame plugin fields", () => {
   it("loads customCommands and plugins lists", () => {
-    const { game } = loadGame(gameRaw, { chapter1: mapRaw });
+    const { game } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
     expect(game.customCommands).toEqual([]);
     expect(game.plugins).toEqual([]);
   });
@@ -30,7 +31,7 @@ describe("loadGame plugin fields", () => {
   it("rejects a non-string plugin entry", () => {
     const broken = JSON.parse(JSON.stringify(gameRaw));
     broken.plugins = [42];
-    expect(() => loadGame(broken, { chapter1: mapRaw })).toThrowError(/"plugins"\[0\]/);
+    expect(() => loadGame(broken, { chapter1: mapRaw, chapter2: mapRaw2 })).toThrowError(/"plugins"\[0\]/);
   });
 });
 

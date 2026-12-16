@@ -58,12 +58,12 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Save: level, XP and bonuses included in the save file; auto (default) / manual option with game resume
 - [x] Demo balancing around the new system (growth rates for the 4 classes)
 
-## Phase 9 — Multi-chapter campaigns (upcoming — v0.3)
-- [ ] Map completion: per-map victory condition + "next chapter" event command
-- [ ] Transitions: chapter title screen, automatic map chaining in the runtime
-- [ ] Unit carry-over: survivors (HP, items, XP, promotion) move to the next chapter, the dead stay dead
-- [ ] Persistent saves between chapters
-- [ ] Demo: extend the demo game to 2 chapters
+## Phase 9 — Multi-chapter campaigns (v0.3)
+- [x] Map completion: per-map victory condition (`rout` default or `boss`) + "next chapter" event command
+- [x] Transitions: chapter title screen, automatic map chaining in the runtime
+- [x] Unit carry-over: survivors (HP, items, XP, promotion) move to the next chapter, the dead stay dead
+- [x] Persistent saves between chapters
+- [x] Demo: extend the demo game to 2 chapters (boss with a dedicated victory condition)
 
 ## Phase 10 — Visual editor and comfort (upcoming — v0.4)
 - [ ] Visual event editor: command palette, guided forms per type, condition builder, reordering — no more JSON to write

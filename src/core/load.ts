@@ -176,7 +176,7 @@ function loadMap(
   customCommands: string[],
 ): MapDef {
   const path = `maps/${mapId}.json`;
-  checkKeys(raw, ["name", "width", "height", "rows", "units", "events", "music"], path);
+  checkKeys(raw, ["name", "width", "height", "rows", "units", "events", "music", "winCondition"], path);
   const width = int(raw, "width", path, 1, 16384);
   const height = int(raw, "height", path, 1, 16384);
   const rows = raw["rows"];
@@ -200,6 +200,19 @@ function loadMap(
   const map: MapDef = { id: mapId, name: str(raw, "name", path), width, height, rows: rows as string[], units, events };
   const music = optStr(raw, "music", path);
   if (music) map.music = music;
+  if ("winCondition" in raw) {
+    const condRaw = raw["winCondition"];
+    const condPath = `${path}: winCondition`;
+    if (!isObject(condRaw)) fail(condPath, "expected an object");
+    const kind = oneOf(condRaw, "kind", condPath, ["rout", "boss"]);
+    if (kind === "boss") {
+      checkKeys(condRaw, ["kind", "unit"], condPath);
+      map.winCondition = { kind: "boss", unit: ref(condRaw, "unit", condPath, unitIds, "unit") };
+    } else {
+      checkKeys(condRaw, ["kind"], condPath);
+      map.winCondition = { kind: "rout" };
+    }
+  }
   return map;
 }
 
@@ -221,7 +234,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const path = "game.json";
   checkKeys(
     gameRaw,
-    ["title", "formatVersion", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps"],
+    ["title", "formatVersion", "chapters", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps"],
     path,
   );
   const game = gameRaw as Record<string, unknown>;
@@ -277,6 +290,15 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
     if (!(mapId in mapFiles)) fail(path, `missing content for map "${mapId}" (${file})`);
     maps.push(loadMap(mapFiles[mapId], mapId, legend, classIds, itemIds, customCommands));
   }
+  let chapters: string[] | undefined;
+  if ("chapters" in game) {
+    chapters = stringList(game, "chapters", path);
+    const mapIds = new Set(maps.map((m) => m.id));
+    for (const id of chapters) {
+      if (!mapIds.has(id)) fail(path, `"chapters" references unknown map "${id}"`);
+    }
+    if (new Set(chapters).size !== chapters.length) fail(path, `"chapters" must not repeat a map`);
+  }
   return {
     game: {
       title: str(game, "title", path),
@@ -290,6 +312,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
       plugins,
       sounds,
       maps: game["maps"] as Record<string, string>,
+      ...(chapters ? { chapters } : {}),
     },
     maps,
   };

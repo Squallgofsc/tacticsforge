@@ -99,6 +99,7 @@ export type EventCommand =
   | { type: "objective"; text: string }
   | { type: "victory" }
   | { type: "defeat" }
+  | { type: "nextChapter" }
   | { type: "promote"; unit: string }
   | { type: "giveItem"; unit: string; item: string; uses?: number }
   | { type: "custom"; customType: string; args: Record<string, unknown> };
@@ -109,6 +110,8 @@ export interface MapEvent {
   commands: EventCommand[];
 }
 
+export type WinConditionDef = { kind: "rout" } | { kind: "boss"; unit: string };
+
 export interface MapDef {
   id: string;
   name: string;
@@ -118,6 +121,7 @@ export interface MapDef {
   units: UnitSpawn[];
   events: MapEvent[];
   music?: string;
+  winCondition?: WinConditionDef;
 }
 
 export interface GameDef {
@@ -132,6 +136,7 @@ export interface GameDef {
   plugins: string[];
   sounds: Record<string, string>;
   maps: Record<string, string>;
+  chapters?: string[];
 }
 
 export const SOUND_KEYS = [
@@ -164,7 +169,8 @@ export interface UnitState {
   promoted: boolean;
   level: number;
   xp: number;
+  xpTotal: number;
   bonus: { maxHp: number; attack: number; defense: number };
 }
 
-export type GameState = "playerPhase" | "enemyPhase" | "victory" | "defeat";
+export type GameState = "playerPhase" | "enemyPhase" | "chapterComplete" | "victory" | "defeat";

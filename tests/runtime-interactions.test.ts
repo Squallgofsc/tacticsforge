@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { loadGame } from "../src/core/load";
 import { mountRuntime } from "../src/runtime/app";
@@ -26,6 +27,7 @@ beforeEach(() => {
 function setup() {
   const { game, maps } = loadGame(JSON.parse(JSON.stringify(gameRaw)), {
     chapter1: JSON.parse(JSON.stringify(mapRaw)),
+    chapter2: JSON.parse(JSON.stringify(mapRaw2)),
   });
   const engine = new GameEngine(game, maps, "chapter1");
   const root = document.createElement("div");
@@ -169,6 +171,18 @@ describe("runtime interactions", () => {
     await sleep(150);
     expect(engine.selectedUnit).toBeNull();
     expect(brigand.hp).toBeLessThan(26);
+  });
+
+  it("updates the item uses count in the inventory panel", async () => {
+    const { engine, clickButton } = await prepare();
+    const roland = engine.unitById("sir-roland")!;
+    roland.hp = 10;
+    await clickButton("Objets");
+    expect(document.body.textContent).toContain("(2 utilisations)");
+    await clickButton("Utiliser");
+    await sleep(100);
+    expect(roland.items.find((s) => s.id === "potion")!.uses).toBe(1);
+    expect(document.body.textContent).toContain("(1 utilisation)");
   });
 
   it("deselects the unit when clicking an unreachable empty tile", async () => {

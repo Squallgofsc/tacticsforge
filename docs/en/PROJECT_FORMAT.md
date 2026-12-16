@@ -34,7 +34,8 @@ my-game/
   "customCommands": [],               // event command types provided by plugins
   "plugins": [],                      // JavaScript sources executed at battle start
   "sounds": { "select": "assets/sfx/select.ogg" },  // sounds per event, see below
-  "maps": { "chapter1": "maps/chapter1.json" }
+  "maps": { "chapter1": "maps/chapter1.json" },
+  "chapters": ["chapter1", "chapter2"]    // optional: campaign chapter order; absent = single-map game
 }
 ```
 
@@ -109,6 +110,7 @@ Allowed keys: `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, 
   "height": 8,
   "rows": [ "ww........ww", "..." ],   // width characters per line, height lines
   "music": "assets/music/map-theme.ogg",  // optional: map music, looped
+  "winCondition": { "kind": "rout" },    // optional: `rout` (default, all enemies dead) or `{ "kind": "boss", "unit": "chef-brigand" }`
   "units": [
     { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 }
   ]
@@ -171,6 +173,7 @@ Each event associates a **trigger** with a list of **commands** executed in orde
 | `giveItem` | `unit`, `item`, `uses` ? | adds an item to the unit's inventory |
 | `victory` | — | forces victory and interrupts the chain |
 | `defeat` | — | forces defeat and interrupts the chain |
+| `nextChapter` | — | ends the current map and moves on to the next chapter (requires `chapters` in `game.json`); event variables are preserved |
 | *(custom types)* | free | executed by a plugin via `api.registerCommand`; any type absent from standard commands must be declared in `game.json`'s `customCommands` |
 
 #### condition

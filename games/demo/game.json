@@ -1,6 +1,10 @@
 {
   "title": "La Vallée de Fer",
   "formatVersion": 1,
+  "chapters": [
+    "chapter1",
+    "chapter2"
+  ],
   "terrainLegend": {
     ".": "plain",
     "f": "forest",
@@ -121,6 +125,22 @@
       },
       "sprite": "assets/sprites/classes/brigand.png",
       "portrait": "assets/sprites/portraits/brigand.png"
+    },
+    {
+      "id": "chef",
+      "name": "Chef brigand",
+      "color": "#8e2f23",
+      "maxHp": 45,
+      "attack": 14,
+      "defense": 10,
+      "moveRange": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "items": [
+        "armure-cuir"
+      ],
+      "sprite": "assets/sprites/classes/chef.png",
+      "portrait": "assets/sprites/portraits/brigand.png"
     }
   ],
   "items": [
@@ -187,6 +207,7 @@
   "customCommands": [],
   "plugins": [],
   "maps": {
-    "chapter1": "maps/chapter1.json"
+    "chapter1": "maps/chapter1.json",
+    "chapter2": "maps/chapter2.json"
   }
 }

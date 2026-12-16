@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner } from "../src/core/events";
 import { loadGame } from "../src/core/load";
@@ -8,7 +9,7 @@ import { buildSaveFile, parseSaveFile } from "../src/core/save";
 import type { MapEvent } from "../src/core/types";
 
 function demoEngine(): GameEngine {
-  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
+  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
   return new GameEngine(game, maps, "chapter1");
 }
 
@@ -29,6 +30,7 @@ describe("save and load", () => {
     roland.x = 5;
     roland.y = 1;
     roland.acted = true;
+    roland.xpTotal = 140;
     runner.variables["plan"] = "Prudent";
     runner.variables["tours"] = 3;
     runner.objective = "Vaincre tous les brigands";
@@ -43,6 +45,7 @@ describe("save and load", () => {
     expect(restored.x).toBe(5);
     expect(restored.y).toBe(1);
     expect(restored.acted).toBe(true);
+    expect(restored.xpTotal).toBe(140);
     expect(fresh.turnCount).toBe(1);
     expect(freshRunner.variables["plan"]).toBe("Prudent");
     expect(freshRunner.objective).toBe("Vaincre tous les brigands");

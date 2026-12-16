@@ -58,12 +58,12 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Sauvegarde : niveau, XP et bonus inclus dans le fichier de sauvegarde ; option auto (défaut) / manuelle avec reprise de partie
 - [x] Équilibrage de la démo autour du nouveau système (taux de croissance des 4 classes)
 
-## Phase 9 — Campagnes multi-chapitres (à venir — v0.3)
-- [ ] Fin de carte : condition de victoire par carte + commande d'événement « chapitre suivant »
-- [ ] Transitions : écran de titre de chapitre, enchaînement automatique des cartes dans le runtime
-- [ ] Report des unités : les survivants (HP, objets, XP, promotion) passent au chapitre suivant, les morts restent morts
-- [ ] Sauvegarde persistante entre chapitres
-- [ ] Démonstration : extension de la démo en 2 chapitres
+## Phase 9 — Campagnes multi-chapitres (v0.3)
+- [x] Fin de carte : condition de victoire par carte (`rout` par défaut ou `boss`) + commande d'événement « chapitre suivant »
+- [x] Transitions : écran de titre de chapitre, enchaînement automatique des cartes dans le runtime
+- [x] Report des unités : les survivants (HP, objets, XP, promotion) passent au chapitre suivant, les morts restent morts
+- [x] Sauvegarde persistante entre chapitres
+- [x] Démonstration : extension de la démo en 2 chapitres (boss avec condition de victoire dédiée)
 
 ## Phase 10 — Éditeur visuel et confort (à venir — v0.4)
 - [ ] Éditeur d'événements visuel : palette de commandes, formulaires guidés par type, constructeur de conditions, réordonnancement — plus jamais de JSON à écrire
