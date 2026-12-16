@@ -21,7 +21,6 @@ describe("items and equipment", () => {
   it("heals with a consumable and consumes a use, then removes the empty slot", () => {
     const engine = demoEngine();
     const roland = engine.unitById("sir-roland")!;
-    engine.giveItem(roland.id, "potion");
     roland.hp = 10;
     engine.useItem(roland.id, "potion");
     expect(roland.hp).toBe(20);
@@ -33,11 +32,11 @@ describe("items and equipment", () => {
 
   it("giveItem creates the slot then stacks uses", () => {
     const engine = demoEngine();
-    const ela = engine.unitById("ela")!;
-    engine.giveItem(ela.id, "potion", 1);
-    expect(ela.items.find((s) => s.id === "potion")?.uses).toBe(1);
-    engine.giveItem(ela.id, "potion", 2);
-    expect(ela.items.find((s) => s.id === "potion")?.uses).toBe(3);
+    const brigand = engine.unitById("brigand-1")!;
+    engine.giveItem(brigand.id, "potion", 1);
+    expect(brigand.items.find((s) => s.id === "potion")?.uses).toBe(1);
+    engine.giveItem(brigand.id, "potion", 2);
+    expect(brigand.items.find((s) => s.id === "potion")?.uses).toBe(3);
   });
 });
 

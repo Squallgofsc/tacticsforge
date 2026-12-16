@@ -152,3 +152,67 @@ describe("progression save round-trip", () => {
     expect(roland.bonus).toEqual({ maxHp: 0, attack: 0, defense: 0 });
   });
 });
+
+describe("range preview", () => {
+  it("marks enemies attackable after a move for the selected unit", () => {
+    const engine = engineWith(() => 0);
+    const roland = engine.unitById("sir-roland")!;
+    const brigand = engine.unitById("brigand-3")!;
+    brigand.x = 4;
+    brigand.y = 6;
+    engine.selectUnit("sir-roland");
+    const threat = engine.threatOf(roland);
+    expect(threat.has("4,6")).toBe(true);
+    expect(threat.has("9,2")).toBe(false);
+    expect(threat.has("10,4")).toBe(false);
+  });
+
+  it("uses the archer range for threat detection", () => {
+    const engine = engineWith(() => 0);
+    const brigand = engine.unitById("brigand-3")!;
+    brigand.x = 4;
+    brigand.y = 6;
+    engine.selectUnit("ela");
+    expect(engine.threatOf(engine.unitById("ela")!).has("4,6")).toBe(true);
+  });
+
+  it("restricts threat to the current position once moved", () => {
+    const engine = engineWith(() => 0);
+    const roland = engine.unitById("sir-roland")!;
+    const brigand = engine.unitById("brigand-3")!;
+    brigand.x = 4;
+    brigand.y = 6;
+    engine.selectUnit("sir-roland");
+    expect(engine.moveTo(3, 6)).toBe(true);
+    expect(engine.threatOf(roland).has("4,6")).toBe(true);
+    brigand.x = 9;
+    brigand.y = 6;
+    expect(engine.threatOf(roland).has("9,6")).toBe(false);
+  });
+
+  it("previews an enemy move and threat ranges on inspection", () => {
+    const engine = engineWith(() => 0);
+    const brigand = engine.unitById("brigand-3")!;
+    brigand.x = 4;
+    brigand.y = 6;
+    engine.selectUnit("sir-roland");
+    engine.moveTo(3, 6);
+    engine.undoMove();
+    engine.clearSelection();
+    engine.inspect("brigand-3");
+    expect(engine.inspectedId).toBe("brigand-3");
+    expect(engine.inspectReach.size).toBeGreaterThan(0);
+    expect(engine.inspectThreat.has("2,6")).toBe(true);
+    expect(engine.inspectThreat.has("3,5")).toBe(true);
+    engine.clearInspect();
+    expect(engine.inspectedId).toBeNull();
+    expect(engine.inspectThreat.size).toBe(0);
+  });
+
+  it("ignores dead units when inspecting", () => {
+    const engine = engineWith(() => 0);
+    engine.unitById("brigand-3")!.hp = 0;
+    engine.inspect("brigand-3");
+    expect(engine.inspectedId).toBeNull();
+  });
+});

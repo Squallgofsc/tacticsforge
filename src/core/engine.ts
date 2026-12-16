@@ -64,6 +64,9 @@ export class GameEngine {
   private hitLog: string[] = [];
   private levelLog: LevelRecord[] = [];
   private pendingMove: { unitId: string; x: number; y: number } | null = null;
+  private previewId: string | null = null;
+  private previewReach = new Map<string, number>();
+  private previewThreat = new Set<string>();
   private random: () => number;
 
   constructor(game: GameDef, maps: MapDef[], startMapId?: string, random: () => number = Math.random) {
@@ -210,6 +213,65 @@ export class GameEngine {
 
   get pendingMoveOrigin(): { unitId: string; x: number; y: number } | null {
     return this.pendingMove;
+  }
+
+  inspect(id: string): void {
+    const unit = this.unitById(id);
+    if (!unit || unit.hp <= 0) return;
+    this.previewId = id;
+    this.previewReach = reachableTiles(
+      unit.x,
+      unit.y,
+      this.classOf(unit.classId).moveRange,
+      (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
+      (x, y) => this.unitAt(x, y) !== undefined,
+    );
+    this.computeThreatInto(this.previewThreat, unit, this.previewReach);
+  }
+
+  clearInspect(): void {
+    this.previewId = null;
+    this.previewReach.clear();
+    this.previewThreat.clear();
+  }
+
+  get inspectedId(): string | null {
+    return this.previewId;
+  }
+
+  get inspectReach(): ReadonlyMap<string, number> {
+    return this.previewReach;
+  }
+
+  get inspectThreat(): ReadonlySet<string> {
+    return this.previewThreat;
+  }
+
+  threatOf(unit: UnitState): Set<string> {
+    const reach = unit === this.selectedUnit && !this.pendingMove ? this.reach : new Map<string, number>();
+    const threat = new Set<string>();
+    this.computeThreatInto(threat, unit, reach);
+    return threat;
+  }
+
+  private computeThreatInto(out: Set<string>, unit: UnitState, reach: ReadonlyMap<string, number>): void {
+    out.clear();
+    const cls = this.classOf(unit.classId);
+    const tiles: Array<[number, number]> = [[unit.x, unit.y]];
+    for (const key of reach.keys()) {
+      const [x, y] = key.split(",").map(Number);
+      tiles.push([x, y]);
+    }
+    for (const target of this.units) {
+      if (target.hp <= 0 || target.side === unit.side) continue;
+      for (const [x, y] of tiles) {
+        const distance = Math.abs(x - target.x) + Math.abs(y - target.y);
+        if (distance >= cls.minRange && distance <= cls.maxRange) {
+          out.add(`${target.x},${target.y}`);
+          break;
+        }
+      }
+    }
   }
 
   undoMove(): boolean {

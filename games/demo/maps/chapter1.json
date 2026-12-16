@@ -19,7 +19,11 @@
       "class": "knight",
       "side": "player",
       "x": 2,
-      "y": 6
+      "y": 6,
+      "items": [
+        "lame-longue",
+        "potion"
+      ]
     },
     {
       "id": "ela",
@@ -27,7 +31,11 @@
       "class": "archer",
       "side": "player",
       "x": 3,
-      "y": 5
+      "y": 5,
+      "items": [
+        "arc-long",
+        "potion"
+      ]
     },
     {
       "id": "brigand-1",
