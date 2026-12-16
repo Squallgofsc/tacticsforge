@@ -172,8 +172,12 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     }
     if (!unit) inventoryPanel.hidden = true;
   };
+  const closePanels = (): void => {
+    inventoryPanel.hidden = true;
+  };
   const updateInfoCard = (): void => {
-    const unit = engine.selectedUnit;
+    const inspected = engine.inspectedId && !engine.selectedUnit ? engine.unitById(engine.inspectedId) : undefined;
+    const unit = engine.selectedUnit ?? (inspected && inspected.hp > 0 ? inspected : null);
     infoCard.innerHTML = "";
     infoCard.hidden = unit === null;
     if (!unit) return;
@@ -324,6 +328,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const x = Math.floor(((event.clientX - rect.left) * scaleX) / TILE);
     const y = Math.floor(((event.clientY - rect.top) * scaleY) / TILE);
     if (!engine.inBounds(x, y)) return;
+    closePanels();
     if (targeting) {
       const selected = engine.selectedUnit;
       const clicked = engine.unitAt(x, y);
@@ -340,23 +345,47 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     }
     runAction(async () => {
       const clicked = engine.unitAt(x, y);
-      if (engine.selectedUnit) {
-        if (clicked && engine.canAttack(engine.selectedUnit, clicked)) {
-          sound.play(engine.classOf(engine.selectedUnit.classId).minRange > 1 ? "attackBow" : "attack");
-          engine.attack(engine.selectedUnit.id, clicked.id);
+      const selected = engine.selectedUnit;
+      if (selected) {
+        if (clicked === selected) return;
+        if (clicked && engine.canAttack(selected, clicked)) {
+          engine.clearInspect();
+          sound.play(engine.classOf(selected.classId).minRange > 1 ? "attackBow" : "attack");
+          engine.attack(selected.id, clicked.id);
           await afterDeaths();
         } else if (engine.canMoveTo(x, y)) {
+          engine.clearInspect();
           engine.moveTo(x, y);
           sound.play("move");
           await runner?.fire({ kind: "tileVisit", x, y });
         } else if (engine.pendingMoveOrigin) {
           engine.undoMove();
+          if (clicked && clicked.side === "player" && !clicked.acted) {
+            engine.clearSelection();
+            engine.selectUnit(clicked.id);
+            sound.play("select");
+          }
+        } else if (clicked && clicked.side === "player" && !clicked.acted) {
+          engine.clearSelection();
+          engine.selectUnit(clicked.id);
+          sound.play("select");
+        } else if (clicked && clicked.side === "enemy") {
+          engine.clearSelection();
+          engine.inspect(clicked.id);
+          sound.play("select");
         } else {
           engine.clearSelection();
+          engine.clearInspect();
         }
       } else if (clicked && clicked.side === "player" && !clicked.acted) {
+        engine.clearInspect();
         engine.selectUnit(clicked.id);
         sound.play("select");
+      } else if (clicked && clicked.side === "enemy") {
+        engine.inspect(clicked.id);
+        sound.play("select");
+      } else {
+        engine.clearInspect();
       }
     });
   };
@@ -408,6 +437,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   };
   const onMenuAttack = (): void => {
     if (busy) return;
+    closePanels();
     targeting = "attack";
     refreshMenu();
   };
@@ -423,6 +453,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const unit = engine.selectedUnit;
     const skill = unit ? engine.skillOf(unit) : undefined;
     if (!unit || !skill || !engine.canUseSkill(unit)) return;
+    closePanels();
     targeting = null;
     if (skill.kind === "strike") {
       targeting = "skill";
@@ -437,6 +468,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   };
   const onMenuWait = (): void => {
     if (busy) return;
+    closePanels();
     targeting = null;
     runAction(() => {
       engine.wait();
@@ -444,6 +476,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   };
   const onMenuCancel = (): void => {
     if (busy) return;
+    closePanels();
     targeting = null;
     runAction(() => {
       engine.undoMove();

@@ -57,12 +57,12 @@ describe("editor model", () => {
   it("upserts items and skills, guards deletion while referenced", () => {
     const { game, maps } = project();
     expect(itemUsage(game, maps, "lame-longue")).toBe('classe "knight"');
-    expect(itemUsage(game, maps, "potion")).toBeNull();
-    const withPotion = upsertItem(game, { id: "potion", name: "Grande potion", kind: "consumable", heal: 20, uses: 1 });
-    expect(withPotion.items.find((i) => i.id === "potion")?.heal).toBe(20);
-    expect(game.items.find((i) => i.id === "potion")?.heal).toBe(10);
-    const withoutPotion = deleteItem(withPotion, "potion");
-    expect(withoutPotion.items.find((i) => i.id === "potion")).toBeUndefined();
+    expect(itemUsage(game, maps, "potion")).toBe('chapter1 : unité "sir-roland"');
+    const withArmor = upsertItem(game, { id: "armure-cuir", name: "Armure renforcée", kind: "armor", defense: 3 });
+    expect(withArmor.items.find((i) => i.id === "armure-cuir")?.defense).toBe(3);
+    expect(game.items.find((i) => i.id === "armure-cuir")?.defense).toBe(2);
+    const withoutArmor = deleteItem(withArmor, "armure-cuir");
+    expect(withoutArmor.items.find((i) => i.id === "armure-cuir")).toBeUndefined();
     expect(skillUsage(game, maps, "fureur")).toBe('classe "knight"');
     expect(skillUsage(game, maps, "premier-soin")).toBeNull();
     const withoutSkill = deleteSkill(game, "premier-soin");

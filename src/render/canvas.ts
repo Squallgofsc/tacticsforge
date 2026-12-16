@@ -50,22 +50,40 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
     ctx.lineTo(canvas.width, y * TILE + 0.5);
     ctx.stroke();
   }
-  ctx.fillStyle = "rgba(64, 140, 255, 0.35)";
+  ctx.fillStyle = "rgba(61, 220, 111, 0.4)";
   for (const key of engine.reachable.keys()) {
     const [x, y] = key.split(",").map(Number);
     ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
   }
   const selected = engine.selectedUnit;
   if (selected) {
-    for (const target of engine.units) {
-      if (target.hp <= 0 || target.side === selected.side) continue;
-      if (!engine.canAttack(selected, target)) continue;
-      ctx.fillStyle = "rgba(232, 69, 55, 0.4)";
-      ctx.fillRect(target.x * TILE, target.y * TILE, TILE, TILE);
+    ctx.fillStyle = "rgba(232, 69, 55, 0.45)";
+    for (const key of engine.threatOf(selected)) {
+      const [x, y] = key.split(",").map(Number);
+      ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
       ctx.strokeStyle = "#e84537";
       ctx.lineWidth = 2;
-      ctx.strokeRect(target.x * TILE + 1, target.y * TILE + 1, TILE - 2, TILE - 2);
+      ctx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
     }
+  }
+  const inspected = engine.inspectedId ? engine.unitById(engine.inspectedId) : undefined;
+  if (inspected && inspected.hp > 0 && inspected !== selected) {
+    ctx.fillStyle = "rgba(61, 220, 111, 0.4)";
+    for (const key of engine.inspectReach.keys()) {
+      const [x, y] = key.split(",").map(Number);
+      ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+    }
+    ctx.fillStyle = "rgba(232, 69, 55, 0.45)";
+    for (const key of engine.inspectThreat) {
+      const [x, y] = key.split(",").map(Number);
+      ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+      ctx.strokeStyle = "#e84537";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+    }
+    ctx.strokeStyle = "#e84537";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(inspected.x * TILE + 1.5, inspected.y * TILE + 1.5, TILE - 3, TILE - 3);
   }
   for (const unit of engine.units) {
     if (unit.hp <= 0) continue;
