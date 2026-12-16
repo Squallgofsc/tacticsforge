@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from "vitest";
+import gameRaw from "../games/demo/game.json";
+import mapRaw from "../games/demo/maps/chapter1.json";
+import { GameEngine } from "../src/core/engine";
+import { loadGame } from "../src/core/load";
+import { mountRuntime } from "../src/runtime/app";
+
+const TILE = 44;
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+beforeEach(() => {
+  const ctx = new Map<unknown, unknown>();
+  const fakeCtx = new Proxy(ctx, {
+    get: (target, prop) => (target.has(prop) ? target.get(prop) : () => undefined),
+    set: (target, prop, value) => (target.set(prop, value), true),
+  }) as unknown as CanvasRenderingContext2D;
+  HTMLCanvasElement.prototype.getContext = (() => fakeCtx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+  HTMLMediaElement.prototype.pause = () => undefined;
+  globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
+    setTimeout(() => cb(performance.now()), 16)) as unknown as typeof requestAnimationFrame;
+});
+
+function setup() {
+  const { game, maps } = loadGame(JSON.parse(JSON.stringify(gameRaw)), {
+    chapter1: JSON.parse(JSON.stringify(mapRaw)),
+  });
+  const engine = new GameEngine(game, maps, "chapter1");
+  const root = document.createElement("div");
+  document.body.append(root);
+  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/" });
+  const canvas = root.querySelector("canvas")!;
+  const cssWidth = canvas.width * 2;
+  canvas.getBoundingClientRect = () =>
+    ({
+      left: 0,
+      top: 0,
+      width: cssWidth,
+      height: (canvas.height * cssWidth) / canvas.width,
+      right: cssWidth,
+      bottom: (canvas.height * cssWidth) / canvas.width,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  const clickTile = (x: number, y: number): void => {
+    canvas.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, clientX: (x + 0.5) * TILE * 2, clientY: (y + 0.5) * TILE * 2 }),
+    );
+  };
+  const button = (label: string): HTMLButtonElement | undefined =>
+    Array.from(root.querySelectorAll("button")).find((b) => b.textContent === label && !b.disabled);
+  const clickButton = async (label: string): Promise<void> => {
+    const target = button(label);
+    if (!target) throw new Error(`button "${label}" not found`);
+    target.click();
+    await sleep(60);
+  };
+  const drainDialogs = async (): Promise<void> => {
+    for (let i = 0; i < 10; i++) {
+      const pending = Array.from(root.querySelectorAll("button")).find((b) =>
+        ["OK", "Attaque frontale", "Prudence"].includes(b.textContent ?? ""),
+      );
+      if (!pending) return;
+      pending.click();
+      await sleep(60);
+    }
+  };
+  return { engine, root, canvas, clickTile, button, clickButton, drainDialogs };
+}
+
+async function prepare() {
+  const context = setup();
+  await context.drainDialogs();
+  context.clickTile(2, 6);
+  await sleep(100);
+  expect(context.engine.selectedUnit?.id).toBe("sir-roland");
+  return context;
+}
+
+describe("runtime interactions", () => {
+  it("keeps the move pending when clicking the moved unit", async () => {
+    const { engine, clickTile } = await prepare();
+    clickTile(3, 6);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
+    expect(engine.pendingMoveOrigin).not.toBeNull();
+    clickTile(3, 6);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
+    expect(engine.unitById("sir-roland")!.y).toBe(6);
+    expect(engine.pendingMoveOrigin).not.toBeNull();
+    expect(engine.selectedUnit?.id).toBe("sir-roland");
+  });
+
+  it("never cancels a pending move on misclicks around the unit", async () => {
+    const { engine, clickTile } = await prepare();
+    clickTile(3, 6);
+    await sleep(150);
+    clickTile(2, 5);
+    await sleep(150);
+    clickTile(2, 6);
+    await sleep(150);
+    clickTile(4, 6);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
+    expect(engine.unitById("sir-roland")!.y).toBe(6);
+    expect(engine.pendingMoveOrigin).not.toBeNull();
+    expect(engine.selectedUnit?.id).toBe("sir-roland");
+  });
+
+  it("cancels the pending move only when selecting another unit", async () => {
+    const { engine, clickTile } = await prepare();
+    clickTile(3, 6);
+    await sleep(150);
+    clickTile(3, 5);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(2);
+    expect(engine.pendingMoveOrigin).toBeNull();
+    expect(engine.selectedUnit?.id).toBe("ela");
+  });
+
+  it("cancels the pending move through the menu button", async () => {
+    const { engine, clickTile, clickButton } = await prepare();
+    clickTile(3, 6);
+    await sleep(150);
+    await clickButton("Annuler");
+    await sleep(100);
+    expect(engine.unitById("sir-roland")!.x).toBe(2);
+    expect(engine.pendingMoveOrigin).toBeNull();
+    expect(engine.selectedUnit?.id).toBe("sir-roland");
+  });
+
+  it("allows moving after opening and closing the items panel", async () => {
+    const { engine, clickTile, clickButton } = await prepare();
+    await clickButton("Objets");
+    const close = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Fermer");
+    expect(close).toBeDefined();
+    close!.click();
+    await sleep(80);
+    clickTile(3, 6);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
+    expect(engine.pendingMoveOrigin).not.toBeNull();
+  });
+
+  it("allows using a consumable then attacking with the menu", async () => {
+    const { engine, clickTile, clickButton } = await prepare();
+    const roland = engine.unitById("sir-roland")!;
+    roland.hp = 10;
+    await clickButton("Objets");
+    await clickButton("Utiliser");
+    expect(roland.hp).toBe(20);
+    expect(roland.items.find((s) => s.id === "potion")!.uses).toBe(1);
+    const brigand = engine.unitById("brigand-3")!;
+    brigand.x = 3;
+    brigand.y = 6;
+    await clickButton("Fermer");
+    await clickButton("Attaque");
+    clickTile(3, 6);
+    await sleep(150);
+    expect(engine.selectedUnit).toBeNull();
+    expect(brigand.hp).toBeLessThan(26);
+  });
+
+  it("deselects the unit when clicking an unreachable empty tile", async () => {
+    const { engine, clickTile } = await prepare();
+    clickTile(11, 7);
+    await sleep(150);
+    expect(engine.selectedUnit).toBeNull();
+  });
+});
