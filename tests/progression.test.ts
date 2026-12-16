@@ -216,3 +216,51 @@ describe("range preview", () => {
     expect(engine.inspectedId).toBeNull();
   });
 });
+
+describe("moved flag", () => {
+  it("prevents moving a unit twice in the same turn", () => {
+    const engine = engineWith(() => 0);
+    const roland = engine.unitById("sir-roland")!;
+    engine.selectUnit("sir-roland");
+    expect(engine.moveTo(3, 6)).toBe(true);
+    expect(roland.moved).toBe(true);
+    engine.selectUnit("sir-roland");
+    expect(engine.reachable.size).toBe(0);
+    expect(engine.moveTo(4, 6)).toBe(false);
+    expect(roland.x).toBe(3);
+  });
+
+  it("restores movement when the move is undone", () => {
+    const engine = engineWith(() => 0);
+    const roland = engine.unitById("sir-roland")!;
+    engine.selectUnit("sir-roland");
+    engine.moveTo(3, 6);
+    expect(engine.undoMove()).toBe(true);
+    expect(roland.moved).toBe(false);
+    expect(engine.reachable.size).toBeGreaterThan(0);
+    expect(engine.moveTo(3, 6)).toBe(true);
+  });
+
+  it("resets the moved flag at the end of the turn", () => {
+    const engine = engineWith(() => 0);
+    const roland = engine.unitById("sir-roland")!;
+    engine.selectUnit("sir-roland");
+    engine.moveTo(3, 6);
+    engine.commitMove();
+    engine.endTurn();
+    expect(engine.state).toBe("playerPhase");
+    expect(roland.moved).toBe(false);
+  });
+
+  it("round-trips the moved flag through saves", () => {
+    const engine = engineWith(() => 0);
+    engine.selectUnit("sir-roland");
+    engine.moveTo(3, 6);
+    engine.commitMove();
+    const saved = engine.exportState();
+    const fresh = engineWith(() => 0);
+    fresh.importState(saved);
+    expect(fresh.unitById("sir-roland")!.moved).toBe(true);
+    expect(fresh.unitById("ela")!.moved).toBe(false);
+  });
+});

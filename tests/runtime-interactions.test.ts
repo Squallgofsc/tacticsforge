@@ -111,15 +111,21 @@ describe("runtime interactions", () => {
     expect(engine.selectedUnit?.id).toBe("sir-roland");
   });
 
-  it("cancels the pending move only when selecting another unit", async () => {
+  it("keeps the moved position when selecting another unit", async () => {
     const { engine, clickTile } = await prepare();
     clickTile(3, 6);
     await sleep(150);
     clickTile(3, 5);
     await sleep(150);
-    expect(engine.unitById("sir-roland")!.x).toBe(2);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
     expect(engine.pendingMoveOrigin).toBeNull();
     expect(engine.selectedUnit?.id).toBe("ela");
+    clickTile(3, 6);
+    await sleep(150);
+    expect(engine.selectedUnit?.id).toBe("sir-roland");
+    clickTile(2, 6);
+    await sleep(150);
+    expect(engine.unitById("sir-roland")!.x).toBe(3);
   });
 
   it("cancels the pending move through the menu button", async () => {

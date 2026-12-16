@@ -13,6 +13,7 @@ export interface UnitSave {
   items: Array<{ id: string; uses: number | null }>;
   skillUsed: boolean;
   promoted: boolean;
+  moved?: boolean;
   level?: number;
   xp?: number;
   bonus?: { maxHp: number; attack: number; defense: number };
@@ -86,6 +87,7 @@ export class GameEngine {
           y: spawn.y,
           hp: cls.maxHp,
           acted: false,
+          moved: false,
           items: itemIds.map((id) => ({ id, uses: this.initialUses(id) })),
           skillUsed: false,
           promoted: false,
@@ -170,13 +172,15 @@ export class GameEngine {
     const unit = this.unitById(id);
     if (!unit || unit.side !== "player" || unit.acted || this.state !== "playerPhase") return;
     this.selectedUnitId = id;
-    this.reach = reachableTiles(
-      unit.x,
-      unit.y,
-      this.classOf(unit.classId).moveRange,
-      (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
-      (x, y) => this.unitAt(x, y) !== undefined,
-    );
+    this.reach = unit.moved
+      ? new Map<string, number>()
+      : reachableTiles(
+          unit.x,
+          unit.y,
+          this.classOf(unit.classId).moveRange,
+          (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
+          (x, y) => this.unitAt(x, y) !== undefined,
+        );
   }
 
   clearSelection(): void {
@@ -202,13 +206,18 @@ export class GameEngine {
 
   moveTo(x: number, y: number): boolean {
     const unit = this.selectedUnit;
-    if (!unit || !this.canMoveTo(x, y)) return false;
+    if (!unit || unit.moved || !this.canMoveTo(x, y)) return false;
     if (!this.pendingMove) this.pendingMove = { unitId: unit.id, x: unit.x, y: unit.y };
     this.moveLog.push({ unitId: unit.id, fromX: unit.x, fromY: unit.y, toX: x, toY: y });
     unit.x = x;
     unit.y = y;
+    unit.moved = true;
     this.reach.clear();
     return true;
+  }
+
+  commitMove(): void {
+    this.pendingMove = null;
   }
 
   get pendingMoveOrigin(): { unitId: string; x: number; y: number } | null {
@@ -280,6 +289,7 @@ export class GameEngine {
     if (!unit || unit !== this.selectedUnit) return false;
     unit.x = this.pendingMove.x;
     unit.y = this.pendingMove.y;
+    unit.moved = false;
     this.pendingMove = null;
     this.reach.clear();
     this.selectUnit(unit.id);
@@ -460,6 +470,7 @@ export class GameEngine {
         items: unit.items.map((slot) => ({ id: slot.id, uses: slot.uses === Infinity ? null : slot.uses })),
         skillUsed: unit.skillUsed,
         promoted: unit.promoted,
+        moved: unit.moved,
         level: unit.level,
         xp: unit.xp,
         bonus: { ...unit.bonus },
@@ -487,6 +498,7 @@ export class GameEngine {
         unit.items = saved.items.map((slot) => ({ id: slot.id, uses: slot.uses === null ? Infinity : slot.uses }));
         unit.skillUsed = saved.skillUsed;
         unit.promoted = saved.promoted;
+        unit.moved = saved.moved ?? false;
         unit.level = saved.level ?? 1;
         unit.xp = saved.xp ?? 0;
         unit.bonus = saved.bonus ?? { maxHp: 0, attack: 0, defense: 0 };
@@ -511,7 +523,10 @@ export class GameEngine {
     if (this.state !== "playerPhase") return;
     this.pendingMove = null;
     this.clearSelection();
-    for (const unit of this.units) unit.acted = false;
+    for (const unit of this.units) {
+      unit.acted = false;
+      unit.moved = false;
+    }
     this.state = "enemyPhase";
     this.enemyTurn();
     if (this.state === "enemyPhase") {

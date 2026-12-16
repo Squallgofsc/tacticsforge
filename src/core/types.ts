@@ -158,6 +158,7 @@ export interface UnitState {
   y: number;
   hp: number;
   acted: boolean;
+  moved: boolean;
   items: { id: string; uses: number }[];
   skillUsed: boolean;
   promoted: boolean;
