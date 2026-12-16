@@ -83,7 +83,7 @@ function sanitizeVariables(raw: Record<string, unknown>): Record<string, string 
 
 function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][number] {
   if (!isObject(raw)) fail(path, "expected an object");
-  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "level", "xp", "bonus"], path);
+  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "moved", "level", "xp", "bonus"], path);
   const id = str(raw, "id", path);
   const classId = str(raw, "classId", path);
   for (const key of ["x", "y", "hp"] as const) {
@@ -114,10 +114,17 @@ function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][nu
     items,
     skillUsed: raw.skillUsed as boolean,
     promoted: raw.promoted as boolean,
+    moved: parseOptionalBool(raw, "moved", path),
     level: parseOptionalInt(raw, "level", path, 1, 10),
     xp: parseOptionalInt(raw, "xp", path, 0, 99),
     bonus: parseBonus(raw, path),
   };
+}
+
+function parseOptionalBool(raw: Record<string, unknown>, key: string, path: string): boolean | undefined {
+  if (!(key in raw) || raw[key] === undefined) return undefined;
+  if (typeof raw[key] !== "boolean") fail(path, `"${key}" must be a boolean`);
+  return raw[key] as boolean;
 }
 
 function parseOptionalInt(raw: Record<string, unknown>, key: string, path: string, min: number, max: number): number | undefined {

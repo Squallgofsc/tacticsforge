@@ -359,7 +359,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           sound.play("move");
           await runner?.fire({ kind: "tileVisit", x, y });
         } else if (clicked && clicked.side === "player" && !clicked.acted) {
-          if (engine.pendingMoveOrigin) engine.undoMove();
+          engine.commitMove();
           engine.clearSelection();
           engine.selectUnit(clicked.id);
           sound.play("select");
