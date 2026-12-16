@@ -358,24 +358,20 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           engine.moveTo(x, y);
           sound.play("move");
           await runner?.fire({ kind: "tileVisit", x, y });
-        } else if (engine.pendingMoveOrigin) {
-          engine.undoMove();
-          if (clicked && clicked.side === "player" && !clicked.acted) {
-            engine.clearSelection();
-            engine.selectUnit(clicked.id);
-            sound.play("select");
-          }
         } else if (clicked && clicked.side === "player" && !clicked.acted) {
+          if (engine.pendingMoveOrigin) engine.undoMove();
           engine.clearSelection();
           engine.selectUnit(clicked.id);
           sound.play("select");
-        } else if (clicked && clicked.side === "enemy") {
-          engine.clearSelection();
-          engine.inspect(clicked.id);
-          sound.play("select");
-        } else {
-          engine.clearSelection();
-          engine.clearInspect();
+        } else if (!engine.pendingMoveOrigin) {
+          if (clicked && clicked.side === "enemy") {
+            engine.clearSelection();
+            engine.inspect(clicked.id);
+            sound.play("select");
+          } else {
+            engine.clearSelection();
+            engine.clearInspect();
+          }
         }
       } else if (clicked && clicked.side === "player" && !clicked.acted) {
         engine.clearInspect();
