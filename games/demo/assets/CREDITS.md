@@ -43,6 +43,7 @@ Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de m�
 | `sprites/classes/paladin.png` | `tile_0096` | Paladin (armure + bouclier) |
 | `sprites/classes/archer.png` | `tile_0088` avec arc ajouté en retouche manuelle (2 colonnes de pixels, palette d'origine — voir `docs/archer-retouche.png`) | Archer |
 | `sprites/classes/brigand.png` | `tile_0085` avec retouche manuelle : capuche ajoutée (reprise de la tuile 88) puis recolorée comme les vêtements, eux-mêmes passés du gris au noir (palette d'origine — voir `docs/brigand-retouche.png`) | Brigand |
+| `sprites/classes/chef.png` | `tile_0087` (chef de bandits couronné — sélection visuelle : `docs/chef-candidates.png`) | Chef brigand (boss du chapitre 2) |
 
 - Source : https://kenney.nl/assets/tiny-dungeon (pack « Tiny Dungeon », 2022, tuiles 16×16)
 - Licence : CC0 1.0 Universal — planche de vérification : [docs/tiny-dungeon-tiles.png](../../../docs/tiny-dungeon-tiles.png)

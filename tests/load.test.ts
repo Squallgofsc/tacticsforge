@@ -22,7 +22,7 @@ describe("loadGame", () => {
     }
     for (const cls of game.classes) {
       if (cls.id === "chef") {
-        expect(cls.sprite).toBe("assets/sprites/classes/brigand.png");
+        expect(cls.sprite).toBe("assets/sprites/classes/chef.png");
         continue;
       }
       expect(cls.sprite).toBe(`assets/sprites/classes/${cls.id}.png`);
