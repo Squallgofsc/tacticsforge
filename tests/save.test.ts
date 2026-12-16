@@ -30,6 +30,7 @@ describe("save and load", () => {
     roland.x = 5;
     roland.y = 1;
     roland.acted = true;
+    roland.xpTotal = 140;
     runner.variables["plan"] = "Prudent";
     runner.variables["tours"] = 3;
     runner.objective = "Vaincre tous les brigands";
@@ -44,6 +45,7 @@ describe("save and load", () => {
     expect(restored.x).toBe(5);
     expect(restored.y).toBe(1);
     expect(restored.acted).toBe(true);
+    expect(restored.xpTotal).toBe(140);
     expect(fresh.turnCount).toBe(1);
     expect(freshRunner.variables["plan"]).toBe("Prudent");
     expect(freshRunner.objective).toBe("Vaincre tous les brigands");

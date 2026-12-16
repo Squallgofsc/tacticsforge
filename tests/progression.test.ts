@@ -88,6 +88,41 @@ describe("experience and levels", () => {
     expect(roland.hp).toBe(0);
     expect(roland.xp).toBe(XP_PER_HIT);
   });
+
+  it("tracks total gained XP and exposes per-unit gain records", () => {
+    const engine = engineWith(() => 0);
+    setupDuel(engine);
+    const roland = engine.unitById("sir-roland")!;
+    engine.attack("sir-roland", "brigand-3");
+    expect(roland.xpTotal).toBe(XP_PER_HIT);
+    const gains = engine.drainXpLog();
+    expect(gains).toEqual([
+      { id: "sir-roland", amount: XP_PER_HIT },
+      { id: "brigand-3", amount: XP_PER_HIT },
+    ]);
+    expect(engine.drainXpLog()).toEqual([]);
+  });
+
+  it("carries total XP across level-ups and chapter transitions", () => {
+    const engine = engineWith(() => 0);
+    setupDuel(engine);
+    const roland = engine.unitById("sir-roland")!;
+    roland.xp = XP_PER_LEVEL - 10;
+    engine.attack("sir-roland", "brigand-3");
+    expect(roland.level).toBe(2);
+    expect(roland.xp).toBe(0);
+    expect(roland.xpTotal).toBe(XP_PER_HIT);
+    for (const targetId of ["brigand-1", "brigand-2"]) {
+      const killer = engine.unitById("sir-roland")!;
+      const target = engine.unitById(targetId)!;
+      killer.x = target.x - 1;
+      killer.y = target.y;
+      target.hp = 1;
+      engine.attack("sir-roland", targetId);
+    }
+    engine.advanceChapter();
+    expect(engine.unitById("sir-roland")!.xpTotal).toBeGreaterThan(XP_PER_HIT);
+  });
 });
 
 describe("move cancellation", () => {

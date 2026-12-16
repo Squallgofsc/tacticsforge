@@ -169,6 +169,7 @@ export interface UnitState {
   promoted: boolean;
   level: number;
   xp: number;
+  xpTotal: number;
   bonus: { maxHp: number; attack: number; defense: number };
 }
 

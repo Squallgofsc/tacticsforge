@@ -173,6 +173,18 @@ describe("runtime interactions", () => {
     expect(brigand.hp).toBeLessThan(26);
   });
 
+  it("updates the item uses count in the inventory panel", async () => {
+    const { engine, clickButton } = await prepare();
+    const roland = engine.unitById("sir-roland")!;
+    roland.hp = 10;
+    await clickButton("Objets");
+    expect(document.body.textContent).toContain("(2 utilisations)");
+    await clickButton("Utiliser");
+    await sleep(100);
+    expect(roland.items.find((s) => s.id === "potion")!.uses).toBe(1);
+    expect(document.body.textContent).toContain("(1 utilisation)");
+  });
+
   it("deselects the unit when clicking an unreachable empty tile", async () => {
     const { engine, clickTile } = await prepare();
     clickTile(11, 7);

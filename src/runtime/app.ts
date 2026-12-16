@@ -166,6 +166,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   let lastState = engine.state;
   let targeting: "attack" | "skill" | null = null;
   let levelupTimer: number | undefined;
+  const xpTimers: number[] = [];
   let chapterTimer: number | undefined;
   const refreshMenu = (): void => {
     const unit = engine.selectedUnit;
@@ -200,8 +201,24 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const stats = document.createElement("div");
     stats.textContent = `PV ${unit.hp}/${engine.maxHpOf(unit)} | Attaque ${engine.effectiveAttack(unit)} | Défense ${engine.effectiveDefense(unit)}`;
     const xp = document.createElement("div");
-    xp.textContent = unit.level >= 10 ? "Niveau maximum atteint" : `XP : ${unit.xp}/100`;
-    infoCard.append(name, stats, xp);
+    xp.textContent = `XP total gagné : ${unit.xpTotal}`;
+    const xpBar = document.createElement("div");
+    xpBar.className = "tf-xpbar";
+    const xpFill = document.createElement("div");
+    xpFill.className = "tf-xpbar-fill";
+    if (unit.level >= 10) {
+      xpFill.style.width = "100%";
+      xpBar.title = "Niveau maximum atteint";
+    } else {
+      xpFill.style.width = `${Math.min(100, Math.round((unit.xp / 100) * 100))}%`;
+      xpBar.title = `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+    }
+    xpBar.append(xpFill);
+    const xpText = document.createElement("div");
+    xpText.className = "tf-xpbar-text";
+    xpText.textContent =
+      unit.level >= 10 ? "Niveau maximum atteint" : `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+    infoCard.append(name, stats, xp, xpBar, xpText);
   };
   let redrawQueued = false;
   const queueRedraw = (): void => {
@@ -218,6 +235,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
     refreshMenu();
     updateInfoCard();
+    if (!inventoryPanel.hidden) renderInventory();
     if (engine.state !== lastState) {
       if (engine.state === "victory") sound.play("victory");
       if (engine.state === "defeat") sound.play("defeat");
@@ -276,6 +294,24 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     levelupTimer = window.setTimeout(() => {
       levelupBox.hidden = true;
     }, 3500);
+  };
+  const showXpGains = (): void => {
+    const records = engine.drainXpLog();
+    if (records.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width / canvas.width;
+    const scaleY = rect.height / canvas.height;
+    for (const record of records) {
+      const unit = engine.unitById(record.id);
+      if (!unit || unit.hp <= 0) continue;
+      const pop = document.createElement("div");
+      pop.className = "tf-xp-pop";
+      pop.textContent = `+${record.amount} XP`;
+      pop.style.left = `${rect.left + window.scrollX + (unit.x + 0.5) * TILE * scaleX}px`;
+      pop.style.top = `${rect.top + window.scrollY + unit.y * TILE * scaleY - 6}px`;
+      document.body.append(pop);
+      xpTimers.push(window.setTimeout(() => pop.remove(), 1600));
+    }
   };
   const slug = engine.game.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   const saveKey = `tacticsforge-save:${slug}`;
@@ -346,6 +382,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     if (!runner) {
       action();
       feedAnimations();
+      showXpGains();
       showLevelUps();
       writeAutosave();
       if (engine.state === "chapterComplete") {
@@ -364,6 +401,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .finally(() => {
         busy = false;
         feedAnimations();
+        showXpGains();
         showLevelUps();
         writeAutosave();
         if (engine.state === "chapterComplete") {
@@ -655,6 +693,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
       if (chapterTimer !== undefined) window.clearTimeout(chapterTimer);
+      for (const timer of xpTimers) window.clearTimeout(timer);
       window.removeEventListener("resize", fitCanvas);
       root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);

@@ -16,6 +16,7 @@ export interface UnitSave {
   moved?: boolean;
   level?: number;
   xp?: number;
+  xpTotal?: number;
   bonus?: { maxHp: number; attack: number; defense: number };
 }
 
@@ -29,6 +30,11 @@ export interface LevelRecord {
   from: number;
   to: number;
   gains: string[];
+}
+
+export interface XpRecord {
+  id: string;
+  amount: number;
 }
 
 export interface EngineSave {
@@ -64,6 +70,7 @@ export class GameEngine {
   private moveLog: MoveRecord[] = [];
   private hitLog: string[] = [];
   private levelLog: LevelRecord[] = [];
+  private xpLog: XpRecord[] = [];
   private pendingMove: { unitId: string; x: number; y: number } | null = null;
   private previewId: string | null = null;
   private previewReach = new Map<string, number>();
@@ -93,6 +100,7 @@ export class GameEngine {
           promoted: false,
           level: 1,
           xp: 0,
+          xpTotal: 0,
           bonus: { maxHp: 0, attack: 0, defense: 0 },
         };
       });
@@ -405,6 +413,8 @@ export class GameEngine {
       return;
     }
     unit.xp += amount;
+    unit.xpTotal += amount;
+    this.xpLog.push({ id: unit.id, amount });
     while (unit.xp >= XP_PER_LEVEL && unit.level < LEVEL_CAP) {
       unit.xp -= XP_PER_LEVEL;
       this.levelUp(unit);
@@ -445,6 +455,10 @@ export class GameEngine {
     return this.levelLog.splice(0);
   }
 
+  drainXpLog(): XpRecord[] {
+    return this.xpLog.splice(0);
+  }
+
   drainDeaths(): UnitState[] {
     return this.deaths.splice(0);
   }
@@ -473,6 +487,7 @@ export class GameEngine {
         moved: unit.moved,
         level: unit.level,
         xp: unit.xp,
+        xpTotal: unit.xpTotal,
         bonus: { ...unit.bonus },
       }));
     }
@@ -501,6 +516,7 @@ export class GameEngine {
         unit.moved = saved.moved ?? false;
         unit.level = saved.level ?? 1;
         unit.xp = saved.xp ?? 0;
+        unit.xpTotal = saved.xpTotal ?? 0;
         unit.bonus = saved.bonus ?? { maxHp: 0, attack: 0, defense: 0 };
       }
     }
@@ -508,6 +524,7 @@ export class GameEngine {
     this.moveLog = [];
     this.hitLog = [];
     this.levelLog = [];
+    this.xpLog = [];
     this.pendingMove = null;
   }
 
@@ -643,6 +660,7 @@ export class GameEngine {
         unit.promoted = carried.promoted;
         unit.level = carried.level;
         unit.xp = carried.xp;
+        unit.xpTotal = carried.xpTotal;
         unit.bonus = { ...carried.bonus };
         unit.items = carried.items.map((slot) => ({ ...slot }));
         unit.hp = Math.min(carried.hp, this.maxHpOf(unit));
@@ -657,6 +675,7 @@ export class GameEngine {
     this.moveLog = [];
     this.hitLog = [];
     this.levelLog = [];
+    this.xpLog = [];
     return true;
   }
 
