@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner, loadEvents, type EventUI } from "../src/core/events";
 import { loadGame } from "../src/core/load";
@@ -25,7 +26,7 @@ function gameWithAssets() {
   raw.sounds = { select: "assets/sfx/select.ogg", victory: "assets/music/victory.ogg" };
   const map = JSON.parse(JSON.stringify(mapRaw));
   map.music = "assets/music/map-theme.ogg";
-  return loadGame(raw, { chapter1: map });
+  return loadGame(raw, { chapter1: map, chapter2: mapRaw2 });
 }
 
 describe("asset fields", () => {
@@ -45,7 +46,7 @@ describe("asset fields", () => {
     for (const terrain of raw.terrain) delete terrain.sprite;
     for (const cls of raw.classes) delete cls.sprite;
     delete rawMap.music;
-    const { game, maps } = loadGame(raw, { chapter1: rawMap });
+    const { game, maps } = loadGame(raw, { chapter1: rawMap, chapter2: mapRaw2 });
     expect(game.sounds).toEqual({});
     expect(game.terrain.every((terrain) => terrain.sprite === undefined)).toBe(true);
     expect(game.classes.every((cls) => cls.sprite === undefined)).toBe(true);
@@ -55,13 +56,13 @@ describe("asset fields", () => {
   it("rejects an unknown sound key", () => {
     const raw = JSON.parse(JSON.stringify(gameRaw));
     raw.sounds = { boom: "assets/sfx/boom.ogg" };
-    expect(() => loadGame(raw, { chapter1: mapRaw })).toThrowError(/not a known sound key/);
+    expect(() => loadGame(raw, { chapter1: mapRaw, chapter2: mapRaw2 })).toThrowError(/not a known sound key/);
   });
 
   it("rejects a non-string sound path", () => {
     const raw = JSON.parse(JSON.stringify(gameRaw));
     raw.sounds = { select: 42 };
-    expect(() => loadGame(raw, { chapter1: mapRaw })).toThrowError(/must be a non-empty file path/);
+    expect(() => loadGame(raw, { chapter1: mapRaw, chapter2: mapRaw2 })).toThrowError(/must be a non-empty file path/);
   });
 
   it("rejects a message speaker referencing an unknown unit", () => {

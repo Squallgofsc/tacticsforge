@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { loadGame } from "../src/core/load";
 import type { GameDef, MapDef } from "../src/core/types";
 import {
@@ -28,7 +29,7 @@ function mapFile(map: MapDef): unknown {
 }
 
 function project(): { game: GameDef; maps: MapDef[] } {
-  return loadGame(JSON.parse(JSON.stringify(gameRaw)), { chapter1: JSON.parse(JSON.stringify(mapRaw)) });
+  return loadGame(JSON.parse(JSON.stringify(gameRaw)), { chapter1: JSON.parse(JSON.stringify(mapRaw)), chapter2: JSON.parse(JSON.stringify(mapRaw2)) });
 }
 
 describe("editor model", () => {
@@ -49,7 +50,7 @@ describe("editor model", () => {
     expect(updated.classes[0].maxHp).toBe(40);
     expect(game.classes[0].maxHp).toBe(30);
     expect(() =>
-      loadGame(JSON.parse(JSON.stringify(deleteClass(updated, "knight"))), { chapter1: mapFile(maps[0]) }),
+      loadGame(JSON.parse(JSON.stringify(deleteClass(updated, "knight"))), { chapter1: mapFile(maps[0]), chapter2: mapFile(maps[1]) }),
     ).toThrowError(/unknown class/);
     expect(classInUse(game, maps, "nonexistent")).toBeNull();
   });

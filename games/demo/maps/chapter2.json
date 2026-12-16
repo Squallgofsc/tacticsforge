@@ -1,0 +1,118 @@
+{
+  "name": "Chapitre 2 : Le Repaire du Chef",
+  "width": 12,
+  "height": 8,
+  "rows": [
+    "............",
+    "....ff......",
+    "..m.f....m..",
+    "......f.....",
+    "....f.......",
+    "..m.....m...",
+    "............",
+    "............"
+  ],
+  "winCondition": {
+    "kind": "boss",
+    "unit": "chef-brigand"
+  },
+  "units": [
+    {
+      "id": "sir-roland",
+      "name": "Sir Roland",
+      "class": "knight",
+      "side": "player",
+      "x": 2,
+      "y": 6,
+      "items": [
+        "lame-longue",
+        "potion"
+      ]
+    },
+    {
+      "id": "ela",
+      "name": "Ela",
+      "class": "archer",
+      "side": "player",
+      "x": 3,
+      "y": 5,
+      "items": [
+        "arc-long",
+        "potion"
+      ]
+    },
+    {
+      "id": "brigand-4",
+      "name": "Brigand",
+      "class": "brigand",
+      "side": "enemy",
+      "x": 8,
+      "y": 2
+    },
+    {
+      "id": "brigand-5",
+      "name": "Brigand",
+      "class": "brigand",
+      "side": "enemy",
+      "x": 9,
+      "y": 4
+    },
+    {
+      "id": "chef-brigand",
+      "name": "Gros Malo",
+      "class": "chef",
+      "side": "enemy",
+      "x": 10,
+      "y": 1
+    }
+  ],
+  "events": [
+    {
+      "id": "intro",
+      "trigger": {
+        "kind": "mapStart"
+      },
+      "commands": [
+        {
+          "type": "objective",
+          "text": "Vaincre le chef brigand"
+        },
+        {
+          "type": "message",
+          "text": "Sir Roland : Voilà le repaire. Gros Malo, le chef de la bande, nous attend."
+        },
+        {
+          "type": "message",
+          "text": "Ela : Seul leur chef compte. Abattez-le et la bande se dispersera."
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "trigger": {
+        "kind": "turnStart",
+        "turn": 3
+      },
+      "commands": [
+        {
+          "type": "message",
+          "text": "Gros Malo : Vous croyez vraiment m'atteindre jusqu'ici ?"
+        }
+      ]
+    },
+    {
+      "id": "victoire",
+      "trigger": {
+        "kind": "unitDeath",
+        "unit": "chef-brigand"
+      },
+      "commands": [
+        {
+          "type": "message",
+          "text": "Sir Roland : C'est fini. La vallée est libre."
+        }
+      ]
+    }
+  ],
+  "music": "assets/music/theme.ogg"
+}

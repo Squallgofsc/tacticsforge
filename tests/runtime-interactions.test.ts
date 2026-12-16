@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { loadGame } from "../src/core/load";
 import { mountRuntime } from "../src/runtime/app";
@@ -26,6 +27,7 @@ beforeEach(() => {
 function setup() {
   const { game, maps } = loadGame(JSON.parse(JSON.stringify(gameRaw)), {
     chapter1: JSON.parse(JSON.stringify(mapRaw)),
+    chapter2: JSON.parse(JSON.stringify(mapRaw2)),
   });
   const engine = new GameEngine(game, maps, "chapter1");
   const root = document.createElement("div");

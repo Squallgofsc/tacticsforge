@@ -138,8 +138,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   dialog.hidden = true;
   const dialogButtons = document.createElement("div");
   dialogButtons.className = "tf-dialog-buttons";
+  const chapterOverlay = document.createElement("div");
+  chapterOverlay.className = "tf-chapter";
+  chapterOverlay.hidden = true;
+  const chapterTitle = document.createElement("h2");
+  chapterOverlay.append(chapterTitle);
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -161,6 +166,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   let lastState = engine.state;
   let targeting: "attack" | "skill" | null = null;
   let levelupTimer: number | undefined;
+  let chapterTimer: number | undefined;
   const refreshMenu = (): void => {
     const unit = engine.selectedUnit;
     actionMenu.hidden = unit === null || engine.state !== "playerPhase" || targeting !== null || busy;
@@ -295,7 +301,46 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   updateModeBtn();
   const writeAutosave = (): void => {
     if (!autoSave) return;
+    if (engine.state !== "playerPhase" && engine.state !== "enemyPhase") return;
     storeSet(saveKey, JSON.stringify(buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null)));
+  };
+  const showChapterTitle = async (text: string): Promise<void> => {
+    chapterTitle.textContent = text;
+    chapterOverlay.hidden = false;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(chapterTimer);
+        chapterOverlay.removeEventListener("click", finish);
+        resolve();
+      };
+      chapterTimer = window.setTimeout(finish, 2400);
+      chapterOverlay.addEventListener("click", finish);
+    });
+    chapterOverlay.hidden = true;
+  };
+  const runChapterTransition = async (): Promise<void> => {
+    try {
+      const nextId = engine.nextChapterId;
+      if (!nextId) return;
+      const nextMap = engine.maps.find((m) => m.id === nextId);
+      const index = engine.game.chapters?.indexOf(nextId) ?? -1;
+      await showChapterTitle(nextMap ? `Chapitre ${index + 1} — ${nextMap.name}` : nextId);
+      engine.advanceChapter();
+      runner?.loadEvents(engine.maps.find((m) => m.id === nextId)?.events ?? []);
+      sound.stopMusic();
+      if (engine.map.music) sound.playMusic(engine.map.music);
+      draw();
+      await runner?.fire({ kind: "mapStart" });
+    } catch {
+      return;
+    } finally {
+      busy = false;
+      draw();
+      startLoop();
+    }
   };
   const runAction = (action: () => void | Promise<void>): void => {
     if (!runner) {
@@ -303,6 +348,11 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       feedAnimations();
       showLevelUps();
       writeAutosave();
+      if (engine.state === "chapterComplete") {
+        busy = true;
+        void runChapterTransition();
+        return;
+      }
       draw();
       startLoop();
       return;
@@ -316,6 +366,11 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
         feedAnimations();
         showLevelUps();
         writeAutosave();
+        if (engine.state === "chapterComplete") {
+          busy = true;
+          void runChapterTransition();
+          return;
+        }
         draw();
         startLoop();
       });
@@ -507,6 +562,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     dialogButtons.append(
       choice("Reprendre", () => {
         engine.importState(parsed.engine);
+        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
         runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
         sound.stopMusic();
         if (engine.map.music) sound.playMusic(engine.map.music);
@@ -541,6 +597,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           return;
         }
         engine.importState(save.engine);
+        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
         runner?.importState(save.events ?? { variables: {}, objective: "", firedEvents: [] });
         sound.stopMusic();
         if (engine.map.music) sound.playMusic(engine.map.music);
@@ -597,6 +654,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   return {
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
+      if (chapterTimer !== undefined) window.clearTimeout(chapterTimer);
       window.removeEventListener("resize", fitCanvas);
       root.removeEventListener("pointerdown", unlock);
       canvas.removeEventListener("click", onClick);

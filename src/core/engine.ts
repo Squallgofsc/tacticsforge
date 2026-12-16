@@ -616,10 +616,67 @@ export class GameEngine {
     }
   }
 
+  get nextChapterId(): string | null {
+    const chapters = this.game.chapters;
+    if (!chapters) return null;
+    const index = chapters.indexOf(this.currentMapId);
+    if (index === -1 || index + 1 >= chapters.length) return null;
+    return chapters[index + 1];
+  }
+
+  advanceChapter(): boolean {
+    if (this.state !== "chapterComplete") return false;
+    const nextId = this.nextChapterId;
+    if (!nextId) return false;
+    const previous = this.battles.get(this.currentMapId)!;
+    const survivors = new Map(previous.units.filter((u) => u.side === "player" && u.hp > 0).map((u) => [u.id, u]));
+    const dead = new Set(previous.units.filter((u) => u.side === "player" && u.hp <= 0).map((u) => u.id));
+    const next = this.battles.get(nextId)!;
+    next.units = next.units.filter((spawn) => !(spawn.side === "player" && dead.has(spawn.id)));
+    for (const unit of next.units) {
+      unit.acted = false;
+      unit.moved = false;
+      unit.skillUsed = false;
+      const carried = survivors.get(unit.id);
+      if (carried) {
+        unit.classId = carried.classId;
+        unit.promoted = carried.promoted;
+        unit.level = carried.level;
+        unit.xp = carried.xp;
+        unit.bonus = { ...carried.bonus };
+        unit.items = carried.items.map((slot) => ({ ...slot }));
+        unit.hp = Math.min(carried.hp, this.maxHpOf(unit));
+      }
+    }
+    this.currentMapId = nextId;
+    this.turn = 1;
+    this.state = "playerPhase";
+    this.pendingMove = null;
+    this.clearSelection();
+    this.deaths = [];
+    this.moveLog = [];
+    this.hitLog = [];
+    this.levelLog = [];
+    return true;
+  }
+
+  private winConditionMet(): boolean {
+    const condition = this.map.winCondition;
+    if (condition?.kind === "boss") {
+      const boss = this.unitById(condition.unit);
+      return !boss || boss.hp <= 0;
+    }
+    return !this.units.some((u) => u.side === "enemy" && u.hp > 0);
+  }
+
   private checkOutcome(): void {
     const playersAlive = this.units.some((u) => u.side === "player" && u.hp > 0);
-    const enemiesAlive = this.units.some((u) => u.side === "enemy" && u.hp > 0);
-    if (!playersAlive) this.state = "defeat";
-    else if (!enemiesAlive) this.state = "victory";
+    if (!playersAlive) {
+      this.state = "defeat";
+      return;
+    }
+    if (this.winConditionMet()) {
+      this.state = this.nextChapterId ? "chapterComplete" : "victory";
+    }
   }
 }

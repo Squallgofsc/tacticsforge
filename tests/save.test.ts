@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
+import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner } from "../src/core/events";
 import { loadGame } from "../src/core/load";
@@ -8,7 +9,7 @@ import { buildSaveFile, parseSaveFile } from "../src/core/save";
 import type { MapEvent } from "../src/core/types";
 
 function demoEngine(): GameEngine {
-  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
+  const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
   return new GameEngine(game, maps, "chapter1");
 }
 

@@ -34,7 +34,8 @@ mon-jeu/
   "customCommands": [],              // types de commande d'événement fournis par plugins
   "plugins": [],                     // sources JavaScript exécutées au lancement
   "sounds": { "select": "assets/sfx/select.ogg" },  // sons par événement, voir ci-dessous
-  "maps": { "chapter1": "maps/chapter1.json" }
+  "maps": { "chapter1": "maps/chapter1.json" },
+  "chapters": ["chapter1", "chapter2"]    // optionnel : ordre des chapitres de la campagne ; absent = partie mono-carte
 }
 ```
 
@@ -109,6 +110,7 @@ Clés autorisées : `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `i
   "height": 8,
   "rows": [ "ww........ww", "..." ],   // width caractères par ligne, height lignes
   "music": "assets/music/map-theme.ogg",  // optionnel : musique de la carte, en boucle
+  "winCondition": { "kind": "rout" },    // optionnel : `rout` (défaut, tous les ennemis morts) ou `{ "kind": "boss", "unit": "chef-brigand" }`
   "units": [
     { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 }
   ]
@@ -171,6 +173,7 @@ Chaque événement associe un **déclencheur** à une liste de **commandes** ex�
 | `giveItem` | `unit`, `item`, `uses` ? | ajoute un objet à l'inventaire de l'unité |
 | `victory` | — | force la victoire et interrompt la chaîne |
 | `defeat` | — | force la défaite et interrompt la chaîne |
+| `nextChapter` | — | termine la carte en cours et enchaîne sur le chapitre suivant (nécessite `chapters` dans `game.json`) ; les variables d'événement sont conservées |
 | *(types personnalisés)* | libre | exécutés par un plugin via `api.registerCommand` ; tout type absent des commandes standard doit être déclaré dans `customCommands` de `game.json` |
 
 #### condition

@@ -1,5 +1,6 @@
 import gameRaw from "../../games/demo/game.json";
 import mapRaw from "../../games/demo/maps/chapter1.json";
+import mapRaw2 from "../../games/demo/maps/chapter2.json";
 import type { GameDef, ItemDef, MapDef, MapEvent, Side, SkillDef } from "../core/types";
 import { SOUND_KEYS } from "../core/types";
 import { GameEngine } from "../core/engine";
@@ -45,7 +46,7 @@ interface UiState {
   runtime: RuntimeHandle | null;
 }
 
-const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw });
+const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
 const state: EditorState = { game, maps, mapId: "chapter1" };
 const ui: UiState = {
   tab: "terrains",

@@ -10,7 +10,7 @@ export interface RunnerSave {
 }
 
 const TRIGGER_KINDS = ["mapStart", "turnStart", "tileVisit", "unitDeath"];
-const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "promote", "giveItem"];
+const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "nextChapter", "promote", "giveItem"];
 const CONDITION_OPS = ["equals", "greaterThan", "lessThan"];
 
 function loadTrigger(raw: unknown, path: string, unitIds: Set<string>): TriggerDef {
@@ -118,6 +118,10 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
     checkKeys(obj, ["type", "text"], path);
     return { type, text: str(obj, "text", path) };
   }
+  if (type === "nextChapter") {
+    checkKeys(obj, ["type"], path);
+    return { type: "nextChapter" };
+  }
   return { type: type as "victory" | "defeat" };
 }
 
@@ -190,6 +194,12 @@ export class EventRunner {
     private ui: EventUI,
     private plugins?: PluginRuntime,
   ) {}
+
+  loadEvents(events: MapEvent[]): void {
+    this.events = events;
+    this.firedEvents = new Set();
+    this.objective = "";
+  }
 
   exportState(): RunnerSave {
     return {
@@ -264,6 +274,8 @@ export class EventRunner {
         this.engine.state = "victory";
       } else if (command.type === "defeat") {
         this.engine.state = "defeat";
+      } else if (command.type === "nextChapter") {
+        this.engine.state = "chapterComplete";
       } else if (command.type === "custom") {
         const handler = this.plugins?.commands.get(command.customType);
         if (!handler) throw new Error(`no plugin handles command "${command.customType}"`);
