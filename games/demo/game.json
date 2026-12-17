@@ -140,7 +140,7 @@
         "armure-cuir"
       ],
       "sprite": "assets/sprites/classes/chef.png",
-      "portrait": "assets/sprites/portraits/brigand.png"
+      "portrait": "assets/sprites/portraits/chef.png"
     }
   ],
   "items": [

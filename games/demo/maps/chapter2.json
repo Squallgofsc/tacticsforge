@@ -79,11 +79,13 @@
         },
         {
           "type": "message",
-          "text": "Sir Roland : Voilà le repaire. Gros Malo, le chef de la bande, nous attend."
+          "text": "Sir Roland : Voilà le repaire. Gros Malo, le chef de la bande, nous attend.",
+          "speaker": "sir-roland"
         },
         {
           "type": "message",
-          "text": "Ela : Seul leur chef compte. Abattez-le et la bande se dispersera."
+          "text": "Ela : Seul leur chef compte. Abattez-le et la bande se dispersera.",
+          "speaker": "ela"
         }
       ]
     },
@@ -96,7 +98,8 @@
       "commands": [
         {
           "type": "message",
-          "text": "Gros Malo : Vous croyez vraiment m'atteindre jusqu'ici ?"
+          "text": "Gros Malo : Vous croyez vraiment m'atteindre jusqu'ici ?",
+          "speaker": "chef-brigand"
         }
       ]
     },
@@ -109,7 +112,8 @@
       "commands": [
         {
           "type": "message",
-          "text": "Sir Roland : C'est fini. La vallée est libre."
+          "text": "Sir Roland : C'est fini. La vallée est libre.",
+          "speaker": "sir-roland"
         }
       ]
     }
