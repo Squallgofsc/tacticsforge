@@ -372,3 +372,80 @@ textarea.tf-json {
     translate: 0 -26px;
   }
 }
+
+.tf-victory {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 14, 0.88);
+  z-index: 55;
+}
+
+.tf-victory-box {
+  background: #1b1f25;
+  border: 2px solid #f2d479;
+  border-radius: 10px;
+  padding: 28px 40px;
+  text-align: center;
+  max-width: 480px;
+}
+
+.tf-victory-box h2 {
+  color: #f2d479;
+  font-size: 32px;
+  margin: 0 0 10px;
+}
+
+.tf-victory-box p {
+  margin: 0 0 12px;
+  color: #d7dbe0;
+}
+
+.tf-victory-stats {
+  color: #9aa2ad;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+
+.tf-victory-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.tf-history-bar {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.tf-history-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tf-chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.tf-chapter-row span {
+  flex: 1;
+}
+
+.tf-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  flex-wrap: wrap;
+}
+
+.tf-cmd-row input[type="text"] {
+  width: 200px;
+}

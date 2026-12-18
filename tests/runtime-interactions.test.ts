@@ -185,6 +185,24 @@ describe("runtime interactions", () => {
     expect(document.body.textContent).toContain("(1 utilisation)");
   });
 
+  it("shows the victory screen with stats when the campaign is won", async () => {
+    const { engine, root, drainDialogs } = await setup();
+    await drainDialogs();
+    engine.state = "victory";
+    const endBtn = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Fin du tour");
+    endBtn!.click();
+    await sleep(150);
+    expect(document.body.textContent).toContain("Victoire !");
+    expect(document.body.textContent).toContain("est terminée");
+    expect(document.body.textContent).toContain("Survivants");
+    const close = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Continuer");
+    expect(close).toBeDefined();
+    close!.click();
+    await sleep(50);
+    const overlay = Array.from(document.querySelectorAll(".tf-victory"))[0] as HTMLElement;
+    expect(overlay.hidden).toBe(true);
+  });
+
   it("deselects the unit when clicking an unreachable empty tile", async () => {
     const { engine, clickTile } = await prepare();
     clickTile(11, 7);

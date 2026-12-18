@@ -1,7 +1,7 @@
 import gameRaw from "../../games/demo/game.json";
 import mapRaw from "../../games/demo/maps/chapter1.json";
 import mapRaw2 from "../../games/demo/maps/chapter2.json";
-import type { GameDef, ItemDef, MapDef, MapEvent, Side, SkillDef } from "../core/types";
+import type { ConditionOp, EventCommand, GameDef, ItemDef, MapDef, MapEvent, Side, SkillDef, VariableValue } from "../core/types";
 import { SOUND_KEYS } from "../core/types";
 import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
@@ -10,15 +10,20 @@ import { mountRuntime, type RuntimeHandle } from "../runtime/app";
 import { registerServiceWorker } from "../runtime/pwa";
 import "../style.css";
 import {
+  chaptersWithout,
   classInUse,
   deleteClass,
   deleteItem,
   deleteSkill,
   deleteTerrain,
+  freeMapId,
   itemUsage,
+  newCommand,
+  newMapDraft,
   paintTile,
   placeUnit,
   removeUnit,
+  reorderChapters,
   resizeMap,
   skillUsage,
   terrainUsage,
@@ -27,6 +32,9 @@ import {
   upsertItem,
   upsertSkill,
   upsertTerrain,
+  withChapters,
+  withoutMap,
+  type SimpleCommandType,
 } from "./model";
 
 interface EditorState {
@@ -60,6 +68,58 @@ const ui: UiState = {
 const app = document.getElementById("app")!;
 const MAP_TILE = 40;
 
+interface Snapshot {
+  game: GameDef;
+  maps: MapDef[];
+  mapId: string;
+}
+
+const undoStack: Snapshot[] = [];
+const redoStack: Snapshot[] = [];
+const capture = (): Snapshot => ({
+  game: structuredClone(state.game),
+  maps: structuredClone(state.maps),
+  mapId: state.mapId,
+});
+const restore = (snapshot: Snapshot): void => {
+  setGame(snapshot.game);
+  state.maps = snapshot.maps;
+  state.mapId = snapshot.mapId;
+};
+const pushHistory = (): void => {
+  undoStack.push(capture());
+  if (undoStack.length > 100) undoStack.shift();
+  redoStack.length = 0;
+};
+const undo = (): boolean => {
+  const snapshot = undoStack.pop();
+  if (!snapshot) return false;
+  redoStack.push(capture());
+  restore(snapshot);
+  render();
+  return true;
+};
+const redo = (): boolean => {
+  const snapshot = redoStack.pop();
+  if (!snapshot) return false;
+  undoStack.push(capture());
+  restore(snapshot);
+  render();
+  return true;
+};
+function setGame(game: GameDef): void {
+  pushHistory();
+  setGame(game);
+}
+function setMaps(maps: MapDef[]): void {
+  pushHistory();
+  state.maps = maps;
+}
+function setMapId(mapId: string): void {
+  pushHistory();
+  state.mapId = mapId;
+}
+
 function currentMap(): MapDef {
   return state.maps.find((m) => m.id === state.mapId)!;
 }
@@ -92,6 +152,18 @@ function render(): void {
   const title = document.createElement("h1");
   title.textContent = `TacticsForge — Éditeur (${state.game.title})`;
   app.append(title);
+  const historyBar = document.createElement("div");
+  historyBar.className = "tf-history-bar";
+  const undoBtn = document.createElement("button");
+  undoBtn.textContent = "↩ Annuler (Ctrl+Z)";
+  undoBtn.disabled = undoStack.length === 0;
+  undoBtn.addEventListener("click", () => undo());
+  const redoBtn = document.createElement("button");
+  redoBtn.textContent = "↪ Rétablir (Ctrl+Y)";
+  redoBtn.disabled = redoStack.length === 0;
+  redoBtn.addEventListener("click", () => redo());
+  historyBar.append(undoBtn, redoBtn);
+  app.append(historyBar);
   const tabs = document.createElement("div");
   tabs.id = "editor-tabs";
   const tabsDef: Array<[TabId, string]> = [
@@ -201,7 +273,7 @@ function renderTerrains(body: HTMLDivElement): void {
     colorInput.type = "color";
     colorInput.value = terrain.color;
     colorInput.addEventListener("input", () => {
-      state.game = upsertTerrain(state.game, { ...terrain, color: colorInput.value });
+      setGame(upsertTerrain(state.game, { ...terrain, color: colorInput.value }));
       if (ui.tab === "terrains") render();
     });
     const swatch = document.createElement("span");
@@ -213,21 +285,21 @@ function renderTerrains(body: HTMLDivElement): void {
     nameInput.type = "text";
     nameInput.value = terrain.name;
     nameInput.addEventListener("change", () => {
-      state.game = upsertTerrain(state.game, { ...terrain, name: nameInput.value || terrain.id });
+      setGame(upsertTerrain(state.game, { ...terrain, name: nameInput.value || terrain.id }));
       render();
     });
     cell(row, nameInput);
     cell(
       row,
       numberInput(terrain.moveCost, (v) => {
-        state.game = upsertTerrain(state.game, { ...terrain, moveCost: v });
+        setGame(upsertTerrain(state.game, { ...terrain, moveCost: v }));
         render();
       }, 0, 99),
     );
     cell(
       row,
       numberInput(terrain.defenseBonus, (v) => {
-        state.game = upsertTerrain(state.game, { ...terrain, defenseBonus: v });
+        setGame(upsertTerrain(state.game, { ...terrain, defenseBonus: v }));
         render();
       }, 0, 100),
     );
@@ -240,7 +312,7 @@ function renderTerrains(body: HTMLDivElement): void {
         alert(`Terrain utilisé (${usage}) — repeignez d'abord les cases concernées.`);
         return;
       }
-      state.game = deleteTerrain(state.game, terrain.id);
+      setGame(deleteTerrain(state.game, terrain.id));
       render();
     });
     cell(row, del);
@@ -251,7 +323,7 @@ function renderTerrains(body: HTMLDivElement): void {
   addBtn.textContent = "+ Nouveau terrain";
   addBtn.addEventListener("click", () => {
     const id = `terrain-${state.game.terrain.length + 1}`;
-    state.game = upsertTerrain(state.game, { id, name: id, color: "#888888", moveCost: 1, defenseBonus: 0 });
+    setGame(upsertTerrain(state.game, { id, name: id, color: "#888888", moveCost: 1, defenseBonus: 0 }));
     render();
   });
   listPanel.append(addBtn);
@@ -277,7 +349,7 @@ function renderClasses(body: HTMLDivElement): void {
     colorInput.type = "color";
     colorInput.value = cls.color ?? "#5a6472";
     colorInput.addEventListener("input", () => {
-      state.game = upsertClass(state.game, { ...cls, color: colorInput.value });
+      setGame(upsertClass(state.game, { ...cls, color: colorInput.value }));
       colorWrap.style.background = colorInput.value;
     });
     colorWrap.append(colorInput);
@@ -286,47 +358,47 @@ function renderClasses(body: HTMLDivElement): void {
     nameInput.type = "text";
     nameInput.value = cls.name;
     nameInput.addEventListener("change", () => {
-      state.game = upsertClass(state.game, { ...cls, name: nameInput.value || cls.id });
+      setGame(upsertClass(state.game, { ...cls, name: nameInput.value || cls.id }));
       render();
     });
     cell(row, nameInput);
     cell(
       row,
       numberInput(cls.maxHp, (v) => {
-        state.game = upsertClass(state.game, { ...cls, maxHp: v });
+        setGame(upsertClass(state.game, { ...cls, maxHp: v }));
         render();
       }, 1),
     );
     cell(
       row,
       numberInput(cls.attack, (v) => {
-        state.game = upsertClass(state.game, { ...cls, attack: v });
+        setGame(upsertClass(state.game, { ...cls, attack: v }));
         render();
       }),
     );
     cell(
       row,
       numberInput(cls.defense, (v) => {
-        state.game = upsertClass(state.game, { ...cls, defense: v });
+        setGame(upsertClass(state.game, { ...cls, defense: v }));
         render();
       }),
     );
     cell(
       row,
       numberInput(cls.moveRange, (v) => {
-        state.game = upsertClass(state.game, { ...cls, moveRange: v });
+        setGame(upsertClass(state.game, { ...cls, moveRange: v }));
         render();
       }, 0, 30),
     );
     const rangeCell = document.createElement("td");
     rangeCell.append(
       numberInput(cls.minRange, (v) => {
-        state.game = upsertClass(state.game, { ...cls, minRange: Math.min(v, cls.maxRange) });
+        setGame(upsertClass(state.game, { ...cls, minRange: Math.min(v, cls.maxRange) }));
         render();
       }, 1, 30),
       document.createTextNode("–"),
       numberInput(cls.maxRange, (v) => {
-        state.game = upsertClass(state.game, { ...cls, maxRange: Math.max(v, cls.minRange) });
+        setGame(upsertClass(state.game, { ...cls, maxRange: Math.max(v, cls.minRange) }));
         render();
       }, 1, 30),
     );
@@ -340,7 +412,7 @@ function renderClasses(body: HTMLDivElement): void {
         alert(`Classe utilisée (${usage}) — retirez d'abord les unités concernées.`);
         return;
       }
-      state.game = deleteClass(state.game, cls.id);
+      setGame(deleteClass(state.game, cls.id));
       render();
     });
     cell(row, del);
@@ -351,7 +423,7 @@ function renderClasses(body: HTMLDivElement): void {
   addBtn.textContent = "+ Nouvelle classe";
   addBtn.addEventListener("click", () => {
     const id = `class-${state.game.classes.length + 1}`;
-    state.game = upsertClass(state.game, { id, name: id, color: "#5a6472", maxHp: 20, attack: 8, defense: 4, moveRange: 4, minRange: 1, maxRange: 1 });
+    setGame(upsertClass(state.game, { id, name: id, color: "#5a6472", maxHp: 20, attack: 8, defense: 4, moveRange: 4, minRange: 1, maxRange: 1 }));
     render();
   });
   listPanel.append(addBtn);
@@ -370,10 +442,119 @@ function renderMap(body: HTMLDivElement): void {
     mapSelect.append(option);
   }
   mapSelect.addEventListener("change", () => {
-    state.mapId = mapSelect.value;
+    setMapId(mapSelect.value);
     render();
   });
   toolsPanel.append(mapSelect);
+  const managePanel = panel("Cartes & chapitres");
+  const newMapBtn = document.createElement("button");
+  newMapBtn.textContent = "+ Nouvelle carte";
+  newMapBtn.addEventListener("click", () => {
+    const id = freeMapId(state.maps);
+    const fill = Object.keys(state.game.terrainLegend)[0] ?? ".";
+    const draft = newMapDraft(id, "Nouvelle carte", 16, 12, fill);
+    const chapters = state.game.chapters ? [...state.game.chapters, id] : state.game.chapters;
+    pushHistory();
+    state.maps = [...state.maps, draft];
+    if (chapters) state.game = { ...state.game, chapters };
+    state.mapId = id;
+    render();
+  });
+  managePanel.append(newMapBtn);
+  const deleteMapBtn = document.createElement("button");
+  deleteMapBtn.textContent = "Supprimer cette carte";
+  deleteMapBtn.classList.add("danger");
+  deleteMapBtn.addEventListener("click", () => {
+    if (state.maps.length <= 1) {
+      alert("Impossible de supprimer la dernière carte du projet.");
+      return;
+    }
+    if (!confirm(`Supprimer la carte « ${map.name} » ?`)) return;
+    const result = withoutMap(state.game, state.maps, map.id);
+    if (!result) return;
+    pushHistory();
+    state.game = result.game;
+    state.maps = result.maps;
+    state.mapId = result.maps[0].id;
+    render();
+  });
+  managePanel.append(deleteMapBtn);
+  const chaptersTitle = document.createElement("div");
+  chaptersTitle.className = "legend";
+  chaptersTitle.textContent = "Ordre des chapitres :";
+  managePanel.append(chaptersTitle);
+  if (!state.game.chapters) {
+    const enableBtn = document.createElement("button");
+    enableBtn.textContent = "Activer le mode campagne";
+    enableBtn.addEventListener("click", () => {
+      setGame(withChapters(state.game, [state.mapId]));
+      render();
+    });
+    const hint = document.createElement("div");
+    hint.className = "legend";
+    hint.textContent = "Projet mono-carte. Activez le mode campagne pour enchaîner plusieurs cartes.";
+    managePanel.append(hint, enableBtn);
+  } else {
+    state.game.chapters.forEach((chapterId, chapterIndex) => {
+      const chapterMap = state.maps.find((m) => m.id === chapterId);
+      const row = document.createElement("div");
+      row.className = "tf-chapter-row";
+      const label = document.createElement("span");
+      label.textContent = `${chapterIndex + 1}. ${chapterMap?.name ?? chapterId}`;
+      const up = document.createElement("button");
+      up.textContent = "↑";
+      up.disabled = chapterIndex === 0;
+      up.addEventListener("click", () => {
+        setGame(reorderChapters(state.game, chapterIndex, chapterIndex - 1));
+        render();
+      });
+      const down = document.createElement("button");
+      down.textContent = "↓";
+      down.disabled = chapterIndex === state.game.chapters!.length - 1;
+      down.addEventListener("click", () => {
+        setGame(reorderChapters(state.game, chapterIndex, chapterIndex + 1));
+        render();
+      });
+      const remove = document.createElement("button");
+      remove.textContent = "✕";
+      remove.classList.add("danger");
+      remove.title = "Retirer du fil de campagne (la carte est conservée)";
+      remove.addEventListener("click", () => {
+        setGame(chaptersWithout(state.game, chapterId));
+        render();
+      });
+      row.append(label, up, down, remove);
+      managePanel.append(row);
+    });
+    const addRow = document.createElement("div");
+    addRow.className = "tf-chapter-row";
+    const available = state.maps.filter((m) => !state.game.chapters!.includes(m.id));
+    if (available.length > 0) {
+      const addSelect = document.createElement("select");
+      for (const m of available) {
+        const option = document.createElement("option");
+        option.value = m.id;
+        option.textContent = m.name;
+        addSelect.append(option);
+      }
+      const addChapterBtn = document.createElement("button");
+      addChapterBtn.textContent = "+ Ajouter au fil";
+      addChapterBtn.addEventListener("click", () => {
+        setGame(withChapters(state.game, [...state.game.chapters!, addSelect.value]));
+        render();
+      });
+      addRow.append(addSelect, addChapterBtn);
+      managePanel.append(addRow);
+    }
+    const disableBtn = document.createElement("button");
+    disableBtn.textContent = "Revenir en mono-carte";
+    disableBtn.addEventListener("click", () => {
+      setGame({ ...state.game, chapters: undefined });
+      render();
+    });
+    managePanel.append(disableBtn);
+  }
+  toolsPanel.append(managePanel);
   const toolTerrain = document.createElement("button");
   toolTerrain.textContent = "Peindre le terrain";
   const toolUnits = document.createElement("button");
@@ -440,11 +621,11 @@ function renderMap(body: HTMLDivElement): void {
   toolsPanel.append(sizeLabel);
   toolsPanel.append(
     numberInput(map.width, (v) => {
-      state.maps = state.maps.map((m) => (m.id === map.id ? resizeMap(m, v, m.height, ui.brushChar) : m));
+      setMaps(state.maps.map((m) => (m.id === map.id ? resizeMap(m, v, m.height, ui.brushChar) : m)));
       render();
     }, 1, 128),
     numberInput(map.height, (v) => {
-      state.maps = state.maps.map((m) => (m.id === map.id ? resizeMap(m, m.width, v, ui.brushChar) : m));
+      setMaps(state.maps.map((m) => (m.id === map.id ? resizeMap(m, m.width, v, ui.brushChar) : m)));
       render();
     }, 1, 128),
   );
@@ -457,14 +638,16 @@ function renderMap(body: HTMLDivElement): void {
     const y = Math.floor((event.clientY - rect.top) / MAP_TILE);
     if (ui.unitTool) {
       if (unitAt(map, x, y)) {
-        state.maps = state.maps.map((m) => (m.id === map.id ? removeUnit(m, x, y) : m));
+        setMaps(state.maps.map((m) => (m.id === map.id ? removeUnit(m, x, y) : m)));
       } else {
-        state.maps = state.maps.map((m) =>
-          m.id === map.id ? placeUnit(m, { id: `unit-${Date.now()}`, name: "Unité", class: ui.unitClass, side: ui.unitSide, x, y }) : m,
+        setMaps(
+          state.maps.map((m) =>
+            m.id === map.id ? placeUnit(m, { id: `unit-${Date.now()}`, name: "Unité", class: ui.unitClass, side: ui.unitSide, x, y }) : m,
+          ),
         );
       }
     } else {
-      state.maps = state.maps.map((m) => (m.id === map.id ? paintTile(m, ui.brushChar, x, y) : m));
+      setMaps(state.maps.map((m) => (m.id === map.id ? paintTile(m, ui.brushChar, x, y) : m)));
     }
     render();
   });
@@ -516,7 +699,7 @@ function renderItems(body: HTMLDivElement): void {
     nameInput.type = "text";
     nameInput.value = item.name;
     nameInput.addEventListener("change", () => {
-      state.game = upsertItem(state.game, { ...item, name: nameInput.value || item.id });
+      setGame(upsertItem(state.game, { ...item, name: nameInput.value || item.id }));
       render();
     });
     cell(row, nameInput);
@@ -545,35 +728,35 @@ function renderItems(body: HTMLDivElement): void {
         delete patch.attack;
         delete patch.defense;
       }
-      state.game = upsertItem(state.game, patch);
+      setGame(upsertItem(state.game, patch));
       render();
     });
     cell(row, kindSelect);
     cell(row, pathInput("assets/sprites/items/…", item.icon, (v) => {
-      state.game = upsertItem(state.game, { ...item, icon: v });
+      setGame(upsertItem(state.game, { ...item, icon: v }));
     }));
     cell(
       row,
       numberInput(item.attack ?? 0, (v) => {
-        state.game = upsertItem(state.game, { ...item, attack: v });
+        setGame(upsertItem(state.game, { ...item, attack: v }));
       }, 0, 999),
     );
     cell(
       row,
       numberInput(item.defense ?? 0, (v) => {
-        state.game = upsertItem(state.game, { ...item, defense: v });
+        setGame(upsertItem(state.game, { ...item, defense: v }));
       }, 0, 999),
     );
     cell(
       row,
       numberInput(item.heal ?? 0, (v) => {
-        state.game = upsertItem(state.game, { ...item, heal: v });
+        setGame(upsertItem(state.game, { ...item, heal: v }));
       }, 0, 999),
     );
     cell(
       row,
       numberInput(item.uses ?? 1, (v) => {
-        state.game = upsertItem(state.game, { ...item, uses: v });
+        setGame(upsertItem(state.game, { ...item, uses: v }));
       }, 1, 99),
     );
     const del = document.createElement("button");
@@ -585,7 +768,7 @@ function renderItems(body: HTMLDivElement): void {
         alert(`Objet utilisé (${usage}) — retirez-le d'abord des listes d'équipement.`);
         return;
       }
-      state.game = deleteItem(state.game, item.id);
+      setGame(deleteItem(state.game, item.id));
       render();
     });
     cell(row, del);
@@ -596,7 +779,7 @@ function renderItems(body: HTMLDivElement): void {
   addItem.textContent = "+ Nouvel objet";
   addItem.addEventListener("click", () => {
     const id = `item-${state.game.items.length + 1}`;
-    state.game = upsertItem(state.game, { id, name: id, kind: "weapon", attack: 0 });
+    setGame(upsertItem(state.game, { id, name: id, kind: "weapon", attack: 0 }));
     render();
   });
   itemsPanel.append(addItem);
@@ -611,7 +794,7 @@ function renderItems(body: HTMLDivElement): void {
     nameInput.type = "text";
     nameInput.value = skill.name;
     nameInput.addEventListener("change", () => {
-      state.game = upsertSkill(state.game, { ...skill, name: nameInput.value || skill.id });
+      setGame(upsertSkill(state.game, { ...skill, name: nameInput.value || skill.id }));
       render();
     });
     cell(row, nameInput);
@@ -624,17 +807,17 @@ function renderItems(body: HTMLDivElement): void {
       kindSelect.append(option);
     }
     kindSelect.addEventListener("change", () => {
-      state.game = upsertSkill(state.game, { ...skill, kind: kindSelect.value as SkillDef["kind"] });
+      setGame(upsertSkill(state.game, { ...skill, kind: kindSelect.value as SkillDef["kind"] }));
       render();
     });
     cell(row, kindSelect);
     cell(row, pathInput("assets/sprites/skills/…", skill.icon, (v) => {
-      state.game = upsertSkill(state.game, { ...skill, icon: v });
+      setGame(upsertSkill(state.game, { ...skill, icon: v }));
     }));
     cell(
       row,
       numberInput(skill.power, (v) => {
-        state.game = upsertSkill(state.game, { ...skill, power: v });
+        setGame(upsertSkill(state.game, { ...skill, power: v }));
       }, 0, 999),
     );
     const del = document.createElement("button");
@@ -646,7 +829,7 @@ function renderItems(body: HTMLDivElement): void {
         alert(`Compétence utilisée (${usage}) — retirez-la d'abord de la classe.`);
         return;
       }
-      state.game = deleteSkill(state.game, skill.id);
+      setGame(deleteSkill(state.game, skill.id));
       render();
     });
     cell(row, del);
@@ -657,7 +840,7 @@ function renderItems(body: HTMLDivElement): void {
   addSkill.textContent = "+ Nouvelle compétence";
   addSkill.addEventListener("click", () => {
     const id = `skill-${state.game.skills.length + 1}`;
-    state.game = upsertSkill(state.game, { id, name: id, kind: "strike", power: 5 });
+    setGame(upsertSkill(state.game, { id, name: id, kind: "strike", power: 5 }));
     render();
   });
   skillsPanel.append(addSkill);
@@ -670,11 +853,255 @@ function renderItems(body: HTMLDivElement): void {
 }
 
 function updateEvents(mapId: string, events: MapEvent[]): void {
-  state.maps = state.maps.map((m) => (m.id === mapId ? { ...m, events } : m));
+  setMaps(state.maps.map((m) => (m.id === mapId ? { ...m, events } : m)));
+}
+
+
+const COMMAND_TYPES: Array<[string, string]> = [
+  ["message", "Message"],
+  ["choice", "Choix"],
+  ["setVariable", "Définir variable"],
+  ["addVariable", "Ajouter à une variable"],
+  ["if", "Condition"],
+  ["objective", "Objectif"],
+  ["victory", "Victoire"],
+  ["defeat", "Défaite"],
+  ["nextChapter", "Chapitre suivant"],
+  ["promote", "Promotion"],
+  ["giveItem", "Donner un objet"],
+  ["custom", "Personnalisé"],
+];
+
+function parseVariableValue(raw: string): VariableValue {
+  const value = raw.trim();
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (value !== "" && !Number.isNaN(Number(value))) return Number(value);
+  return raw;
+}
+
+function renderCommandList(
+  host: HTMLDivElement,
+  getCommands: () => EventCommand[],
+  onChange: (commands: EventCommand[], rerender: boolean) => void,
+  map: MapDef,
+  depth: number,
+): void {
+  host.innerHTML = "";
+  const commands = getCommands();
+  const indent = depth > 0 ? `${depth * 18}px` : "";
+  commands.forEach((command, index) => {
+    const row = document.createElement("div");
+    row.className = "tf-cmd-row";
+    row.style.marginLeft = indent;
+    const typeSelect = document.createElement("select");
+    for (const [value, label] of COMMAND_TYPES) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      if (command.type === value) option.selected = true;
+      typeSelect.append(option);
+    }
+    typeSelect.addEventListener("change", () => {
+      const next = [...getCommands()];
+      next[index] = newCommand(typeSelect.value as SimpleCommandType);
+      onChange(next, true);
+    });
+    row.append(typeSelect);
+    const textInput = (value: string, on: (v: string) => void): HTMLInputElement => {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = value;
+      input.addEventListener("change", () => on(input.value));
+      return input;
+    };
+    const patch = (fields: Record<string, unknown>): void => {
+      const next = [...getCommands()];
+      next[index] = { ...command, ...fields } as EventCommand;
+      onChange(next, false);
+    };
+    const unitSelect = (value: string, on: (v: string) => void): HTMLSelectElement => {
+      const select = document.createElement("select");
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = "—";
+      select.append(none);
+      for (const unit of map.units) {
+        const option = document.createElement("option");
+        option.value = unit.id;
+        option.textContent = `${unit.name} (${unit.id})`;
+        if (unit.id === value) option.selected = true;
+        select.append(option);
+      }
+      select.addEventListener("change", () => on(select.value));
+      return select;
+    };
+    if (command.type === "message") {
+      row.append(textInput(command.text, (v) => patch({ text: v })));
+      row.append(unitSelect(command.speaker ?? "", (v) => patch({ speaker: v || undefined })));
+    } else if (command.type === "choice") {
+      row.append(textInput(command.text, (v) => patch({ text: v })));
+      row.append(
+        textInput(command.options.join(", "), (v) =>
+          patch({ options: v.split(",").map((s) => s.trim()).filter(Boolean) }),
+        ),
+      );
+      row.append(textInput(command.variable, (v) => patch({ variable: v })));
+      row.append(unitSelect(command.speaker ?? "", (v) => patch({ speaker: v || undefined })));
+    } else if (command.type === "setVariable") {
+      row.append(textInput(command.name, (v) => patch({ name: v })));
+      row.append(textInput(String(command.value), (v) => patch({ value: parseVariableValue(v) })));
+    } else if (command.type === "addVariable") {
+      row.append(textInput(command.name, (v) => patch({ name: v })));
+      row.append(numberInput(command.value, (v) => patch({ value: v }), -999999, 999999));
+    } else if (command.type === "objective") {
+      row.append(textInput(command.text, (v) => patch({ text: v })));
+    } else if (command.type === "promote") {
+      row.append(unitSelect(command.unit, (v) => patch({ unit: v })));
+    } else if (command.type === "giveItem") {
+      row.append(unitSelect(command.unit, (v) => patch({ unit: v })));
+      const itemSelect = document.createElement("select");
+      for (const item of state.game.items) {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = `${item.name} (${item.id})`;
+        if (item.id === command.item) option.selected = true;
+        itemSelect.append(option);
+      }
+      itemSelect.addEventListener("change", () => patch({ item: itemSelect.value }));
+      row.append(itemSelect);
+      if (command.uses !== undefined) {
+        row.append(numberInput(command.uses, (v) => patch({ uses: v }), 1, 999));
+      } else {
+        const usesBtn = document.createElement("button");
+        usesBtn.textContent = "+ utilisations";
+        usesBtn.title = "Préciser un nombre d'utilisations";
+        usesBtn.addEventListener("click", () => patch({ uses: 1 }));
+        row.append(usesBtn);
+      }
+    } else if (command.type === "custom") {
+      row.append(textInput(command.customType, (v) => patch({ customType: v })));
+      const argsArea = document.createElement("textarea");
+      argsArea.className = "tf-json";
+      argsArea.rows = 2;
+      argsArea.value = JSON.stringify(command.args ?? {}, null, 2);
+      argsArea.addEventListener("change", () => {
+        try {
+          patch({ args: JSON.parse(argsArea.value) as Record<string, unknown> });
+        } catch {
+          return;
+        }
+      });
+      row.append(argsArea);
+    } else if (command.type === "if") {
+      row.append(
+        textInput(command.condition.variable, (v) => patch({ condition: { ...command.condition, variable: v } })),
+      );
+      const opSelect = document.createElement("select");
+      for (const op of ["equals", "greaterThan", "lessThan"] as const) {
+        const option = document.createElement("option");
+        option.value = op;
+        option.textContent = op === "equals" ? "=" : op === "greaterThan" ? ">" : "<";
+        if (command.condition.op === op) option.selected = true;
+        opSelect.append(option);
+      }
+      opSelect.addEventListener("change", () =>
+        patch({ condition: { ...command.condition, op: opSelect.value as ConditionOp } }),
+      );
+      row.append(opSelect);
+      row.append(
+        textInput(String(command.condition.value), (v) =>
+          patch({ condition: { ...command.condition, value: parseVariableValue(v) } }),
+        ),
+      );
+    }
+    const moveUp = document.createElement("button");
+    moveUp.textContent = "↑";
+    moveUp.disabled = index === 0;
+    moveUp.addEventListener("click", () => {
+      const next = [...getCommands()];
+      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      onChange(next, true);
+    });
+    const moveDown = document.createElement("button");
+    moveDown.textContent = "↓";
+    moveDown.disabled = index === commands.length - 1;
+    moveDown.addEventListener("click", () => {
+      const next = [...getCommands()];
+      [next[index], next[index + 1]] = [next[index + 1], next[index]];
+      onChange(next, true);
+    });
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.classList.add("danger");
+    del.addEventListener("click", () => {
+      onChange(getCommands().filter((_, i) => i !== index), true);
+    });
+    row.append(moveUp, moveDown, del);
+    host.append(row);
+    if (command.type === "if") {
+      const branchHost = document.createElement("div");
+      const renderBranch = (branchKey: "then" | "else"): void => {
+        branchHost.innerHTML = "";
+        const branchLabel = document.createElement("div");
+        branchLabel.className = "legend";
+        branchLabel.textContent = branchKey === "then" ? "Alors :" : "Sinon :";
+        branchLabel.style.marginLeft = `${(depth + 1) * 18}px`;
+        branchHost.append(branchLabel);
+        const listHost = document.createElement("div");
+        branchHost.append(listHost);
+        renderCommandList(
+          listHost,
+          () => {
+            const parent = getCommands()[index];
+            if (!parent || parent.type !== "if") return [];
+            return branchKey === "then" ? parent.then : parent.else ?? [];
+          },
+          (cmds, rerender) => {
+            const parent = getCommands()[index];
+            if (!parent || parent.type !== "if") return;
+            const nextCmd: EventCommand =
+              branchKey === "then"
+                ? { ...parent, then: cmds }
+                : cmds.length > 0
+                  ? { ...parent, else: cmds }
+                  : { ...parent, else: undefined };
+            const next = [...getCommands()];
+            next[index] = nextCmd;
+            onChange(next, false);
+            if (rerender) renderBranch(branchKey);
+          },
+          map,
+          depth + 1,
+        );
+      };
+      renderBranch("then");
+      renderBranch("else");
+      host.append(branchHost);
+    }
+  });
+  const addRow = document.createElement("div");
+  addRow.className = "tf-cmd-row";
+  addRow.style.marginLeft = indent;
+  const addSelect = document.createElement("select");
+  for (const [value, label] of COMMAND_TYPES) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    addSelect.append(option);
+  }
+  const addBtn = document.createElement("button");
+  addBtn.textContent = "+ Ajouter une commande";
+  addBtn.addEventListener("click", () => {
+    onChange([...getCommands(), newCommand(addSelect.value as SimpleCommandType)], true);
+  });
+  addRow.append(addSelect, addBtn);
+  host.append(addRow);
 }
 
 function renderEvents(body: HTMLDivElement): void {
   const map = currentMap();
+  const freshEvents = (): MapEvent[] => state.maps.find((m) => m.id === map.id)?.events ?? [];
   const listPanel = panel(`Événements — ${map.name}`);
   if (map.events.length === 0) {
     const empty = document.createElement("div");
@@ -707,14 +1134,14 @@ function renderEvents(body: HTMLDivElement): void {
         trigger.y = 0;
       }
       if (kind === "unitDeath") trigger.unit = map.units[0]?.id ?? "";
-      updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger } : e)));
+      updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, trigger } : e)));
       render();
     });
     const del = document.createElement("button");
     del.textContent = "✕";
     del.classList.add("danger");
     del.addEventListener("click", () => {
-      updateEvents(map.id, map.events.filter((_, i) => i !== index));
+      updateEvents(map.id, freshEvents().filter((_, i) => i !== index));
       render();
     });
     head.append(idLabel, kindSelect, del);
@@ -725,17 +1152,17 @@ function renderEvents(body: HTMLDivElement): void {
       triggerFields.append("Tour :");
       triggerFields.append(
         numberInput(event.trigger.turn ?? 1, (v) => {
-          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, turn: v } } : e)));
+          updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, turn: v } } : e)));
         }, 1, 9999),
       );
     } else if (event.trigger.kind === "tileVisit") {
       triggerFields.append("Case (x, y) :");
       triggerFields.append(
         numberInput(event.trigger.x ?? 0, (v) => {
-          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, x: v } } : e)));
+          updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, x: v } } : e)));
         }, 0, map.width - 1),
         numberInput(event.trigger.y ?? 0, (v) => {
-          updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, y: v } } : e)));
+          updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, y: v } } : e)));
         }, 0, map.height - 1),
       );
     } else if (event.trigger.kind === "unitDeath") {
@@ -749,7 +1176,7 @@ function renderEvents(body: HTMLDivElement): void {
         unitSelect.append(option);
       }
       unitSelect.addEventListener("change", () => {
-        updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, unit: unitSelect.value } } : e)));
+        updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, trigger: { ...e.trigger, unit: unitSelect.value } } : e)));
       });
       triggerFields.append(unitSelect);
     } else {
@@ -758,39 +1185,62 @@ function renderEvents(body: HTMLDivElement): void {
     item.append(triggerFields);
     const commandsLabel = document.createElement("div");
     commandsLabel.className = "legend";
-    commandsLabel.textContent = "Commandes (JSON) :";
-    item.append(commandsLabel);
-    const textarea = document.createElement("textarea");
-    textarea.className = "tf-json";
-    textarea.rows = Math.min(12, Math.max(3, event.commands.length * 2 + 1));
-    textarea.value = JSON.stringify(event.commands, null, 2);
-    const saveBtn = document.createElement("button");
-    saveBtn.textContent = "Enregistrer les commandes";
-    const feedback = document.createElement("div");
-    feedback.className = "valid-error";
-    saveBtn.addEventListener("click", () => {
-      try {
-        const commands = loadEvents([{ id: event.id, trigger: event.trigger, commands: JSON.parse(textarea.value) }], "commandes", new Set(map.units.map((u) => u.id)))[0].commands;
-        updateEvents(map.id, map.events.map((e, i) => (i === index ? { ...e, commands } : e)));
-        feedback.className = "valid-ok";
-        feedback.textContent = "Commandes enregistrées ✓";
-      } catch (error) {
+    commandsLabel.textContent = "Commandes :";
+    const jsonToggle = document.createElement("button");
+    jsonToggle.textContent = "Mode JSON";
+    let jsonMode = false;
+    const commandsHost = document.createElement("div");
+    const currentEvent = (): MapEvent | undefined => state.maps.find((m) => m.id === map.id)?.events[index];
+    const commitCommands = (commands: EventCommand[]): void => {
+      updateEvents(map.id, freshEvents().map((e, i) => (i === index ? { ...e, commands } : e)));
+    };
+    const renderCommands = (): void => {
+      commandsHost.innerHTML = "";
+      const current = currentEvent();
+      if (!current) return;
+      if (jsonMode) {
+        const textarea = document.createElement("textarea");
+        textarea.className = "tf-json";
+        textarea.rows = Math.min(12, Math.max(3, current.commands.length * 2 + 1));
+        textarea.value = JSON.stringify(current.commands, null, 2);
+        const saveBtn = document.createElement("button");
+        saveBtn.textContent = "Enregistrer les commandes";
+        const feedback = document.createElement("div");
         feedback.className = "valid-error";
-        feedback.textContent = error instanceof Error ? error.message : String(error);
+        saveBtn.addEventListener("click", () => {
+          try {
+            const commands = loadEvents([{ id: current.id, trigger: current.trigger, commands: JSON.parse(textarea.value) }], "commandes", new Set(map.units.map((u) => u.id)))[0].commands;
+            commitCommands(commands);
+            feedback.className = "valid-ok";
+            feedback.textContent = "Commandes enregistrées ✓";
+          } catch (error) {
+            feedback.className = "valid-error";
+            feedback.textContent = error instanceof Error ? error.message : String(error);
+          }
+        });
+        commandsHost.append(textarea, saveBtn, feedback);
+      } else {
+        renderCommandList(commandsHost, () => currentEvent()?.commands ?? [], commitCommands, map, 0);
       }
+    };
+    jsonToggle.addEventListener("click", () => {
+      jsonMode = !jsonMode;
+      jsonToggle.textContent = jsonMode ? "Mode formulaire" : "Mode JSON";
+      renderCommands();
     });
-    item.append(textarea, saveBtn, feedback);
+    item.append(commandsLabel, jsonToggle, commandsHost);
+    renderCommands();
     listPanel.append(item);
   });
   const addBtn = document.createElement("button");
   addBtn.textContent = "+ Nouvel événement";
   addBtn.addEventListener("click", () => {
     const event: MapEvent = {
-      id: `event-${map.events.length + 1}`,
+      id: `event-${freshEvents().length + 1}`,
       trigger: { kind: "mapStart" },
       commands: [{ type: "message", text: "Nouveau message" }],
     };
-    updateEvents(map.id, [...map.events, event]);
+    updateEvents(map.id, [...freshEvents(), event]);
     render();
   });
   listPanel.append(addBtn);
@@ -831,7 +1281,7 @@ function renderAssets(body: HTMLDivElement): void {
       const sounds = { ...state.game.sounds };
       if (input.value.trim()) sounds[key] = input.value.trim();
       else delete sounds[key];
-      state.game = { ...state.game, sounds };
+      setGame({ ...state.game, sounds });
     });
     const td = document.createElement("td");
     input.style.width = "200px";
@@ -853,7 +1303,7 @@ function renderAssets(body: HTMLDivElement): void {
     input.value = terrain.sprite ?? "";
     input.placeholder = "assets/sprites/terrain/…";
     input.addEventListener("change", () => {
-      state.game = upsertTerrain(state.game, { ...terrain, sprite: input.value.trim() || undefined });
+      setGame(upsertTerrain(state.game, { ...terrain, sprite: input.value.trim() || undefined }));
     });
     const td = document.createElement("td");
     input.style.width = "220px";
@@ -873,7 +1323,7 @@ function renderAssets(body: HTMLDivElement): void {
       input.value = cls[field] ?? "";
       input.placeholder = field === "sprite" ? "assets/sprites/classes/…" : "assets/sprites/portraits/…";
       input.addEventListener("change", () => {
-        state.game = upsertClass(state.game, { ...cls, [field]: input.value.trim() || undefined });
+        setGame(upsertClass(state.game, { ...cls, [field]: input.value.trim() || undefined }));
       });
       const td = document.createElement("td");
       input.style.width = "200px";
@@ -893,13 +1343,15 @@ function renderAssets(body: HTMLDivElement): void {
   musicInput.style.width = "240px";
   musicInput.addEventListener("change", () => {
     const music = musicInput.value.trim();
-    state.maps = state.maps.map((m) => {
+    setMaps(
+      state.maps.map((m) => {
       if (m.id !== state.mapId) return m;
       const next = { ...m };
       if (music) (next as MapDef).music = music;
       else delete (next as MapDef).music;
       return next;
-    });
+    }),
+  );
   });
   musicRow.append(musicInput);
   spritesPanel.append(musicRow);
@@ -929,7 +1381,7 @@ function renderPlugins(body: HTMLDivElement): void {
     del.textContent = "✕";
     del.classList.add("danger");
     del.addEventListener("click", () => {
-      state.game = { ...state.game, plugins: state.game.plugins.filter((_, i) => i !== index) };
+      setGame({ ...state.game, plugins: state.game.plugins.filter((_, i) => i !== index) });
       render();
     });
     head.append(label, del);
@@ -940,7 +1392,7 @@ function renderPlugins(body: HTMLDivElement): void {
     const saveBtn = document.createElement("button");
     saveBtn.textContent = "Enregistrer le plugin";
     saveBtn.addEventListener("click", () => {
-      state.game = { ...state.game, plugins: state.game.plugins.map((c, i) => (i === index ? textarea.value : c)) };
+      setGame({ ...state.game, plugins: state.game.plugins.map((c, i) => (i === index ? textarea.value : c)) });
       saveBtn.textContent = "Enregistré ✓";
       setTimeout(() => (saveBtn.textContent = "Enregistrer le plugin"), 1500);
     });
@@ -951,7 +1403,7 @@ function renderPlugins(body: HTMLDivElement): void {
   addBtn.textContent = "+ Nouveau plugin";
   addBtn.addEventListener("click", () => {
     const starter = `api.on("turnStart", (payload) => {\n  api.log("nouveau tour", payload.turn);\n});\n`;
-    state.game = { ...state.game, plugins: [...state.game.plugins, starter] };
+    setGame({ ...state.game, plugins: [...state.game.plugins, starter] });
     render();
   });
   pluginsPanel.append(addBtn);
@@ -1027,6 +1479,7 @@ function renderExport(body: HTMLDivElement): void {
       }
       if (!importedGame) throw new Error("fichier game.json manquant");
       const loaded = loadGame(importedGame, mapFiles);
+      pushHistory();
       state.game = loaded.game;
       state.maps = loaded.maps;
       state.mapId = loaded.maps[0]?.id ?? state.mapId;
@@ -1048,6 +1501,24 @@ function download(filename: string, content: string): void {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  const key = event.key.toLowerCase();
+  if (key === "z" && !event.shiftKey) {
+    event.preventDefault();
+    undo();
+  } else if (key === "y" || (key === "z" && event.shiftKey)) {
+    event.preventDefault();
+    redo();
+  } else if (key === "s") {
+    event.preventDefault();
+    download("game.json", JSON.stringify(state.game, null, 2));
+    for (const map of state.maps) {
+      download(`maps-${map.id}.json`, JSON.stringify({ ...map, id: undefined }, null, 2));
+    }
+  }
+});
 
 registerServiceWorker();
 render();

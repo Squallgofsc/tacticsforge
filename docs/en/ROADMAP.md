@@ -65,11 +65,13 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Persistent saves between chapters
 - [x] Demo: extend the demo game to 2 chapters (boss with a dedicated victory condition)
 
-## Phase 10 — Visual editor and comfort (upcoming — v0.4)
-- [ ] Visual event editor: command palette, guided forms per type, condition builder, reordering — no more JSON to write
+## Phase 10 — Visual editor and comfort (v0.4)
+- [x] Visual event editor: command palette, guided forms per type, condition builder, reordering — JSON mode kept as a fallback
 - [ ] Asset previews in the editor (sprites, portraits, icons, tiles)
-- [ ] Multi-map management: create / rename / delete / reorder chapters
-- [ ] Comfort: undo/redo on map painting, keyboard shortcuts
+- [x] Multi-map management: create / delete maps, chapter ordering, opt-in campaign mode
+- [x] Comfort: global undo/redo (Ctrl+Z / Ctrl+Y), quick export (Ctrl+S)
+- [x] Campaign victory screen with stats and a dedicated jingle
+- [x] Fix: chapter titles no longer display twice during transitions
 
 ## Phase 11 — Internationalization and tutorial (upcoming — v0.5)
 - [ ] Game UI i18n: French and English, browser detection, creator-overridable strings

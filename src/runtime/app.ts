@@ -143,8 +143,38 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   chapterOverlay.hidden = true;
   const chapterTitle = document.createElement("h2");
   chapterOverlay.append(chapterTitle);
+  const victoryOverlay = document.createElement("div");
+  victoryOverlay.className = "tf-victory";
+  victoryOverlay.hidden = true;
+  const victoryBox = document.createElement("div");
+  victoryBox.className = "tf-victory-box";
+  const victoryTitle = document.createElement("h2");
+  victoryTitle.textContent = "Victoire !";
+  const victoryText = document.createElement("p");
+  const victoryStats = document.createElement("div");
+  victoryStats.className = "tf-victory-stats";
+  const victoryButtons = document.createElement("div");
+  victoryButtons.className = "tf-victory-buttons";
+  const replayBtn = document.createElement("button");
+  replayBtn.textContent = "Rejouer";
+  replayBtn.addEventListener("click", () => window.location.reload());
+  const closeVictoryBtn = document.createElement("button");
+  closeVictoryBtn.textContent = "Continuer";
+  closeVictoryBtn.addEventListener("click", () => {
+    victoryOverlay.hidden = true;
+    victoryDismissed = true;
+  });
+  victoryButtons.append(replayBtn, closeVictoryBtn);
+  victoryBox.append(victoryTitle, victoryText, victoryStats, victoryButtons);
+  victoryOverlay.append(victoryBox);
+  victoryOverlay.addEventListener("click", (event) => {
+    if (event.target === victoryOverlay) {
+      victoryOverlay.hidden = true;
+      victoryDismissed = true;
+    }
+  });
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, victoryOverlay, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -164,6 +194,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     for (const message of errors) console.warn(message);
   }
   let lastState = engine.state;
+  let victoryDismissed = false;
   let targeting: "attack" | "skill" | null = null;
   let levelupTimer: number | undefined;
   const xpTimers: number[] = [];
@@ -236,12 +267,18 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     refreshMenu();
     updateInfoCard();
     if (!inventoryPanel.hidden) renderInventory();
+    if (engine.state === "victory" && lastState !== "victory") {
+      sound.stopMusic();
+      sound.play("victory");
+      victoryDismissed = false;
+      showVictory();
+    }
     if (engine.state !== lastState) {
-      if (engine.state === "victory") sound.play("victory");
-      if (engine.state === "defeat") sound.play("defeat");
       if (engine.state === "victory" || engine.state === "defeat") sound.stopMusic();
+      if (engine.state === "defeat") sound.play("defeat");
       lastState = engine.state;
     }
+    if (engine.state === "victory" && !victoryDismissed) victoryOverlay.hidden = false;
   };
   if (engine.map.music) sound.playMusic(engine.map.music);
   const unlock = (): void => {
@@ -294,6 +331,21 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     levelupTimer = window.setTimeout(() => {
       levelupBox.hidden = true;
     }, 3500);
+  };
+  const showVictory = (): void => {
+    victoryText.textContent = `La campagne « ${engine.game.title} » est terminée.`;
+    victoryStats.innerHTML = "";
+    const survivors = engine.units.filter((u) => u.side === "player" && u.hp > 0);
+    const lines = [`Chapitre terminé au tour ${engine.turnCount}`];
+    if (survivors.length > 0) {
+      lines.push(`Survivants : ${survivors.map((u) => `${u.name} (niveau ${u.level})`).join(", ")}`);
+    }
+    for (const line of lines) {
+      const div = document.createElement("div");
+      div.textContent = line;
+      victoryStats.append(div);
+    }
+    victoryOverlay.hidden = false;
   };
   const showXpGains = (): void => {
     const records = engine.drainXpLog();
@@ -363,7 +415,9 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       if (!nextId) return;
       const nextMap = engine.maps.find((m) => m.id === nextId);
       const index = engine.game.chapters?.indexOf(nextId) ?? -1;
-      await showChapterTitle(nextMap ? `Chapitre ${index + 1} — ${nextMap.name}` : nextId);
+      const base = nextMap?.name ?? nextId;
+      const label = /^chapitre\b/i.test(base) ? base : `Chapitre ${index + 1} — ${base}`;
+      await showChapterTitle(label);
       engine.advanceChapter();
       runner?.loadEvents(engine.maps.find((m) => m.id === nextId)?.events ?? []);
       sound.stopMusic();

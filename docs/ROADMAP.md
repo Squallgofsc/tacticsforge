@@ -65,11 +65,13 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Sauvegarde persistante entre chapitres
 - [x] Démonstration : extension de la démo en 2 chapitres (boss avec condition de victoire dédiée)
 
-## Phase 10 — Éditeur visuel et confort (à venir — v0.4)
-- [ ] Éditeur d'événements visuel : palette de commandes, formulaires guidés par type, constructeur de conditions, réordonnancement — plus jamais de JSON à écrire
+## Phase 10 — Éditeur visuel et confort (v0.4)
+- [x] Éditeur d'événements visuel : palette de commandes, formulaires guidés par type, constructeur de conditions, réordonnancement — mode JSON conservé en secours
 - [ ] Prévisualisation des assets dans l'éditeur (sprites, portraits, icônes, tuiles)
-- [ ] Gestion multi-cartes : créer / renommer / supprimer / réordonner des chapitres
-- [ ] Confort : annuler/rétablir sur la peinture de carte, raccourcis clavier
+- [x] Gestion multi-cartes : créer / supprimer des cartes, ordre des chapitres, mode campagne activable
+- [x] Confort : annuler/rétablir global (Ctrl+Z / Ctrl+Y), export rapide (Ctrl+S)
+- [x] Écran de victoire de campagne avec statistiques et jingle dédié
+- [x] Correctif : le titre de chapitre ne s'affiche plus en doublon à la transition
 
 ## Phase 11 — Internationalisation et tutoriel (à venir — v0.5)
 - [ ] i18n de l'interface de jeu : français et anglais, détection du navigateur, chaînes surchargeables par le créateur
