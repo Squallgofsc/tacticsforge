@@ -188,8 +188,26 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       victoryDismissed = true;
     }
   });
+  const titleOverlay = document.createElement("div");
+  titleOverlay.className = "tf-title";
+  titleOverlay.hidden = true;
+  const titleBox = document.createElement("div");
+  titleBox.className = "tf-title-box";
+  const titleHeading = document.createElement("h1");
+  const titleButtons = document.createElement("div");
+  titleButtons.className = "tf-title-buttons";
+  const startBtn = document.createElement("button");
+  const continueBtn = document.createElement("button");
+  const fogLabel = document.createElement("label");
+  fogLabel.className = "tf-title-fog";
+  const fogCheckbox = document.createElement("input");
+  fogCheckbox.type = "checkbox";
+  fogLabel.append(fogCheckbox, document.createTextNode(t("title.fog")));
+  titleButtons.append(startBtn, continueBtn);
+  titleBox.append(titleHeading, titleButtons, fogLabel);
+  titleOverlay.append(titleBox);
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, victoryOverlay, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, victoryOverlay, titleOverlay, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -500,6 +518,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       const selected = engine.selectedUnit;
       const clicked = engine.unitAt(x, y);
       if (!selected || !clicked || !engine.canAttack(selected, clicked)) return;
+      if (engine.fog && !engine.isTileVisible(clicked.x, clicked.y)) return;
       const mode = targeting;
       targeting = null;
       runAction(async () => {
@@ -531,7 +550,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           engine.selectUnit(clicked.id);
           sound.play("select");
         } else if (!engine.pendingMoveOrigin) {
-          if (clicked && clicked.side === "enemy") {
+          if (clicked && clicked.side === "enemy" && engine.isTileVisible(clicked.x, clicked.y)) {
             engine.clearSelection();
             engine.inspect(clicked.id);
             sound.play("select");
@@ -544,7 +563,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
         engine.clearInspect();
         engine.selectUnit(clicked.id);
         sound.play("select");
-      } else if (clicked && clicked.side === "enemy") {
+      } else if (clicked && clicked.side === "enemy" && engine.isTileVisible(clicked.x, clicked.y)) {
         engine.inspect(clicked.id);
         sound.play("select");
       } else {
@@ -646,44 +665,68 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       engine.undoMove();
     });
   };
-  const promptResume = (): void => {
-    const raw = storeGet(saveKey);
-    if (!raw || engine.state !== "playerPhase") return;
-    let parsed: ReturnType<typeof parseSaveFile>;
-    try {
-      parsed = parseSaveFile(JSON.parse(raw));
-    } catch {
+  const fogKey = `tacticsforge-fog:${slug}`;
+  const runIntro = (): void => {
+    if (!runner) {
+      busy = false;
+      draw();
       return;
     }
-    if (parsed.title !== engine.game.title) return;
-    dialog.hidden = false;
-    dialog.innerHTML = "";
-    const span = document.createElement("span");
-    span.textContent = t("prompt.autosave");
-    dialog.append(span);
-    const choice = (label: string, apply: () => void): HTMLButtonElement => {
-      const button = document.createElement("button");
-      button.textContent = label;
-      button.addEventListener("click", () => {
-        dialog.hidden = true;
-        dialogButtons.innerHTML = "";
-        apply();
-      });
-      return button;
-    };
-    dialogButtons.innerHTML = "";
-    dialogButtons.append(
-      choice(t("prompt.resume"), () => {
-        engine.importState(parsed.engine);
-        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
-        runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
-        sound.stopMusic();
-        if (engine.map.music) sound.playMusic(engine.map.music);
+    busy = true;
+    void runner
+      .fire({ kind: "mapStart" })
+      .catch(() => undefined)
+      .finally(() => {
+        busy = false;
         draw();
-      }),
-      choice(t("prompt.new"), () => undefined),
-    );
+      });
   };
+  const showTitle = (): void => {
+    titleHeading.textContent = engine.game.title;
+    startBtn.textContent = t("title.start");
+    continueBtn.textContent = t("title.continue");
+    fogCheckbox.checked = storeGet(fogKey) === "on";
+    continueBtn.hidden = !storeGet(saveKey) || engine.state !== "playerPhase";
+    titleOverlay.hidden = false;
+  };
+  const applyFogChoice = (): void => {
+    engine.setFog(fogCheckbox.checked);
+    storeSet(fogKey, fogCheckbox.checked ? "on" : "off");
+  };
+  const beginNewGame = (): void => {
+    titleOverlay.hidden = true;
+    applyFogChoice();
+    storeSet(saveKey, "");
+    runIntro();
+  };
+  const continueGame = (): void => {
+    titleOverlay.hidden = true;
+    applyFogChoice();
+    const raw = storeGet(saveKey);
+    if (raw && engine.state === "playerPhase") {
+      try {
+        const parsed = parseSaveFile(JSON.parse(raw));
+        if (parsed.title === engine.game.title) {
+          engine.importState(parsed.engine);
+          runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
+          runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
+          sound.stopMusic();
+          if (engine.map.music) sound.playMusic(engine.map.music);
+          draw();
+          return;
+        }
+      } catch {}
+    }
+    runIntro();
+  };
+  startBtn.addEventListener("click", () => {
+    if (busy) return;
+    beginNewGame();
+  });
+  continueBtn.addEventListener("click", () => {
+    if (busy) return;
+    continueGame();
+  });
   const onSave = (): void => {
     const save = buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null);
     const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
@@ -751,19 +794,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   waitMenuBtn.addEventListener("click", onMenuWait);
   cancelMenuBtn.addEventListener("click", onMenuCancel);
   draw();
-  if (runner) {
-    busy = true;
-    void runner
-      .fire({ kind: "mapStart" })
-      .catch(() => undefined)
-      .finally(() => {
-        busy = false;
-        draw();
-        promptResume();
-      });
-  } else {
-    promptResume();
-  }
+  showTitle();
   return {
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);

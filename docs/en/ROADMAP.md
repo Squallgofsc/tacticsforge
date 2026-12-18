@@ -79,6 +79,10 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Bilingual step-by-step tutorial: "create your first game in 30 minutes"
 - [x] A second example game showcasing advanced mechanics (skills, promotion, multi-chapter, string overrides)
 
+## Pre-v1.0 additions (shipped)
+- [x] Title screen / main menu: new game, resume from the autosave
+- [x] Fog of war: optional toggle before the game starts, remembered per game; vision follows allied unit movement and range
+
 ## Phase 12 — Desktop and v1.0 (upcoming)
 - [ ] CI-built Tauri 2 binaries: Windows installer + Linux package
 - [ ] Automatic attachment of desktop binaries to releases

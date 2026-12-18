@@ -71,7 +71,7 @@ Utilisez uniquement des assets libres (CC0 ou licence permissive) et documentez-
 ## Étape 7 — Exporter et jouer (~2 min)
 
 1. **Onglet Exporter** : téléchargez `game.json` et les cartes, placez-les dans un dossier de projet (ex. `games/mon-jeu/` avec `maps/` et `assets/`).
-2. **Onglet Jouer** : testez votre campagne directement dans l'éditeur (le changement de langue y fonctionne aussi).
+2. **Onglet Jouer** : testez votre campagne directement dans l'éditeur (le changement de langue y fonctionne aussi). La partie démarre depuis l'écran de titre, qui propose aussi l'option « Brouillard de guerre ».
 3. **Build autonome** : `npm run build:game -- games/mon-jeu` génère un `dist-game/` jouable partout (fichier `index.html` unique avec assets intégrés).
 
 ## Et ensuite ?

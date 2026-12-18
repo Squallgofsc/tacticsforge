@@ -29,6 +29,7 @@ An editor + a cross-platform runtime (web-first) for creating Fire Emblem-style 
 - **Save/load**: Save/Load buttons in the runtime (validated JSON file with unit states, turn, phase and event variables)
 - **Standalone game export**: `npm run build:game -- games/demo` produces a playable static folder (`dist-game/`)
 - **Bilingual UI (FR/EN)** with a toolbar toggle and per-game string overrides (`strings` in `game.json`)
+- **Title screen / main menu**: new game or continue from the autosave, with an optional **fog of war** toggle
 - Procedural rendering with no assets required + a CC0 pack bundled in the demo (Kenney tiles, sounds, jingles: [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) and [docs/en/ASSETS.md](docs/en/ASSETS.md))
 - **Web editor** (`editor.html`): database (terrains, classes, items, skills), map editor, event editor, plugins, built-in play-testing with continuous validation, JSON project import/export
 - Editable, scripted demo project: `games/demo/`
@@ -88,6 +89,7 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Sauvegarde/chargement** : boutons Sauvegarder/Charger dans le runtime (fichier JSON validé : état des unités, tour, phase, variables d'événements)
 - **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
 - **Interface bilingue (FR/EN)** avec bouton de bascule et chaînes surchargeables par jeu (`strings` dans `game.json`)
+- **Écran de titre / menu principal** : nouvelle partie ou reprise de la sauvegarde, avec option **brouillard de guerre** activable
 - Rendu procédural sans assets requis + pack CC0 embarqué dans la démo (tuiles Kenney, sons, jingles : [games/demo/assets/CREDITS.md](games/demo/assets/CREDITS.md) et [docs/ASSETS.md](docs/ASSETS.md))
 - **Éditeur web** (`editor.html`) : base de données (terrains, classes, objets, compétences), éditeur de cartes, éditeur d'événements, plugins, test de jeu intégré avec validation en continu, import/export JSON du projet
 - Projet de démonstration éditable et scénarisé : `games/demo/`

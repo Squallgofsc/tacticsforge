@@ -71,7 +71,7 @@ Only use free assets (CC0 or permissive licenses) and document them in `assets/C
 ## Step 7 — Export and play (~2 min)
 
 1. **Export tab**: download `game.json` and the maps, put them in a project folder (e.g. `games/my-game/` with `maps/` and `assets/`).
-2. **Play tab**: test your campaign right inside the editor (the language toggle works there too).
+2. **Play tab**: test your campaign right inside the editor (the language toggle works there too). The game starts from the title screen, which also offers the "Fog of war" option.
 3. **Standalone build**: `npm run build:game -- games/my-game` produces a `dist-game/` playable anywhere (a single `index.html` with embedded assets).
 
 ## What's next?

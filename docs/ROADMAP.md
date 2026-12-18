@@ -79,6 +79,10 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Tutoriel pas-à-pas bilingue : « créer son premier jeu en 30 minutes »
 - [x] Second jeu d'exemple illustrant les mécaniques avancées (compétences, promotion, multi-chapitres, surcharge de chaînes)
 
+## Ajouts pré-v1.0 (intégrés)
+- [x] Écran de titre / menu principal : nouvelle partie, reprise de la sauvegarde automatique
+- [x] Brouillard de guerre : option activable/désactivable avant le début de la partie, mémorisée par jeu ; la vision suit le déplacement et la portée des unités alliées
+
 ## Phase 12 — Desktop et v1.0 (à venir)
 - [ ] Binaires Tauri 2 compilés par CI : installateur Windows + paquet Linux
 - [ ] Attachement automatique des binaires desktop aux releases
