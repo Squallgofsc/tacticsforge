@@ -75,7 +75,8 @@
         },
         {
           "type": "message",
-          "text": "Sir Roland : Voilà la Vallée de Fer. Les brigands ont établi leur camp au fond de la vallée."
+          "text": "Sir Roland : Voilà la Vallée de Fer. Les brigands ont établi leur camp au fond de la vallée.",
+          "speaker": "sir-roland"
         },
         {
           "type": "choice",
@@ -84,7 +85,8 @@
             "Attaque frontale",
             "Prudence"
           ],
-          "variable": "plan"
+          "variable": "plan",
+          "speaker": "ela"
         },
         {
           "type": "if",
@@ -96,13 +98,15 @@
           "then": [
             {
               "type": "message",
-              "text": "Sir Roland : Bien. Progressez case par case, la forêt offre une bonne couverture."
+              "text": "Sir Roland : Bien. Progressez case par case, la forêt offre une bonne couverture.",
+              "speaker": "sir-roland"
             }
           ],
           "else": [
             {
               "type": "message",
-              "text": "Sir Roland : Parfait. Chargeons ! Le terrain montagneux nous protégera de leurs flèches."
+              "text": "Sir Roland : Parfait. Chargeons ! Le terrain montagneux nous protégera de leurs flèches.",
+              "speaker": "sir-roland"
             }
           ]
         }
@@ -117,7 +121,8 @@
       "commands": [
         {
           "type": "message",
-          "text": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs."
+          "text": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs.",
+          "speaker": "ela"
         }
       ]
     },
@@ -149,7 +154,8 @@
       "commands": [
         {
           "type": "message",
-          "text": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir."
+          "text": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir.",
+          "speaker": "sir-roland"
         },
         {
           "type": "giveItem",
