@@ -1,4 +1,4 @@
-import type { ClassDef, GameDef, ItemDef, MapDef, SkillDef, TerrainDef, UnitSpawn } from "../core/types";
+import type { ClassDef, EventCommand, GameDef, ItemDef, MapDef, SkillDef, TerrainDef, UnitSpawn } from "../core/types";
 
 export function cloneGame(game: GameDef): GameDef {
   return structuredClone(game);
@@ -154,4 +154,72 @@ export function resizeMap(map: MapDef, width: number, height: number, fillChar: 
   next.rows = rows;
   next.units = next.units.filter((u) => u.x < width && u.y < height);
   return next;
+}
+
+export type SimpleCommandType = "message" | "choice" | "setVariable" | "addVariable" | "if" | "objective" | "victory" | "defeat" | "nextChapter" | "promote" | "giveItem" | "custom";
+
+export function newCommand(type: SimpleCommandType): EventCommand {
+  switch (type) {
+    case "message":
+      return { type: "message", text: "Nouveau message" };
+    case "choice":
+      return { type: "choice", text: "Question ?", options: ["Option 1", "Option 2"], variable: "choix" };
+    case "setVariable":
+      return { type: "setVariable", name: "variable", value: "valeur" };
+    case "addVariable":
+      return { type: "addVariable", name: "compteur", value: 1 };
+    case "if":
+      return { type: "if", condition: { variable: "choix", op: "equals", value: "Option 1" }, then: [{ type: "message", text: "Branche alors" }] };
+    case "objective":
+      return { type: "objective", text: "Nouvel objectif" };
+    case "promote":
+      return { type: "promote", unit: "" };
+    case "giveItem":
+      return { type: "giveItem", unit: "", item: "" };
+    case "custom":
+      return { type: "custom", customType: "monType", args: {} };
+    default:
+      return { type } as EventCommand;
+  }
+}
+
+export function newMapDraft(id: string, name: string, width: number, height: number, fill: string): MapDef {
+  const rows: string[] = [];
+  for (let y = 0; y < height; y++) rows.push(fill.repeat(width));
+  return { id, name, width, height, rows, units: [], events: [] };
+}
+
+export function withoutMap(game: GameDef, maps: MapDef[], mapId: string): { game: GameDef; maps: MapDef[] } | null {
+  if (maps.length <= 1) return null;
+  const nextMaps = maps.filter((m) => m.id !== mapId);
+  let nextGame: GameDef = { ...game };
+  if (nextGame.chapters) {
+    const chapters = nextGame.chapters.filter((c) => c !== mapId);
+    nextGame = chapters.length > 0 ? { ...nextGame, chapters } : { ...nextGame, chapters: undefined };
+  }
+  return { game: nextGame, maps: nextMaps };
+}
+
+export function reorderChapters(game: GameDef, from: number, to: number): GameDef {
+  const chapters = [...(game.chapters ?? [])];
+  if (from < 0 || from >= chapters.length || to < 0 || to >= chapters.length) return game;
+  const [moved] = chapters.splice(from, 1);
+  chapters.splice(to, 0, moved);
+  return { ...game, chapters };
+}
+
+export function chaptersWithout(game: GameDef, mapId: string): GameDef {
+  if (!game.chapters) return game;
+  const chapters = game.chapters.filter((c) => c !== mapId);
+  return chapters.length > 0 ? { ...game, chapters } : { ...game, chapters: undefined };
+}
+
+export function withChapters(game: GameDef, chapters: string[]): GameDef {
+  return { ...game, chapters };
+}
+
+export function freeMapId(maps: MapDef[]): string {
+  let index = maps.length + 1;
+  while (maps.some((m) => m.id === `carte-${index}`)) index++;
+  return `carte-${index}`;
 }

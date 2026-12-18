@@ -11,7 +11,14 @@ import {
   deleteSkill,
   deleteTerrain,
   freeLegendChar,
+  freeMapId,
   itemUsage,
+  newCommand,
+  newMapDraft,
+  reorderChapters,
+  chaptersWithout,
+  withChapters,
+  withoutMap,
   paintTile,
   placeUnit,
   removeUnit,
@@ -111,5 +118,50 @@ describe("editor model", () => {
     expect(grown.units.every((u) => u.x < 14 && u.y < 9)).toBe(true);
     const shrunk = resizeMap(maps[0], 4, 2, ".");
     expect(shrunk.units).toHaveLength(0);
+  });
+});
+
+describe("campaign editing helpers", () => {
+  it("creates default commands for every visual type", () => {
+    expect(newCommand("message")).toEqual({ type: "message", text: "Nouveau message" });
+    expect(newCommand("if")).toEqual({
+      type: "if",
+      condition: { variable: "choix", op: "equals", value: "Option 1" },
+      then: [{ type: "message", text: "Branche alors" }],
+    });
+    expect(newCommand("nextChapter")).toEqual({ type: "nextChapter" });
+    expect(newCommand("custom")).toEqual({ type: "custom", customType: "monType", args: {} });
+  });
+
+  it("drafts an empty map with the requested size", () => {
+    const draft = newMapDraft("carte-9", "Test", 5, 3, ".");
+    expect(draft.id).toBe("carte-9");
+    expect(draft.rows).toEqual([".....", ".....", "....."]);
+    expect(draft.units).toEqual([]);
+    expect(draft.events).toEqual([]);
+  });
+
+  it("removes a map from maps and chapters, refusing the last map", () => {
+    const { game, maps } = project();
+    const removed = withoutMap(game, maps, "chapter2");
+    expect(removed?.maps.map((m) => m.id)).toEqual(["chapter1"]);
+    expect(removed?.game.chapters).toEqual(["chapter1"]);
+    expect(withoutMap(game, [maps[0]], "chapter1")).toBeNull();
+  });
+
+  it("reorders chapters and drops chapters safely", () => {
+    const { game } = project();
+    const swapped = reorderChapters(game, 0, 1);
+    expect(swapped.chapters).toEqual(["chapter2", "chapter1"]);
+    expect(reorderChapters(game, 5, 0).chapters).toEqual(game.chapters);
+    expect(chaptersWithout(game, "chapter1").chapters).toEqual(["chapter2"]);
+    const cleared = { ...game, chapters: ["chapter1"] };
+    expect(chaptersWithout(cleared, "chapter1").chapters).toBeUndefined();
+    expect(withChapters(game, ["chapter2", "chapter1"]).chapters).toEqual(["chapter2", "chapter1"]);
+  });
+
+  it("finds free map ids", () => {
+    const { maps } = project();
+    expect(freeMapId(maps)).toBe("carte-3");
   });
 });
