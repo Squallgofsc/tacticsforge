@@ -1,0 +1,94 @@
+{
+  "name": "Chapitre 1 : Débarquement",
+  "width": 10,
+  "height": 7,
+  "rows": [
+    "ww......ww",
+    "w........w",
+    "...f..f...",
+    "..m.ff.m..",
+    ".....f....",
+    "...m......",
+    "ww.....www"
+  ],
+  "units": [
+    {
+      "id": "mael",
+      "name": "Maël",
+      "class": "squire",
+      "side": "player",
+      "x": 2,
+      "y": 5,
+      "items": [
+        "épée-courte",
+        "potion"
+      ]
+    },
+    {
+      "id": "ysa",
+      "name": "Ysa",
+      "class": "arpenteuse",
+      "side": "player",
+      "x": 3,
+      "y": 4,
+      "items": [
+        "arc-long",
+        "potion"
+      ]
+    },
+    {
+      "id": "pillard-1",
+      "name": "Pillard",
+      "class": "pillard",
+      "side": "enemy",
+      "x": 7,
+      "y": 2
+    },
+    {
+      "id": "pillard-2",
+      "name": "Pillard",
+      "class": "pillard",
+      "side": "enemy",
+      "x": 8,
+      "y": 4
+    }
+  ],
+  "events": [
+    {
+      "id": "intro",
+      "trigger": {
+        "kind": "mapStart"
+      },
+      "commands": [
+        {
+          "type": "objective",
+          "text": "Vaincre tous les pillards"
+        },
+        {
+          "type": "message",
+          "text": "Maël : La brume se lève sur les îles. Des pillards campent sur la plage.",
+          "speaker": "mael"
+        },
+        {
+          "type": "message",
+          "text": "Ysa : Nettoyons la plage avant de remonter vers leur repaire.",
+          "speaker": "ysa"
+        }
+      ]
+    },
+    {
+      "id": "geste-deces",
+      "trigger": {
+        "kind": "unitDeath",
+        "unit": "pillard-2"
+      },
+      "commands": [
+        {
+          "type": "message",
+          "text": "Maël : Un des leurs tombait déjà. Le capitaine saura que nous arrivons.",
+          "speaker": "mael"
+        }
+      ]
+    }
+  ]
+}

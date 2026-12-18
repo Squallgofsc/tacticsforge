@@ -1,0 +1,98 @@
+{
+  "name": "Le repaire de la falaise",
+  "width": 11,
+  "height": 7,
+  "rows": [
+    "mmm...mmmmm",
+    "mm.......fmm",
+    "m....f....mm",
+    "m..f....f..m",
+    "m..........m",
+    "m.f......f.m",
+    "mm.....w..mm"
+  ],
+  "units": [
+    {
+      "id": "mael",
+      "name": "Maël",
+      "class": "squire",
+      "side": "player",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "id": "ysa",
+      "name": "Ysa",
+      "class": "arpenteuse",
+      "side": "player",
+      "x": 3,
+      "y": 4
+    },
+    {
+      "id": "pillard-3",
+      "name": "Pillard",
+      "class": "pillard",
+      "side": "enemy",
+      "x": 6,
+      "y": 2
+    },
+    {
+      "id": "pillard-4",
+      "name": "Pillard",
+      "class": "pillard",
+      "side": "enemy",
+      "x": 8,
+      "y": 4
+    },
+    {
+      "id": "capitaine-brume",
+      "name": "Capitaine Brume",
+      "class": "capitaine",
+      "side": "enemy",
+      "x": 9,
+      "y": 1
+    }
+  ],
+  "winCondition": {
+    "kind": "boss",
+    "unit": "capitaine-brume"
+  },
+  "events": [
+    {
+      "id": "intro",
+      "trigger": {
+        "kind": "mapStart"
+      },
+      "commands": [
+        {
+          "type": "objective",
+          "text": "Vaincre le Capitaine Brume"
+        },
+        {
+          "type": "message",
+          "text": "Capitaine Brume : Alors c'est vous qui semez la trouille dans mes rangs ?",
+          "speaker": "capitaine-brume"
+        },
+        {
+          "type": "message",
+          "text": "Maël : Ton règne de brume s'arrête ici. En avant !",
+          "speaker": "mael"
+        }
+      ]
+    },
+    {
+      "id": "victoire",
+      "trigger": {
+        "kind": "unitDeath",
+        "unit": "capitaine-brume"
+      },
+      "commands": [
+        {
+          "type": "message",
+          "text": "Ysa : Le capitaine est tombé ! Les îles sont libres.",
+          "speaker": "ysa"
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { SOUND_KEYS } from "../core/types";
 import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
+import { resolveAsset } from "../render/sprites";
 import { mountRuntime, type RuntimeHandle } from "../runtime/app";
 import { registerServiceWorker } from "../runtime/pwa";
 import "../style.css";
@@ -245,6 +246,20 @@ function pathInput(placeholder: string, value: string | undefined, onChange: (v:
     onChange(input.value.trim() || undefined);
   });
   return input;
+}
+
+function assetPreview(path: string | undefined): HTMLElement {
+  const wrap = document.createElement("span");
+  wrap.className = "asset-preview";
+  if (!path) return wrap;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.src = resolveAsset("games/demo/", path);
+  img.addEventListener("error", () => {
+    img.remove();
+  });
+  wrap.append(img);
+  return wrap;
 }
 
 function cell(row: HTMLTableRowElement, ...children: (HTMLElement | Text)[]): void {
@@ -732,8 +747,9 @@ function renderItems(body: HTMLDivElement): void {
       render();
     });
     cell(row, kindSelect);
-    cell(row, pathInput("assets/sprites/items/…", item.icon, (v) => {
+    cell(row, assetPreview(item.icon), pathInput("assets/sprites/items/…", item.icon, (v) => {
       setGame(upsertItem(state.game, { ...item, icon: v }));
+      render();
     }));
     cell(
       row,
@@ -811,8 +827,9 @@ function renderItems(body: HTMLDivElement): void {
       render();
     });
     cell(row, kindSelect);
-    cell(row, pathInput("assets/sprites/skills/…", skill.icon, (v) => {
+    cell(row, assetPreview(skill.icon), pathInput("assets/sprites/skills/…", skill.icon, (v) => {
       setGame(upsertSkill(state.game, { ...skill, icon: v }));
+      render();
     }));
     cell(
       row,
@@ -1304,10 +1321,11 @@ function renderAssets(body: HTMLDivElement): void {
     input.placeholder = "assets/sprites/terrain/…";
     input.addEventListener("change", () => {
       setGame(upsertTerrain(state.game, { ...terrain, sprite: input.value.trim() || undefined }));
+      render();
     });
     const td = document.createElement("td");
     input.style.width = "220px";
-    td.append(input);
+    td.append(assetPreview(terrain.sprite), input);
     row.append(td);
     terrainTable.append(row);
   }
@@ -1324,10 +1342,11 @@ function renderAssets(body: HTMLDivElement): void {
       input.placeholder = field === "sprite" ? "assets/sprites/classes/…" : "assets/sprites/portraits/…";
       input.addEventListener("change", () => {
         setGame(upsertClass(state.game, { ...cls, [field]: input.value.trim() || undefined }));
+        render();
       });
       const td = document.createElement("td");
       input.style.width = "200px";
-      td.append(input);
+      td.append(assetPreview(cls[field]), input);
       row.append(td);
     }
     classTable.append(row);
@@ -1427,14 +1446,23 @@ function renderPlay(body: HTMLDivElement): void {
   });
   const host = document.createElement("div");
   body.append(back, host);
-  const { game, mapFiles } = serialize();
-  const { game: loaded, maps } = loadGame(game, mapFiles);
-  const engine = new GameEngine(loaded, maps, state.mapId);
-  ui.runtime = mountRuntime(host, engine, {
-    events: maps.find((m) => m.id === state.mapId)?.events ?? [],
-    plugins: loaded.plugins,
-    assetsBase: "games/demo/",
-  });
+  const start = (): void => {
+    const { game, mapFiles } = serialize();
+    const { game: loaded, maps } = loadGame(game, mapFiles);
+    const engine = new GameEngine(loaded, maps, state.mapId);
+    ui.runtime = mountRuntime(host, engine, {
+      events: maps.find((m) => m.id === state.mapId)?.events ?? [],
+      plugins: loaded.plugins,
+      assetsBase: "games/demo/",
+      onLocaleChange: () => {
+        ui.runtime?.destroy();
+        ui.runtime = null;
+        host.innerHTML = "";
+        start();
+      },
+    });
+  };
+  start();
 }
 
 function renderExport(body: HTMLDivElement): void {

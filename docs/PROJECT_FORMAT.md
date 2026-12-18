@@ -35,9 +35,14 @@ mon-jeu/
   "plugins": [],                     // sources JavaScript exécutées au lancement
   "sounds": { "select": "assets/sfx/select.ogg" },  // sons par événement, voir ci-dessous
   "maps": { "chapter1": "maps/chapter1.json" },
-  "chapters": ["chapter1", "chapter2"]    // optionnel : ordre des chapitres de la campagne ; absent = partie mono-carte
+  "chapters": ["chapter1", "chapter2"],   // optionnel : ordre des chapitres de la campagne ; absent = partie mono-carte
+  "strings": { "fr": { "status.select": "Choisissez votre héros" } }  // optionnel : surcharge des chaînes d'interface
 }
 ```
+
+### strings (objet, optionnel)
+
+Surcharge des chaînes d'interface du runtime, par locale (`"fr"` et/ou `"en"`). Clés disponibles : `status.*`, `btn.*`, `menu.*`, `dialog.*`, `inv.*`, `info.*`, `objective.*`, `levelup.*`, `chapter.*`, `victory.*`, `prompt.*`, `alert.*`, `skill.confirm`. Les valeurs acceptent les paramètres `{name}`, `{hp}`, `{n}`, etc. (même syntaxe que les dictionnaires internes). Voir `src/runtime/i18n.ts` pour la liste complète.
 
 Tous les chemins d'assets sont **relatifs au dossier du projet** (ex. `assets/sprites/classes/knight.png`). Un champ d'asset absent ou vide garde le rendu procédural / le silence : aucun asset n'est requis pour qu'un projet charge.
 

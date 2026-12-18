@@ -1,0 +1,149 @@
+export type Locale = "fr" | "en";
+
+const LOCALE_KEY = "tacticsforge-locale";
+
+type Dict = Record<string, string>;
+
+const fr: Dict = {
+  "status.turn": "Tour {n}",
+  "status.select": "Sélectionnez une unité",
+  "status.selected": "Sélection : {name} ({hp} PV) — cases vertes : déplacement, cibles en rouge : attaquables",
+  "status.enemy": "Phase ennemie…",
+  "status.victory": "Victoire !",
+  "status.defeat": "Défaite…",
+  "btn.wait": "Attendre",
+  "btn.endTurn": "Fin du tour",
+  "btn.save": "Sauvegarder",
+  "btn.load": "Charger",
+  "btn.saveAuto": "Sauvegarde : auto",
+  "btn.saveManual": "Sauvegarde : manuelle",
+  "menu.attack": "Attaque",
+  "menu.items": "Objets",
+  "menu.skill": "Compétence",
+  "menu.cancel": "Annuler",
+  "skill.confirm": "Utiliser {name} ?",
+  "dialog.ok": "OK",
+  "inv.title": "Objets de {name}",
+  "inv.empty": "Aucun objet.",
+  "inv.use": "Utiliser",
+  "inv.close": "Fermer",
+  "inv.uses": "({n} utilisation)",
+  "inv.usesPlural": "({n} utilisations)",
+  "info.name": "{name} — {class} (niveau {level})",
+  "info.stats": "PV {hp}/{max} | Attaque {atk} | Défense {def}",
+  "info.xpTotal": "XP total gagné : {n}",
+  "info.xpNext": "Prochain niveau : {xp}/100 (reste {rest} XP)",
+  "info.maxLevel": "Niveau maximum atteint",
+  "objective.label": "Objectif : {text}",
+  "levelup.text": "{name} passe niveau {level} (+{gains})",
+  "chapter.title": "Chapitre {n} — {name}",
+  "victory.title": "Victoire !",
+  "victory.text": "La campagne « {title} » est terminée.",
+  "victory.turn": "Chapitre terminé au tour {n}",
+  "victory.survivors": "Survivants : {names}",
+  "victory.replay": "Rejouer",
+  "victory.continue": "Continuer",
+  "prompt.autosave": "Une sauvegarde automatique a été trouvée. Reprendre la partie ?",
+  "prompt.resume": "Reprendre",
+  "prompt.new": "Nouvelle partie",
+  "alert.wrongGame": "Cette sauvegarde correspond au jeu « {found} », pas à « {expected} ».",
+  "alert.invalidSave": "Sauvegarde invalide : {message}",
+};
+
+const en: Dict = {
+  "status.turn": "Turn {n}",
+  "status.select": "Select a unit",
+  "status.selected": "Selected: {name} ({hp} HP) — green tiles: move, red targets: attackable",
+  "status.enemy": "Enemy phase…",
+  "status.victory": "Victory!",
+  "status.defeat": "Defeat…",
+  "btn.wait": "Wait",
+  "btn.endTurn": "End turn",
+  "btn.save": "Save",
+  "btn.load": "Load",
+  "btn.saveAuto": "Autosave: on",
+  "btn.saveManual": "Autosave: off",
+  "menu.attack": "Attack",
+  "menu.items": "Items",
+  "menu.skill": "Skill",
+  "menu.cancel": "Cancel",
+  "skill.confirm": "Use {name}?",
+  "dialog.ok": "OK",
+  "inv.title": "{name}'s items",
+  "inv.empty": "No items.",
+  "inv.use": "Use",
+  "inv.close": "Close",
+  "inv.uses": "({n} use)",
+  "inv.usesPlural": "({n} uses)",
+  "info.name": "{name} — {class} (level {level})",
+  "info.stats": "HP {hp}/{max} | Attack {atk} | Defense {def}",
+  "info.xpTotal": "Total XP earned: {n}",
+  "info.xpNext": "Next level: {xp}/100 ({rest} XP to go)",
+  "info.maxLevel": "Maximum level reached",
+  "objective.label": "Objective: {text}",
+  "levelup.text": "{name} reaches level {level} (+{gains})",
+  "chapter.title": "Chapter {n} — {name}",
+  "victory.title": "Victory!",
+  "victory.text": "The campaign “{title}” is complete.",
+  "victory.turn": "Chapter completed on turn {n}",
+  "victory.survivors": "Survivors: {names}",
+  "victory.replay": "Play again",
+  "victory.continue": "Continue",
+  "prompt.autosave": "An autosave was found. Resume the game?",
+  "prompt.resume": "Resume",
+  "prompt.new": "New game",
+  "alert.wrongGame": "This save belongs to the game “{found}”, not “{expected}”.",
+  "alert.invalidSave": "Invalid save: {message}",
+};
+
+const dictionaries: Record<Locale, Dict> = { fr, en };
+
+let locale: Locale = "fr";
+let overrides: Dict = {};
+let gameStrings: Partial<Record<Locale, Dict>> | undefined;
+
+function storedLocale(): Locale | null {
+  try {
+    const value = window.localStorage.getItem(LOCALE_KEY);
+    return value === "fr" || value === "en" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function browserLocale(): Locale {
+  try {
+    const language = window.navigator.language?.toLowerCase() ?? "";
+    return language.startsWith("fr") ? "fr" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function getLocale(): Locale {
+  return locale;
+}
+
+export function configureI18n(options: { locale?: Locale; strings?: Partial<Record<Locale, Dict>> }): void {
+  gameStrings = options.strings;
+  locale = options.locale ?? storedLocale() ?? browserLocale();
+  overrides = { ...(gameStrings?.[locale] ?? {}) };
+}
+
+export function switchLocale(next: Locale): void {
+  locale = next;
+  try {
+    window.localStorage.setItem(LOCALE_KEY, next);
+  } catch {
+    return;
+  }
+  overrides = { ...(gameStrings?.[next] ?? {}) };
+}
+
+export function t(key: string, params?: Record<string, string | number>): string {
+  const raw = overrides[key] ?? dictionaries[locale][key] ?? dictionaries.fr[key] ?? key;
+  if (!params) return raw;
+  return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
+}

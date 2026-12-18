@@ -73,10 +73,11 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Campaign victory screen with stats and a dedicated jingle
 - [x] Fix: chapter titles no longer display twice during transitions
 
-## Phase 11 — Internationalization and tutorial (upcoming — v0.5)
-- [ ] Game UI i18n: French and English, browser detection, creator-overridable strings
-- [ ] Bilingual step-by-step tutorial: "create your first game in 30 minutes"
-- [ ] A second example game showcasing advanced mechanics (skills, promotion, multi-chapter)
+## Phase 11 — Internationalization and tutorial (v0.5)
+- [x] Game UI i18n: French and English, browser detection, language toggle button, creator-overridable strings (`strings` in `game.json`)
+- [x] Fix: the "click a blue unit" message replaced with wording that fits the sprite-based rendering
+- [x] Bilingual step-by-step tutorial: "create your first game in 30 minutes"
+- [x] A second example game showcasing advanced mechanics (skills, promotion, multi-chapter, string overrides)
 
 ## Phase 12 — Desktop and v1.0 (upcoming)
 - [ ] CI-built Tauri 2 binaries: Windows installer + Linux package

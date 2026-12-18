@@ -1,0 +1,221 @@
+{
+  "title": "Les Îles de Brume",
+  "formatVersion": 1,
+  "chapters": [
+    "ch1",
+    "ch2"
+  ],
+  "strings": {
+    "fr": {
+      "status.select": "Choisissez votre héros"
+    },
+    "en": {
+      "status.select": "Choose your hero"
+    }
+  },
+  "terrainLegend": {
+    ".": "plain",
+    "f": "forest",
+    "m": "mountain",
+    "w": "water"
+  },
+  "terrain": [
+    {
+      "id": "plain",
+      "name": "Plaine",
+      "color": "#7ec850",
+      "moveCost": 1,
+      "defenseBonus": 0,
+      "sprite": "assets/sprites/terrain/plain.png"
+    },
+    {
+      "id": "forest",
+      "name": "Forêt",
+      "color": "#3e8948",
+      "moveCost": 2,
+      "defenseBonus": 20,
+      "sprite": "assets/sprites/terrain/forest.png"
+    },
+    {
+      "id": "mountain",
+      "name": "Montagne",
+      "color": "#9a7b5f",
+      "moveCost": 3,
+      "defenseBonus": 30,
+      "sprite": "assets/sprites/terrain/mountain.png"
+    },
+    {
+      "id": "water",
+      "name": "Rivière",
+      "color": "#4a90d9",
+      "moveCost": 0,
+      "defenseBonus": 0,
+      "sprite": "assets/sprites/terrain/water.png"
+    }
+  ],
+  "classes": [
+    {
+      "id": "squire",
+      "name": "Écuyer",
+      "color": "#2f6fd0",
+      "maxHp": 26,
+      "attack": 10,
+      "defense": 6,
+      "moveRange": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "items": [
+        "épée-courte"
+      ],
+      "skill": "premier-soin",
+      "promotion": "chevalier",
+      "growth": {
+        "maxHp": 65,
+        "attack": 50,
+        "defense": 45
+      },
+      "sprite": "assets/sprites/classes/knight.png",
+      "portrait": "assets/sprites/portraits/knight.png"
+    },
+    {
+      "id": "chevalier",
+      "name": "Chevalier",
+      "color": "#7a4fd0",
+      "maxHp": 38,
+      "attack": 14,
+      "defense": 10,
+      "moveRange": 5,
+      "minRange": 1,
+      "maxRange": 1,
+      "growth": {
+        "maxHp": 60,
+        "attack": 55,
+        "defense": 50
+      },
+      "sprite": "assets/sprites/classes/paladin.png",
+      "portrait": "assets/sprites/portraits/paladin.png"
+    },
+    {
+      "id": "arpenteuse",
+      "name": "Arpenteuse",
+      "color": "#3aa655",
+      "maxHp": 22,
+      "attack": 11,
+      "defense": 5,
+      "moveRange": 5,
+      "minRange": 2,
+      "maxRange": 2,
+      "items": [
+        "arc-long"
+      ],
+      "growth": {
+        "maxHp": 40,
+        "attack": 60,
+        "defense": 20
+      },
+      "sprite": "assets/sprites/classes/archer.png",
+      "portrait": "assets/sprites/portraits/archer.png"
+    },
+    {
+      "id": "pillard",
+      "name": "Pillard",
+      "color": "#c0392b",
+      "maxHp": 24,
+      "attack": 10,
+      "defense": 4,
+      "moveRange": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "growth": {
+        "maxHp": 50,
+        "attack": 45,
+        "defense": 30
+      },
+      "sprite": "assets/sprites/classes/brigand.png",
+      "portrait": "assets/sprites/portraits/brigand.png"
+    },
+    {
+      "id": "capitaine",
+      "name": "Capitaine pillard",
+      "color": "#8e2f23",
+      "maxHp": 42,
+      "attack": 13,
+      "defense": 9,
+      "moveRange": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "items": [
+        "armure-cuir"
+      ],
+      "sprite": "assets/sprites/classes/chef.png",
+      "portrait": "assets/sprites/portraits/chef.png"
+    }
+  ],
+  "items": [
+    {
+      "id": "épée-courte",
+      "name": "Épée courte",
+      "kind": "weapon",
+      "attack": 2,
+      "icon": "assets/sprites/items/lame-longue.png"
+    },
+    {
+      "id": "arc-long",
+      "name": "Arc long",
+      "kind": "weapon",
+      "attack": 1,
+      "icon": "assets/sprites/items/arc-long.png"
+    },
+    {
+      "id": "armure-cuir",
+      "name": "Armure de cuir",
+      "kind": "armor",
+      "defense": 2,
+      "icon": "assets/sprites/items/armure-cuir.png"
+    },
+    {
+      "id": "potion",
+      "name": "Potion",
+      "kind": "consumable",
+      "heal": 10,
+      "uses": 2,
+      "icon": "assets/sprites/items/potion.png"
+    }
+  ],
+  "skills": [
+    {
+      "id": "fureur",
+      "name": "Fureur",
+      "kind": "strike",
+      "power": 5,
+      "icon": "assets/sprites/skills/fureur.png"
+    },
+    {
+      "id": "premier-soin",
+      "name": "Premier soin",
+      "kind": "heal",
+      "power": 8,
+      "icon": "assets/sprites/skills/premier-soin.png"
+    }
+  ],
+  "sounds": {
+    "select": "assets/sfx/select.ogg",
+    "move": "assets/sfx/move.ogg",
+    "attack": "assets/sfx/attack.ogg",
+    "attackBow": "assets/sfx/attackBow.ogg",
+    "death": "assets/sfx/death.ogg",
+    "heal": "assets/sfx/heal.ogg",
+    "item": "assets/sfx/item.ogg",
+    "promote": "assets/sfx/promote.ogg",
+    "turnStart": "assets/sfx/turnStart.ogg",
+    "cancel": "assets/sfx/cancel.ogg",
+    "victory": "assets/sfx/victory.ogg",
+    "defeat": "assets/sfx/defeat.ogg"
+  },
+  "customCommands": [],
+  "plugins": [],
+  "maps": {
+    "ch1": "maps/ch1.json",
+    "ch2": "maps/ch2.json"
+  }
+}

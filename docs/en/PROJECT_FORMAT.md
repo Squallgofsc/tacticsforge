@@ -35,9 +35,14 @@ my-game/
   "plugins": [],                      // JavaScript sources executed at battle start
   "sounds": { "select": "assets/sfx/select.ogg" },  // sounds per event, see below
   "maps": { "chapter1": "maps/chapter1.json" },
-  "chapters": ["chapter1", "chapter2"]    // optional: campaign chapter order; absent = single-map game
+  "chapters": ["chapter1", "chapter2"],   // optional: campaign chapter order; absent = single-map game
+  "strings": { "en": { "status.select": "Choose your hero" } }  // optional: UI string overrides
 }
 ```
+
+### strings (object, optional)
+
+Overrides for runtime UI strings, per locale (`"fr"` and/or `"en"`). Available key groups: `status.*`, `btn.*`, `menu.*`, `dialog.*`, `inv.*`, `info.*`, `objective.*`, `levelup.*`, `chapter.*`, `victory.*`, `prompt.*`, `alert.*`, `skill.confirm`. Values accept `{name}`, `{hp}`, `{n}`, etc. parameters (same syntax as the built-in dictionaries). See `src/runtime/i18n.ts` for the full list.
 
 All asset paths are **relative to the project folder** (e.g. `assets/sprites/classes/knight.png`). A missing or empty asset field keeps procedural rendering / silence: no asset is required for a project to load.
 

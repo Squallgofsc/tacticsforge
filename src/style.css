@@ -449,3 +449,13 @@ textarea.tf-json {
 .tf-cmd-row input[type="text"] {
   width: 200px;
 }
+
+.asset-preview img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 6px;
+  background: #14181d;
+  border: 1px solid #2c3440;
+}
