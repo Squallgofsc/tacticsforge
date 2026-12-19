@@ -24,7 +24,8 @@ mon-jeu/
 
 ```jsonc
 {
-  "title": "La Vallée de Fer",       // titre du jeu
+  "title": { "fr": "La Vallée de Fer", "en": "The Iron Valley" },  // titre du jeu (texte multilingue, voir ci-dessous)
+  "languages": ["fr", "en"],          // optionnel : langues du jeu (1 à 5 codes uniques comme "fr", "en" ou "pt-BR"), ["fr"] par défaut
   "formatVersion": 1,                // version du format (1 à ce jour)
   "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
   "terrain": [ /* voir ci-dessous */ ],
@@ -47,6 +48,30 @@ mon-jeu/
 Surcharge des chaînes d'interface du runtime, par locale (`"fr"` et/ou `"en"`). Clés disponibles : `status.*`, `btn.*`, `menu.*`, `dialog.*`, `inv.*`, `info.*`, `objective.*`, `levelup.*`, `chapter.*`, `victory.*`, `prompt.*`, `alert.*`, `skill.confirm`. Les valeurs acceptent les paramètres `{name}`, `{hp}`, `{n}`, etc. (même syntaxe que les dictionnaires internes). Voir `src/runtime/i18n.ts` pour la liste complète.
 
 Tous les chemins d'assets sont **relatifs au dossier du projet** (ex. `assets/sprites/classes/knight.png`). Un champ d'asset absent ou vide garde le rendu procédural / le silence : aucun asset n'est requis pour qu'un projet charge.
+
+### Textes multilingues (LocalizedText)
+
+Le champ optionnel `languages` de `game.json` déclare les langues du jeu : de **1 à 5 codes uniques** au format `fr`, `en` ou `pt-BR` (défaut : `["fr"]`). Ces codes sont indépendants de l'interface (l'interface du runtime reste en français/anglais) : ils servent aux contenus du créateur.
+
+Quand un jeu déclare au moins deux langues, les textes affichés acceptent soit une **chaîne simple** (identique dans toutes les langues), soit un **objet de traduction inline** :
+
+```jsonc
+{
+  "title": { "fr": "La Vallée de Fer", "en": "The Iron Valley" },
+  "terrain": [ { "id": "plain", "name": { "fr": "Plaine", "en": "Plain" }, /* … */ } ]
+}
+```
+
+Champs concernés : `title` du jeu, `name` des terrains, classes, objets, compétences, cartes et unités (renforts inclus), `text` des commandes `message`, `choice` et `objective`, ainsi que `options` des `choice`.
+
+Règles :
+
+- Chaque clé d'un objet de traduction doit être une langue déclarée, avec une valeur non vide (erreur de chargement sinon).
+- Le joueur change la langue des textes avec le bouton de la barre d'outils (cycle parmi les langues du jeu) ; la langue du navigateur est détectée au premier lancement et le choix est mémorisé par jeu.
+- Si une traduction manque dans la langue courante, le texte de la langue **par défaut** (première de `languages`) est affiché et une erreur est consignée dans la console.
+- Une commande `choice` stocke dans sa variable le texte de la langue **par défaut** : les conditions `if` restent stables quelle que soit la langue d'affichage.
+- L'éditeur propose un champ par langue pour chaque texte traduisible, avec un bouton de traduction automatique (API Translator du navigateur, Chrome/Edge ; traduisez manuellement ailleurs).
+- La démo « La Vallée de Fer » et l'exemple « Les Îles de Brume » sont livrés bilingues français/anglais.
 
 ### terrain (tableau)
 

@@ -1,4 +1,5 @@
 import { Animator } from "./anim";
+import { defaultText } from "../core/localized";
 import type { GameEngine } from "../core/engine";
 import type { UnitState } from "../core/types";
 import { requestSprite, resolveAsset, spriteAt } from "./sprites";
@@ -188,7 +189,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitS
     ctx.font = `bold ${TILE * 0.34}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(cls.name[0] ?? "?", px + TILE / 2, py + TILE / 2 - 3);
+    ctx.fillText(defaultText(cls.name)[0] ?? "?", px + TILE / 2, py + TILE / 2 - 3);
   }
   const barWidth = TILE * 0.7;
   const barHeight = 5;

@@ -586,3 +586,64 @@ textarea.tf-json {
 .tf-dialog-top {
   align-items: flex-start;
 }
+
+.tf-l10n {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+}
+
+.tf-l10n-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tf-l10n-row code {
+  color: #8fa3b8;
+  font-size: 11px;
+  min-width: 30px;
+}
+
+.tf-l10n-row input {
+  flex: 1;
+}
+
+.tf-l10n details {
+  border: 1px solid #2c3440;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.tf-l10n summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: #8fa3b8;
+}
+
+.tf-l10n-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.tf-l10n-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #1c232c;
+  border: 1px solid #2c3440;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.tf-l10n-chip button {
+  background: none;
+  border: none;
+  color: #e05c5c;
+  cursor: pointer;
+  padding: 0 2px;
+}

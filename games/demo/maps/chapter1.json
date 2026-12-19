@@ -1,5 +1,8 @@
 {
-  "name": "Chapitre 1 : La Vallée de Fer",
+  "name": {
+    "fr": "Chapitre 1 : La Vallée de Fer",
+    "en": "Chapter 1: The Iron Valley"
+  },
   "width": 12,
   "height": 8,
   "rows": [
@@ -75,7 +78,10 @@
     },
     {
       "id": "paysan",
-      "name": "Marcel le paysan",
+      "name": {
+        "fr": "Marcel le paysan",
+        "en": "Marcel the peasant"
+      },
       "class": "villageois",
       "side": "npc",
       "x": 6,
@@ -91,19 +97,34 @@
       "commands": [
         {
           "type": "objective",
-          "text": "Vaincre tous les brigands"
+          "text": {
+            "fr": "Vaincre tous les brigands",
+            "en": "Defeat all the brigands"
+          }
         },
         {
           "type": "message",
-          "text": "Sir Roland : Voilà la Vallée de Fer. Les brigands ont établi leur camp au fond de la vallée.",
+          "text": {
+            "fr": "Sir Roland : Voilà la Vallée de Fer. Les brigands ont établi leur camp au fond de la vallée.",
+            "en": "Sir Roland: Here is the Iron Valley. The brigands have set up their camp at the far end of the valley."
+          },
           "speaker": "sir-roland"
         },
         {
           "type": "choice",
-          "text": "Ela : On les affronte directement ?",
+          "text": {
+            "fr": "Ela : On les affronte directement ?",
+            "en": "Ela: Do we take them head-on?"
+          },
           "options": [
-            "Attaque frontale",
-            "Prudence"
+            {
+              "fr": "Attaque frontale",
+              "en": "Frontal assault"
+            },
+            {
+              "fr": "Prudence",
+              "en": "Cautious"
+            }
           ],
           "variable": "plan",
           "speaker": "ela"
@@ -118,14 +139,20 @@
           "then": [
             {
               "type": "message",
-              "text": "Sir Roland : Bien. Progressez case par case, la forêt offre une bonne couverture.",
+              "text": {
+                "fr": "Sir Roland : Bien. Progressez case par case, la forêt offre une bonne couverture.",
+                "en": "Sir Roland: Good. Advance tile by tile, the forest offers good cover."
+              },
               "speaker": "sir-roland"
             }
           ],
           "else": [
             {
               "type": "message",
-              "text": "Sir Roland : Parfait. Chargeons ! Le terrain montagneux nous protégera de leurs flèches.",
+              "text": {
+                "fr": "Sir Roland : Parfait. Chargeons ! Le terrain montagneux nous protégera de leurs flèches.",
+                "en": "Sir Roland: Perfect. Let's charge! The mountainous terrain will protect us from their arrows."
+              },
               "speaker": "sir-roland"
             }
           ]
@@ -146,7 +173,10 @@
         },
         {
           "type": "message",
-          "text": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs.",
+          "text": {
+            "fr": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs.",
+            "en": "Ela: Looks like the camp is stirring… They must have spotted our scouts."
+          },
           "speaker": "ela"
         }
       ]
@@ -166,7 +196,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Marcel : Merci braves gens ! Avec leur chef de patrouille mort, les brigands n'oseront plus approcher du village.",
+          "text": {
+            "fr": "Marcel : Merci braves gens ! Avec leur chef de patrouille mort, les brigands n'oseront plus approcher du village.",
+            "en": "Marcel: Thank you, good folk! With their patrol leader dead, the brigands won't dare come near the village again."
+          },
           "speaker": "paysan",
           "position": "top"
         }
@@ -187,7 +220,10 @@
         },
         {
           "type": "message",
-          "text": "Vous atteignez l'avant-poste abandonné des brigands."
+          "text": {
+            "fr": "Vous atteignez l'avant-poste abandonné des brigands.",
+            "en": "You reach the brigands' abandoned outpost."
+          }
         }
       ]
     },
@@ -200,7 +236,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir.",
+          "text": {
+            "fr": "Sir Roland : Leur chef est tombé ! Le reste de la bande va fuir.",
+            "en": "Sir Roland: Their leader has fallen! The rest of the band will flee."
+          },
           "speaker": "sir-roland"
         },
         {
@@ -224,7 +263,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Une lumière dorée entoure Sir Roland : sa foi est récompensée."
+          "text": {
+            "fr": "Une lumière dorée entoure Sir Roland : sa foi est récompensée.",
+            "en": "A golden light surrounds Sir Roland: his faith is rewarded."
+          }
         },
         {
           "type": "promote",

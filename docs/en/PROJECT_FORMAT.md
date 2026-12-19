@@ -24,7 +24,8 @@ my-game/
 
 ```jsonc
 {
-  "title": "The Iron Valley",          // game title
+  "title": { "fr": "La Vallée de Fer", "en": "The Iron Valley" },  // game title (localized text, see below)
+  "languages": ["fr", "en"],          // optional: game languages (1 to 5 unique codes like "fr", "en" or "pt-BR"), ["fr"] by default
   "formatVersion": 1,                  // format version (1 so far)
   "terrainLegend": { ".": "plain", "f": "forest", "m": "mountain", "w": "water" },
   "terrain": [ /* see below */ ],
@@ -47,6 +48,30 @@ my-game/
 Overrides for runtime UI strings, per locale (`"fr"` and/or `"en"`). Available key groups: `status.*`, `btn.*`, `menu.*`, `dialog.*`, `inv.*`, `info.*`, `objective.*`, `levelup.*`, `chapter.*`, `victory.*`, `prompt.*`, `alert.*`, `skill.confirm`. Values accept `{name}`, `{hp}`, `{n}`, etc. parameters (same syntax as the built-in dictionaries). See `src/runtime/i18n.ts` for the full list.
 
 All asset paths are **relative to the project folder** (e.g. `assets/sprites/classes/knight.png`). A missing or empty asset field keeps procedural rendering / silence: no asset is required for a project to load.
+
+### Localized text (LocalizedText)
+
+The optional `languages` field of `game.json` declares the game languages: **1 to 5 unique codes** in the `fr`, `en` or `pt-BR` format (default: `["fr"]`). These codes are independent from the UI (the runtime interface stays French/English): they cover creator content.
+
+When a game declares at least two languages, displayed texts accept either a **plain string** (identical in every language) or an **inline translation object**:
+
+```jsonc
+{
+  "title": { "fr": "La Vallée de Fer", "en": "The Iron Valley" },
+  "terrain": [ { "id": "plain", "name": { "fr": "Plaine", "en": "Plain" }, /* … */ } ]
+}
+```
+
+Affected fields: the game `title`, the `name` of terrains, classes, items, skills, maps and units (reinforcements included), the `text` of the `message`, `choice` and `objective` commands, and the `options` of `choice`.
+
+Rules:
+
+- Every key of a translation object must be a declared language with a non-empty value (load error otherwise).
+- The player switches the text language with the toolbar button (cycling through the game languages); the browser language is detected on first launch and the choice is remembered per game.
+- If a translation is missing in the current language, the **default** language text (first entry of `languages`) is shown and an error is logged to the console.
+- A `choice` command stores the **default** language text in its variable: `if` conditions stay stable regardless of the display language.
+- The editor provides one field per language for every localizable text, with an automatic translation button (browser Translator API, Chrome/Edge; translate manually elsewhere).
+- The demo "The Iron Valley" and the example "The Misty Isles" ship bilingual French/English.
 
 ### terrain (array)
 

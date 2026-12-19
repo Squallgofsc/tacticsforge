@@ -1,6 +1,6 @@
 # Tutoriel — créer son premier jeu en 30 minutes
 
-Ce tutoriel vous guide pas à pas : vous allez créer **Les Îles de Brume**, un petit jeu de 2 chapitres avec promotion, compétence et surcharge de chaînes d'interface. Le résultat complet se trouve dans `games/example/` — n'hésitez pas à le comparer à votre travail.
+Ce tutoriel vous guide pas à pas : vous allez créer **Les Îles de Brume**, un petit jeu de 2 chapitres avec promotion, compétence et surcharge de chaînes d'interface. Le résultat complet se trouve dans `games/example/` — n'hésitez pas à le comparer à votre travail. La version livrée est aussi bilingue français/anglais ; pour traduire les textes de votre propre jeu, voir « Textes multilingues » dans [PROJECT_FORMAT.md](PROJECT_FORMAT.md).
 
 ## Prérequis
 

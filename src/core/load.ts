@@ -1,4 +1,5 @@
 import { loadEvents, validateEventMapRefs } from "./events";
+import { configureLanguages, type LocalizedText } from "./localized";
 import type { ClassDef, GameDef, GrowthDef, ItemDef, LoseConditionDef, MapDef, MotionType, ReinforcementSpawn, Side, SkillDef, TerrainDef, UnitSpawn, WinConditionDef } from "./types";
 import { SOUND_KEYS } from "./types";
 import { checkKeys, fail, hexColor, int, isObject, oneOf, ref, str, uniqueIds, ValidationError } from "./validate";
@@ -12,11 +13,47 @@ function optStr(obj: Record<string, unknown>, key: string, path: string): string
   return value;
 }
 
-function loadTerrain(raw: unknown, path: string): TerrainDef {
+function loadLanguages(game: Record<string, unknown>, path: string): string[] {
+  if (!("languages" in game)) return ["fr"];
+  const list = game["languages"];
+  if (!Array.isArray(list)) fail(path, `"languages" must be an array of language codes`);
+  if (list.length < 1 || list.length > 5) fail(path, `"languages" must contain between 1 and 5 codes, got ${list.length}`);
+  const languages: string[] = [];
+  for (const [i, entry] of list.entries()) {
+    if (typeof entry !== "string" || !/^[a-z]{2}(-[A-Za-z]{2})?$/.test(entry)) {
+      fail(path, `"languages"[${i}] must be a language code like "fr", "en" or "pt-BR", got ${JSON.stringify(entry)}`);
+    }
+    if (languages.includes(entry)) fail(path, `"languages" must not repeat "${entry}"`);
+    languages.push(entry);
+  }
+  return languages;
+}
+
+function localized(obj: Record<string, unknown>, key: string, path: string, languages: string[]): LocalizedText {
+  const value = obj[key];
+  if (typeof value === "string") {
+    if (value.length === 0) fail(path, `"${key}" must be a non-empty string`);
+    return value;
+  }
+  if (!isObject(value)) fail(path, `"${key}" must be a string or an object of language -> text`);
+  const entries = Object.entries(value);
+  if (entries.length === 0) fail(path, `"${key}" must contain at least one language`);
+  const out: Record<string, string> = {};
+  for (const [lang, text] of entries) {
+    if (!languages.includes(lang)) {
+      fail(path, `"${key}"."${lang}" is not a declared language (expected one of ${languages.join(", ")})`);
+    }
+    if (typeof text !== "string" || text.length === 0) fail(path, `"${key}"."${lang}" must be a non-empty string`);
+    out[lang] = text;
+  }
+  return out;
+}
+
+function loadTerrain(raw: unknown, path: string, languages: string[]): TerrainDef {
   checkKeys(raw, ["id", "name", "color", "moveCost", "defenseBonus", "sprite"], path);
   const terrain: TerrainDef = {
     id: str(raw, "id", path),
-    name: str(raw, "name", path),
+    name: localized(raw, "name", path, languages),
     color: hexColor(raw, "color", path),
     moveCost: int(raw, "moveCost", path, 0, 9999),
     defenseBonus: int(raw, "defenseBonus", path, 0, 100),
@@ -31,10 +68,10 @@ function loadMotion(obj: Record<string, unknown>, path: string): MotionType | un
   return oneOf(obj, "motion", path, ["slash", "shot", "magic"]) as MotionType;
 }
 
-function loadItem(raw: unknown, path: string): ItemDef {
+function loadItem(raw: unknown, path: string, languages: string[]): ItemDef {
   checkKeys(raw, ["id", "name", "kind", "icon", "attack", "defense", "heal", "uses", "motion"], path);
   const kind = oneOf(raw, "kind", path, ["weapon", "armor", "consumable"]) as ItemDef["kind"];
-  const item: ItemDef = { id: str(raw, "id", path), name: str(raw, "name", path), kind };
+  const item: ItemDef = { id: str(raw, "id", path), name: localized(raw, "name", path, languages), kind };
   if (kind === "weapon") item.attack = int(raw, "attack", path, 0, 9999);
   if (kind === "armor") item.defense = int(raw, "defense", path, 0, 9999);
   if (kind === "consumable") {
@@ -48,11 +85,11 @@ function loadItem(raw: unknown, path: string): ItemDef {
   return item;
 }
 
-function loadSkill(raw: unknown, path: string): SkillDef {
+function loadSkill(raw: unknown, path: string, languages: string[]): SkillDef {
   checkKeys(raw, ["id", "name", "kind", "icon", "power", "motion"], path);
   const skill: SkillDef = {
     id: str(raw, "id", path),
-    name: str(raw, "name", path),
+    name: localized(raw, "name", path, languages),
     kind: oneOf(raw, "kind", path, ["strike", "heal"]) as SkillDef["kind"],
     power: int(raw, "power", path, 0, 9999),
   };
@@ -63,7 +100,7 @@ function loadSkill(raw: unknown, path: string): SkillDef {
   return skill;
 }
 
-function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>): ClassDef {
+function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<string>, languages: string[]): ClassDef {
   checkKeys(
     raw,
     ["id", "name", "color", "sprite", "portrait", "maxHp", "attack", "defense", "moveRange", "minRange", "maxRange", "items", "skill", "promotion", "growth"],
@@ -74,7 +111,7 @@ function loadClass(raw: unknown, path: string, items: Set<string>, skills: Set<s
   if (minRange > maxRange) fail(path, `"minRange" (${minRange}) must not exceed "maxRange" (${maxRange})`);
   const cls: ClassDef = {
     id: str(raw, "id", path),
-    name: str(raw, "name", path),
+    name: localized(raw, "name", path, languages),
     maxHp: int(raw, "maxHp", path, 1, 9999),
     attack: int(raw, "attack", path, 0, 9999),
     defense: int(raw, "defense", path, 0, 9999),
@@ -137,13 +174,14 @@ function loadUnit(
   items: Set<string>,
   width: number,
   height: number,
+  languages: string[],
 ): UnitSpawn {
   checkKeys(raw, ["id", "name", "class", "side", "x", "y", "items", "level", "xp", "growth", "xpRate"], path);
   const x = int(raw, "x", path, 0, width - 1);
   const y = int(raw, "y", path, 0, height - 1);
   const unit: UnitSpawn = {
     id: str(raw, "id", path),
-    name: str(raw, "name", path),
+    name: localized(raw, "name", path, languages),
     class: ref(raw, "class", path, classes, "class"),
     side: oneOf(raw, "side", path, ["player", "enemy", "npc"]) as Side,
     x,
@@ -187,6 +225,7 @@ function loadMap(
   classes: Set<string>,
   items: Set<string>,
   customCommands: string[],
+  languages: string[],
 ): MapDef {
   const path = `maps/${mapId}.json`;
   checkKeys(
@@ -210,7 +249,7 @@ function loadMap(
   });
   const unitsRaw = raw["units"];
   if (!Array.isArray(unitsRaw)) fail(path, `"units" must be an array`);
-  const units = unitsRaw.map((entry, i) => loadUnit(entry, `${path}: units[${i}]`, classes, items, width, height));
+  const units = unitsRaw.map((entry, i) => loadUnit(entry, `${path}: units[${i}]`, classes, items, width, height, languages));
   let reinforcements: ReinforcementSpawn[] = [];
   if ("reinforcements" in raw) {
     const list = raw["reinforcements"];
@@ -222,14 +261,14 @@ function loadMap(
       const turn = int(entry, "turn", entryPath, 1, 9999);
       const copy = { ...entry };
       delete copy["turn"];
-      const spawn = loadUnit(copy, entryPath, classes, items, width, height);
+      const spawn = loadUnit(copy, entryPath, classes, items, width, height, languages);
       return { ...spawn, turn };
     });
   }
   uniqueIds([...units, ...reinforcements], path);
   const unitIds = new Set([...units, ...reinforcements].map((u) => u.id));
-  const events = "events" in raw ? loadEvents(raw["events"], `${path}: events`, unitIds, customCommands) : [];
-  const map: MapDef = { id: mapId, name: str(raw, "name", path), width, height, rows: rows as string[], units, events };
+  const events = "events" in raw ? loadEvents(raw["events"], `${path}: events`, unitIds, customCommands, languages) : [];
+  const map: MapDef = { id: mapId, name: localized(raw, "name", path, languages), width, height, rows: rows as string[], units, events };
   const music = optStr(raw, "music", path);
   if (music) map.music = music;
   if (reinforcements.length > 0) map.reinforcements = reinforcements;
@@ -314,11 +353,13 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const path = "game.json";
   checkKeys(
     gameRaw,
-    ["title", "formatVersion", "chapters", "strings", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps", "startPoints", "credits"],
+    ["title", "languages", "formatVersion", "chapters", "strings", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps", "startPoints", "credits"],
     path,
   );
   const game = gameRaw as Record<string, unknown>;
   if (game["formatVersion"] !== 1) fail(path, `"formatVersion" must be 1, got ${String(game["formatVersion"])}`);
+  const languages = loadLanguages(game, path);
+  configureLanguages(languages);
   const legendRaw = game["terrainLegend"];
   if (!isObject(legendRaw)) fail(path, `"terrainLegend" must be an object`);
   const legend = legendRaw as Record<string, string>;
@@ -329,7 +370,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const terrainRaw = game["terrain"];
   if (!Array.isArray(terrainRaw)) fail(path, `"terrain" must be an array`);
   const terrain = terrainRaw.map((entry, i) => {
-    const def = loadTerrain(entry, `${path}: terrain[${i}]`);
+    const def = loadTerrain(entry, `${path}: terrain[${i}]`, languages);
     terrainIds.add(def.id);
     return def;
   });
@@ -340,14 +381,14 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const itemsRaw = game["items"];
   if (!Array.isArray(itemsRaw)) fail(path, `"items" must be an array`);
   const items = itemsRaw.map((entry, i) => {
-    const def = loadItem(entry, `${path}: items[${i}]`);
+    const def = loadItem(entry, `${path}: items[${i}]`, languages);
     return def;
   });
   uniqueIds(items, path);
   const itemIds = new Set(items.map((i) => i.id));
   const skillsRaw = game["skills"];
   if (!Array.isArray(skillsRaw)) fail(path, `"skills" must be an array`);
-  const skills = skillsRaw.map((entry, i) => loadSkill(entry, `${path}: skills[${i}]`));
+  const skills = skillsRaw.map((entry, i) => loadSkill(entry, `${path}: skills[${i}]`, languages));
   uniqueIds(skills, path);
   const skillIds = new Set(skills.map((s) => s.id));
   const customCommands = "customCommands" in game ? stringList(game, "customCommands", path) : [];
@@ -357,7 +398,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const classesRaw = game["classes"];
   if (!Array.isArray(classesRaw)) fail(path, `"classes" must be an array`);
   const classes = classesRaw.map((entry, i) => {
-    const def = loadClass(entry, `${path}: classes[${i}]`, itemIds, skillIds);
+    const def = loadClass(entry, `${path}: classes[${i}]`, itemIds, skillIds, languages);
     classIds.add(def.id);
     return def;
   });
@@ -368,7 +409,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   for (const [mapId, file] of Object.entries(game["maps"] as Record<string, unknown>)) {
     if (typeof file !== "string") fail(path, `"maps"."${mapId}" must be a file path string`);
     if (!(mapId in mapFiles)) fail(path, `missing content for map "${mapId}" (${file})`);
-    maps.push(loadMap(mapFiles[mapId], mapId, legend, classIds, itemIds, customCommands));
+    maps.push(loadMap(mapFiles[mapId], mapId, legend, classIds, itemIds, customCommands, languages));
   }
   let chapters: string[] | undefined;
   const mapIds = new Set(maps.map((m) => m.id));
@@ -399,7 +440,8 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   }
   return {
     game: {
-      title: str(game, "title", path),
+      title: localized(game, "title", path, languages),
+      languages,
       formatVersion: 1,
       terrainLegend: legend,
       terrain,

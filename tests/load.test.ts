@@ -3,11 +3,12 @@ import gameRaw from "../games/demo/game.json";
 import mapRaw from "../games/demo/maps/chapter1.json";
 import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { ValidationError, loadGame } from "../src/core/load";
+import { defaultText } from "../src/core/localized";
 
 describe("loadGame", () => {
   it("loads the demo project", () => {
     const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
-    expect(game.title).toBe("La Vallée de Fer");
+    expect(defaultText(game.title)).toBe("La Vallée de Fer");
     expect(game.terrain).toHaveLength(4);
     expect(game.classes).toHaveLength(6);
     expect(game.chapters).toEqual(["chapter1", "chapter2"]);

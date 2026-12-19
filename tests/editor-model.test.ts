@@ -46,7 +46,7 @@ describe("editor model", () => {
       JSON.parse(JSON.stringify(game)),
       Object.fromEntries(maps.map((m) => [m.id, mapFile(m)])),
     );
-    expect(loaded.title).toBe(game.title);
+    expect(loaded.title).toStrictEqual(game.title);
     expect(loadedMaps[0].units).toHaveLength(6);
   });
 

@@ -8,6 +8,7 @@ import { render, TILE } from "../render/canvas";
 import { registerEmbeddedAssets, resolveAsset } from "../render/sprites";
 import { SoundManager } from "./sound";
 import { configureI18n, getLocale, switchLocale, t, type Locale } from "./i18n";
+import { configureLanguages, defaultText, getContentLocale, getContentLanguages, resolveText, setContentLocale, type LocalizedText } from "../core/localized";
 
 export interface RuntimeHandle {
   destroy(): void;
@@ -20,6 +21,7 @@ export interface RuntimeOptions {
   embeddedAssets?: Record<string, string>;
   maxScale?: number;
   locale?: Locale;
+  contentLocale?: string;
   onLocaleChange?: () => void;
 }
 
@@ -29,7 +31,7 @@ function describe(engine: GameEngine): string {
   if (engine.state === "playerPhase") {
     parts.push(
       unit
-        ? t("status.selected", { name: unit.name, hp: unit.hp })
+        ? t("status.selected", { name: resolveText(unit.name, "unit"), hp: unit.hp })
         : t("status.select"),
     );
   } else if (engine.state === "enemyPhase") {
@@ -43,7 +45,8 @@ function describe(engine: GameEngine): string {
 }
 
 function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: string): EventUI {
-  const withPortrait = (container: HTMLElement, portrait: string | undefined, text: string, position?: "top" | "bottom"): void => {
+  const withPortrait = (container: HTMLElement, portrait: string | undefined, text: LocalizedText, position?: "top" | "bottom"): void => {
+    const resolved = resolveText(text, "dialog");
     dialog.classList.toggle("tf-dialog-top", position === "top");
     container.innerHTML = "";
     if (portrait) {
@@ -54,11 +57,11 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: st
       container.append(img);
     }
     const span = document.createElement("span");
-    span.textContent = text;
+    span.textContent = resolved;
     container.append(span);
   };
   return {
-    showMessage(text: string, portrait?: string, position?: "top" | "bottom"): Promise<void> {
+    showMessage(text: LocalizedText, portrait?: string, position?: "top" | "bottom"): Promise<void> {
       withPortrait(dialog, portrait, text, position);
       dialog.hidden = false;
       return new Promise((resolve) => {
@@ -72,13 +75,13 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: st
         buttons.append(ok);
       });
     },
-    showChoice(text: string, options: string[], portrait?: string, position?: "top" | "bottom"): Promise<number> {
+    showChoice(text: LocalizedText, options: LocalizedText[], portrait?: string, position?: "top" | "bottom"): Promise<number> {
       withPortrait(dialog, portrait, text, position);
       dialog.hidden = false;
       return new Promise((resolve) => {
         options.forEach((option, index) => {
           const btn = document.createElement("button");
-          btn.textContent = option;
+          btn.textContent = resolveText(option, "choice");
           btn.addEventListener("click", () => {
             dialog.hidden = true;
             buttons.innerHTML = "";
@@ -93,6 +96,26 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: st
 
 export function mountRuntime(root: HTMLElement, engine: GameEngine, options: RuntimeOptions = {}): RuntimeHandle {
   configureI18n({ locale: options.locale, strings: engine.game.strings });
+  const slug = defaultText(engine.game.title).replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const langKey = `tacticsforge-lang:${slug}`;
+  const storedLang = (() => {
+    try {
+      return window.localStorage.getItem(langKey) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+  const browserLang = (): string | undefined => {
+    try {
+      const code = (window.navigator.language ?? "").slice(0, 2).toLowerCase();
+      return (engine.game.languages ?? ["fr"]).includes(code) ? code : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const preferredLang = options.contentLocale ?? storedLang ?? browserLang();
+  configureLanguages(engine.game.languages ?? ["fr"], preferredLang);
+  if (preferredLang && (preferredLang === "fr" || preferredLang === "en")) switchLocale(preferredLang);
   const toolbar = document.createElement("div");
   toolbar.className = "tf-toolbar";
   const waitBtn = document.createElement("button");
@@ -105,11 +128,20 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   loadBtn.textContent = t("btn.load");
   const langBtn = document.createElement("button");
   const refreshLangBtn = (): void => {
-    langBtn.textContent = getLocale() === "fr" ? "EN" : "FR";
+    const langs = getContentLanguages();
+    const next = langs[(langs.indexOf(getContentLocale()) + 1) % langs.length];
+    langBtn.textContent = next.toUpperCase();
+    langBtn.title = t("btn.language");
   };
   refreshLangBtn();
   langBtn.addEventListener("click", () => {
-    switchLocale(getLocale() === "fr" ? "en" : "fr");
+    const langs = getContentLanguages();
+    const next = langs[(langs.indexOf(getContentLocale()) + 1) % langs.length];
+    setContentLocale(next);
+    try {
+      window.localStorage.setItem(langKey, next);
+    } catch {}
+    if (next === "fr" || next === "en") switchLocale(next);
     refreshLangBtn();
     refreshTexts();
     draw();
@@ -297,7 +329,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       infoCard.append(img);
     }
     const name = document.createElement("strong");
-    name.textContent = t("info.name", { name: unit.name, class: cls.name, level: unit.level });
+    name.textContent = t("info.name", { name: resolveText(unit.name, "unit"), class: resolveText(cls.name, "class"), level: unit.level });
     const stats = document.createElement("div");
     stats.textContent = t("info.stats", {
       hp: unit.hp,
@@ -343,7 +375,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       cursor: cursorActive ? cursor : undefined,
     });
     status.textContent = describe(engine);
-    objective.textContent = runner?.objective ? t("objective.label", { text: runner.objective }) : "";
+    objective.textContent = runner?.objective ? t("objective.label", { text: resolveText(runner.objective, "objective") }) : "";
     refreshMenu();
     updateInfoCard();
     if (!inventoryPanel.hidden) renderInventory();
@@ -411,7 +443,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     sound.play("promote");
     const parts = records.map((record) => {
       const unit = engine.unitById(record.id);
-      const name = unit ? unit.name : record.id;
+      const name = unit ? resolveText(unit.name, "unit") : record.id;
       return t("levelup.text", { name, level: record.to, gains: record.gains.join(", +") });
     });
     levelupBox.textContent = parts.join(" • ");
@@ -422,7 +454,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     }, 3500);
   };
   const showVictory = (): void => {
-    victoryText.textContent = t("victory.text", { title: engine.game.title });
+    victoryText.textContent = t("victory.text", { title: resolveText(engine.game.title, "title") });
     victoryStats.innerHTML = "";
     const survivors = engine.units.filter((u) => u.side === "player" && u.hp > 0);
     const levelLabel = getLocale() === "fr" ? "niveau" : "level";
@@ -430,12 +462,12 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const gained = engine.map.clearPoints ?? 0;
     if (gained > 0) lines.push(t("result.points", { n: gained }));
     if (survivors.length > 0) {
-      lines.push(t("victory.survivors", { names: survivors.map((u) => `${u.name} (${levelLabel} ${u.level})`).join(", ") }));
+      lines.push(t("victory.survivors", { names: survivors.map((u) => `${resolveText(u.name, "unit")} (${levelLabel} ${u.level})`).join(", ") }));
     }
     for (const entry of engine.mapXpEntries()) {
       if (entry.amount <= 0) continue;
       const unit = engine.unitById(entry.id);
-      lines.push(t("result.xp", { name: unit?.name ?? entry.id, n: entry.amount }));
+      lines.push(t("result.xp", { name: unit ? resolveText(unit.name, "unit") : entry.id, n: entry.amount }));
     }
     for (const line of lines) {
       const div = document.createElement("div");
@@ -475,7 +507,6 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       xpTimers.push(window.setTimeout(() => pop.remove(), 1600));
     }
   };
-  const slug = engine.game.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   const saveKey = `tacticsforge-save:${slug}`;
   const modeKey = "tacticsforge-savemode";
   const storeGet = (key: string): string | null => {
@@ -503,7 +534,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     saveBtn.textContent = t("btn.save");
     loadBtn.textContent = t("btn.load");
     updateModeBtn();
-    titleHeading.textContent = engine.game.title;
+    titleHeading.textContent = resolveText(engine.game.title, "title");
     startBtn.textContent = t("title.start");
     continueBtn.textContent = t("title.continue");
     const fogText = fogLabel.childNodes[1];
@@ -512,7 +543,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const writeAutosave = (): void => {
     if (!autoSave) return;
     if (engine.state !== "playerPhase" && engine.state !== "enemyPhase") return;
-    storeSet(saveKey, JSON.stringify(buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null)));
+    storeSet(saveKey, JSON.stringify(buildSaveFile(defaultText(engine.game.title), engine.exportState(), runner ? runner.exportState() : null)));
   };
   const showChapterTitle = async (text: string): Promise<void> => {
     chapterTitle.textContent = text;
@@ -540,7 +571,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     for (const entry of engine.mapXpEntries()) {
       if (entry.amount <= 0) continue;
       const unit = engine.unitById(entry.id);
-      lines.push(t("result.xp", { name: unit?.name ?? entry.id, n: entry.amount }));
+      lines.push(t("result.xp", { name: unit ? resolveText(unit.name, "unit") : entry.id, n: entry.amount }));
     }
     for (const line of lines) {
       const div = document.createElement("div");
@@ -569,13 +600,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       for (const unit of players()) {
         const option = document.createElement("option");
         option.value = unit.id;
-        option.textContent = unit.name;
+        option.textContent = resolveText(unit.name, "unit");
         prepTarget.append(option);
         const row = document.createElement("div");
         row.className = "tf-prep-row";
         const cls = engine.classOf(unit.classId);
-        const items = unit.items.map((slot) => engine.itemOf(slot.id)?.name ?? slot.id).join(", ");
-        row.textContent = t("prep.unit", { name: unit.name, class: cls.name, level: unit.level, items: items || "-" });
+        const items = unit.items.map((slot) => { const def = engine.itemOf(slot.id); return def ? resolveText(def.name, "item") : slot.id; }).join(", ");
+        row.textContent = t("prep.unit", { name: resolveText(unit.name, "unit"), class: resolveText(cls.name, "class"), level: unit.level, items: items || "-" });
         prepRoster.append(row);
       }
       prepShop.innerHTML = "";
@@ -619,7 +650,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const win = engine.map.winCondition;
     if (!win) return;
     if (win.kind === "rout") runner.objective = t("objective.rout");
-    else if (win.kind === "boss") runner.objective = t("objective.boss", { name: engine.unitById(win.unit)?.name ?? win.unit });
+    else if (win.kind === "boss") { const boss = engine.unitById(win.unit); runner.objective = t("objective.boss", { name: boss ? resolveText(boss.name, "unit") : win.unit }); }
     else if (win.kind === "survive") runner.objective = t("objective.survive", { n: win.turns });
     else if (win.kind === "defend") runner.objective = t("objective.defend", { n: win.turns });
     else runner.objective = t("objective.escape");
@@ -631,7 +662,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       await showMapResult();
       const nextMap = engine.maps.find((m) => m.id === nextId);
       const index = engine.game.chapters?.indexOf(nextId) ?? -1;
-      const base = nextMap?.name ?? nextId;
+      const base = nextMap ? resolveText(nextMap.name, "map") : nextId;
       const label = /^chapitre\b/i.test(base) ? base : t("chapter.title", { n: index + 1, name: base });
       await showChapterTitle(label);
       engine.advanceChapter();
@@ -850,7 +881,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       return;
     }
     const title = document.createElement("strong");
-    title.textContent = t("inv.title", { name: unit.name });
+    title.textContent = t("inv.title", { name: resolveText(unit.name, "unit") });
     inventoryPanel.append(title);
     if (unit.items.length === 0) {
       const empty = document.createElement("div");
@@ -914,7 +945,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       refreshMenu();
       return;
     }
-    if (!window.confirm(t("skill.confirm", { name: skill.name }))) return;
+    if (!window.confirm(t("skill.confirm", { name: resolveText(skill.name, "skill") }))) return;
     runAction(() => {
       engine.useSkill(unit.id);
     });
@@ -958,7 +989,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       });
   };
   const showTitle = (): void => {
-    titleHeading.textContent = engine.game.title;
+    titleHeading.textContent = resolveText(engine.game.title, "title");
     startBtn.textContent = t("title.start");
     continueBtn.textContent = t("title.continue");
     fogCheckbox.checked = storeGet(fogKey) === "on";
@@ -1023,7 +1054,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       alert(t("alert.saveLocked"));
       return;
     }
-    const save = buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null);
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), runner ? runner.exportState() : null);
     const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -1043,8 +1074,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .text()
       .then((text) => {
         const save = parseSaveFile(JSON.parse(text));
-        if (save.title !== engine.game.title) {
-          alert(t("alert.wrongGame", { found: save.title, expected: engine.game.title }));
+        if (save.title !== defaultText(engine.game.title)) {
+          alert(t("alert.wrongGame", { found: save.title, expected: defaultText(engine.game.title) }));
           return;
         }
         engine.importState(save.engine);

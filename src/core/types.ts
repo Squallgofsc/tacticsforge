@@ -1,3 +1,7 @@
+import type { LocalizedText } from "./localized";
+
+export type { LocalizedText };
+
 export interface Vec2 {
   x: number;
   y: number;
@@ -5,7 +9,7 @@ export interface Vec2 {
 
 export interface TerrainDef {
   id: string;
-  name: string;
+  name: LocalizedText;
   color: string;
   moveCost: number;
   defenseBonus: number;
@@ -18,7 +22,7 @@ export type MotionType = "slash" | "shot" | "magic";
 
 export interface ItemDef {
   id: string;
-  name: string;
+  name: LocalizedText;
   kind: ItemKind;
   icon?: string;
   attack?: number;
@@ -32,7 +36,7 @@ export type SkillKind = "strike" | "heal";
 
 export interface SkillDef {
   id: string;
-  name: string;
+  name: LocalizedText;
   kind: SkillKind;
   icon?: string;
   power: number;
@@ -47,7 +51,7 @@ export interface GrowthDef {
 
 export interface ClassDef {
   id: string;
-  name: string;
+  name: LocalizedText;
   color?: string;
   sprite?: string;
   portrait?: string;
@@ -67,7 +71,7 @@ export type Side = "player" | "enemy" | "npc";
 
 export interface UnitSpawn {
   id: string;
-  name: string;
+  name: LocalizedText;
   class: string;
   side: Side;
   x: number;
@@ -106,12 +110,12 @@ export type EventCondition =
   | { kind: "unitAlive"; unit: string }
   | { kind: "turn"; atLeast?: number; atMost?: number };
 
-type MessageCommand = { type: "message"; text: string; speaker?: string; position?: "top" | "bottom" };
-type ChoiceCommand = { type: "choice"; text: string; options: string[]; variable: string; speaker?: string; position?: "top" | "bottom" };
+type MessageCommand = { type: "message"; text: LocalizedText; speaker?: string; position?: "top" | "bottom" };
+type ChoiceCommand = { type: "choice"; text: LocalizedText; options: LocalizedText[]; variable: string; speaker?: string; position?: "top" | "bottom" };
 type SetVariableCommand = { type: "setVariable"; name: string; value: VariableValue };
 type AddVariableCommand = { type: "addVariable"; name: string; value: number };
 type IfCommand = { type: "if"; condition: ConditionDef; then: EventCommand[]; else?: EventCommand[] };
-type ObjectiveCommand = { type: "objective"; text: string };
+type ObjectiveCommand = { type: "objective"; text: LocalizedText };
 type VictoryCommand = { type: "victory" };
 type DefeatCommand = { type: "defeat" };
 type NextChapterCommand = { type: "nextChapter" };
@@ -164,7 +168,7 @@ export interface ShopEntry {
 
 export interface MapDef {
   id: string;
-  name: string;
+  name: LocalizedText;
   width: number;
   height: number;
   rows: string[];
@@ -180,7 +184,8 @@ export interface MapDef {
 }
 
 export interface GameDef {
-  title: string;
+  title: LocalizedText;
+  languages?: string[];
   formatVersion: number;
   terrainLegend: Record<string, string>;
   terrain: TerrainDef[];
@@ -214,7 +219,7 @@ export const SOUND_KEYS = [
 
 export interface UnitState {
   id: string;
-  name: string;
+  name: LocalizedText;
   classId: string;
   side: Side;
   x: number;

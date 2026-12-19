@@ -101,6 +101,7 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 - [x] Non-linear campaigns: `goToChapter` command jumping to a named map, with reference validation
 - [x] End credits: credit lines shown on the final victory screen (`credits` in `game.json`)
 - [x] Message position: `top` or `bottom` for `message` and `choice`
+- [x] Multilingual content: `languages` field (1 to 5 languages per game), inline translation objects for narration and the database, browser language detection, cycle button, fallback to the default language with a console error, automatic translation through the browser Translator API in the editor; demo and example bilingual fr/en
 
 Report item A11 (unit fusion/mount) deliberately postponed past v1.0.
 

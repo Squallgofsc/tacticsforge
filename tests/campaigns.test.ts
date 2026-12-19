@@ -5,6 +5,7 @@ import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner, type EventUI } from "../src/core/events";
 import { loadGame } from "../src/core/load";
+import { defaultText } from "../src/core/localized";
 import type { MapEvent } from "../src/core/types";
 
 function fakeUI(log: string[]): EventUI {
@@ -128,7 +129,7 @@ describe("campaigns", () => {
     const runner = new EventRunner(engine, mapRaw.events as MapEvent[], fakeUI(log));
     await runner.fire({ kind: "mapStart" });
     expect(runner.variables["plan"]).toBe("Attaque frontale");
-    expect(runner.objective).toBe("Vaincre tous les brigands");
+    expect(defaultText(runner.objective)).toBe("Vaincre tous les brigands");
     const firedBefore = runner.exportState().firedEvents.length;
     expect(firedBefore).toBeGreaterThan(0);
     runner.loadEvents((mapRaw2.events as MapEvent[]).slice(0, 1));
@@ -136,6 +137,6 @@ describe("campaigns", () => {
     expect(runner.objective).toBe("");
     expect(runner.variables["plan"]).toBe("Attaque frontale");
     await runner.fire({ kind: "mapStart" });
-    expect(runner.objective).toBe("Vaincre le chef brigand");
+    expect(defaultText(runner.objective)).toBe("Vaincre le chef brigand");
   });
 });

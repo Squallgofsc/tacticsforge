@@ -1,6 +1,6 @@
 # Tutorial — create your first game in 30 minutes
 
-This tutorial walks you through creating **Les Îles de Brume** (The Misty Isles), a small 2-chapter game with promotion, a skill, and UI string overrides. The finished result lives in `games/example/` — feel free to compare it with your own work.
+This tutorial walks you through creating **Les Îles de Brume** (The Misty Isles), a small 2-chapter game with promotion, a skill, and UI string overrides. The finished result lives in `games/example/` — feel free to compare it with your own work. The shipped version is also bilingual French/English; to translate the texts of your own game, see "Localized text" in [PROJECT_FORMAT.md](PROJECT_FORMAT.md).
 
 ## Prerequisites
 

@@ -34,6 +34,7 @@ function mount(locale?: "fr" | "en", strings?: Record<string, Record<string, str
     events: maps[0].events,
     plugins: game.plugins,
     locale,
+    contentLocale: locale,
     onLocaleChange: () => {
       localeChanges += 1;
     },

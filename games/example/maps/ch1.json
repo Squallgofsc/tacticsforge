@@ -1,5 +1,8 @@
 {
-  "name": "Chapitre 1 : Débarquement",
+  "name": {
+    "fr": "Chapitre 1 : Débarquement",
+    "en": "Chapter 1: Landing"
+  },
   "width": 10,
   "height": 7,
   "rows": [
@@ -38,7 +41,10 @@
     },
     {
       "id": "pillard-1",
-      "name": "Pillard",
+      "name": {
+        "fr": "Pillard",
+        "en": "Raider"
+      },
       "class": "pillard",
       "side": "enemy",
       "x": 7,
@@ -46,7 +52,10 @@
     },
     {
       "id": "pillard-2",
-      "name": "Pillard",
+      "name": {
+        "fr": "Pillard",
+        "en": "Raider"
+      },
       "class": "pillard",
       "side": "enemy",
       "x": 8,
@@ -62,16 +71,25 @@
       "commands": [
         {
           "type": "objective",
-          "text": "Vaincre tous les pillards"
+          "text": {
+            "fr": "Vaincre tous les pillards",
+            "en": "Defeat all the raiders"
+          }
         },
         {
           "type": "message",
-          "text": "Maël : La brume se lève sur les îles. Des pillards campent sur la plage.",
+          "text": {
+            "fr": "Maël : La brume se lève sur les îles. Des pillards campent sur la plage.",
+            "en": "Maël: Mist is rising over the isles. Raiders are camped on the beach."
+          },
           "speaker": "mael"
         },
         {
           "type": "message",
-          "text": "Ysa : Nettoyons la plage avant de remonter vers leur repaire.",
+          "text": {
+            "fr": "Ysa : Nettoyons la plage avant de remonter vers leur repaire.",
+            "en": "Ysa: Let's clear the beach before heading up to their hideout."
+          },
           "speaker": "ysa"
         }
       ]
@@ -85,7 +103,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Maël : Un des leurs tombait déjà. Le capitaine saura que nous arrivons.",
+          "text": {
+            "fr": "Maël : Un des leurs tombait déjà. Le capitaine saura que nous arrivons.",
+            "en": "Maël: One of them has already fallen. The captain will know we are coming."
+          },
           "speaker": "mael"
         }
       ]
@@ -108,7 +129,10 @@
         },
         {
           "type": "message",
-          "text": "Ysa : Un canot dépose des renforts pillards sur la plage au nord !",
+          "text": {
+            "fr": "Ysa : Un canot dépose des renforts pillards sur la plage au nord !",
+            "en": "Ysa: A boat is dropping raider reinforcements on the northern beach!"
+          },
           "speaker": "ysa"
         }
       ]
@@ -129,7 +153,10 @@
   "reinforcements": [
     {
       "id": "pillard-renfort",
-      "name": "Pillard renfort",
+      "name": {
+        "fr": "Pillard renfort",
+        "en": "Raider reinforcement"
+      },
       "class": "pillard",
       "side": "enemy",
       "x": 2,

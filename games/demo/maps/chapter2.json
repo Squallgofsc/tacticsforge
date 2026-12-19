@@ -1,5 +1,8 @@
 {
-  "name": "Chapitre 2 : Le Repaire du Chef",
+  "name": {
+    "fr": "Chapitre 2 : Le Repaire du Chef",
+    "en": "Chapter 2: The Chief's Hideout"
+  },
   "width": 12,
   "height": 8,
   "rows": [
@@ -20,7 +23,10 @@
   "reinforcements": [
     {
       "id": "brigand-6",
-      "name": "Renfort brigand",
+      "name": {
+        "fr": "Renfort brigand",
+        "en": "Brigand reinforcement"
+      },
       "class": "brigand",
       "side": "enemy",
       "x": 11,
@@ -29,7 +35,10 @@
     },
     {
       "id": "brigand-7",
-      "name": "Embusqué brigand",
+      "name": {
+        "fr": "Embusqué brigand",
+        "en": "Hidden brigand"
+      },
       "class": "brigand",
       "side": "enemy",
       "x": 0,
@@ -96,16 +105,25 @@
       "commands": [
         {
           "type": "objective",
-          "text": "Vaincre le chef brigand"
+          "text": {
+            "fr": "Vaincre le chef brigand",
+            "en": "Defeat the brigand chief"
+          }
         },
         {
           "type": "message",
-          "text": "Sir Roland : Voilà le repaire. Gros Malo, le chef de la bande, nous attend.",
+          "text": {
+            "fr": "Sir Roland : Voilà le repaire. Gros Malo, le chef de la bande, nous attend.",
+            "en": "Sir Roland: There is the hideout. Gros Malo, leader of the band, is waiting for us."
+          },
           "speaker": "sir-roland"
         },
         {
           "type": "message",
-          "text": "Ela : Seul leur chef compte. Abattez-le et la bande se dispersera.",
+          "text": {
+            "fr": "Ela : Seul leur chef compte. Abattez-le et la bande se dispersera.",
+            "en": "Ela: Only their leader matters. Strike him down and the band will scatter."
+          },
           "speaker": "ela"
         }
       ]
@@ -119,7 +137,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Ela : Des cris à l'ouest ! Des renforts brigands débouchent dans la vallée !",
+          "text": {
+            "fr": "Ela : Des cris à l'ouest ! Des renforts brigands débouchent dans la vallée !",
+            "en": "Ela: Shouts from the west! Brigand reinforcements are pouring into the valley!"
+          },
           "speaker": "ela"
         },
         {
@@ -137,7 +158,10 @@
       "commands": [
         {
           "type": "message",
-          "text": "Gros Malo : Vous croyez vraiment m'atteindre jusqu'ici ?",
+          "text": {
+            "fr": "Gros Malo : Vous croyez vraiment m'atteindre jusqu'ici ?",
+            "en": "Gros Malo: You really think you can reach me here?"
+          },
           "speaker": "chef-brigand"
         }
       ]
@@ -156,7 +180,10 @@
         },
         {
           "type": "message",
-          "text": "Sir Roland : C'est fini. La vallée est libre.",
+          "text": {
+            "fr": "Sir Roland : C'est fini. La vallée est libre.",
+            "en": "Sir Roland: It is over. The valley is free."
+          },
           "speaker": "sir-roland"
         }
       ]

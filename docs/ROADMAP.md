@@ -101,6 +101,7 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Campagnes non linéaires : commande `goToChapter` vers une carte nommée, avec validation des références
 - [x] Générique de fin : lignes de crédits affichées sur l'écran de victoire final (`credits` dans `game.json`)
 - [x] Position des messages : `top` ou `bottom` pour `message` et `choice`
+- [x] Contenus multilingues : champ `languages` (1 à 5 langues par jeu), objets de traduction inline pour la narration et la base de données, détection de la langue du navigateur, bouton de cycle, repli sur la langue par défaut avec erreur console, traduction automatique via l'API Translator du navigateur dans l'éditeur ; démo et exemple bilingues fr/en
 
 Item A11 du rapport (fusion d'unités/monture) volontairement reporté après la v1.0.
 

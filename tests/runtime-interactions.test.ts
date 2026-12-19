@@ -32,7 +32,7 @@ function setup() {
   const engine = new GameEngine(game, maps, "chapter1");
   const root = document.createElement("div");
   document.body.append(root);
-  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/", locale: "fr" });
+  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/", locale: "fr", contentLocale: "fr" });
   const canvas = root.querySelector("canvas")!;
   const cssWidth = canvas.width * 2;
   canvas.getBoundingClientRect = () =>

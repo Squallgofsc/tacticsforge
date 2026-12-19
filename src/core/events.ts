@@ -1,11 +1,12 @@
 import type { GameEngine } from "./engine";
+import { defaultText, type LocalizedText } from "./localized";
 import type { ConditionDef, EventCommand, EventCondition, MapEvent, TriggerDef, VariableValue } from "./types";
 import type { PluginRuntime } from "../plugins/api";
 import { checkKeys, fail, int, isObject, oneOf, ref, str } from "./validate";
 
 export interface RunnerSave {
   variables: Record<string, VariableValue>;
-  objective: string;
+  objective: LocalizedText;
   firedEvents: string[];
 }
 
@@ -92,14 +93,31 @@ export function evaluateEventConditions(engine: GameEngine, variables: Record<st
   return conditions.every((condition) => evaluateEventCondition(engine, variables, condition));
 }
 
-function loadCommands(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand[] {
-  if (!Array.isArray(raw)) fail(path, `expected an array of commands`);
-  return raw.map((entry, i) => loadCommand(entry, `${path}[${i}]`, unitIds, customTypes));
+function localizedOption(value: unknown, path: string, languages: string[]): LocalizedText {
+  if (typeof value === "string") {
+    if (value.length === 0) fail(path, `expected a non-empty string or a language object`);
+    return value;
+  }
+  if (!isObject(value)) fail(path, `expected a string or an object of language -> text`);
+  const entries = Object.entries(value);
+  if (entries.length === 0) fail(path, `must contain at least one language`);
+  const out: Record<string, string> = {};
+  for (const [lang, text] of entries) {
+    if (!languages.includes(lang)) fail(path, `"${lang}" is not a declared language (expected one of ${languages.join(", ")})`);
+    if (typeof text !== "string" || text.length === 0) fail(path, `"${lang}" must be a non-empty string`);
+    out[lang] = text;
+  }
+  return out;
 }
 
-function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand {
+function loadCommands(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[], languages: string[]): EventCommand[] {
+  if (!Array.isArray(raw)) fail(path, `expected an array of commands`);
+  return raw.map((entry, i) => loadCommand(entry, `${path}[${i}]`, unitIds, customTypes, languages));
+}
+
+function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[], languages: string[]): EventCommand {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return loadCommandBase(raw, path, unitIds, customTypes);
+    return loadCommandBase(raw, path, unitIds, customTypes, languages);
   }
   const copy = { ...(raw as Record<string, unknown>) };
   let when: EventCondition[] | undefined;
@@ -107,12 +125,12 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
     when = loadEventConditions(copy["when"], `${path}: when`, unitIds);
     delete copy["when"];
   }
-  const command = loadCommandBase(copy, path, unitIds, customTypes);
+  const command = loadCommandBase(copy, path, unitIds, customTypes, languages);
   if (when) command.when = when;
   return command;
 }
 
-function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand {
+function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[], languages: string[]): EventCommand {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail(path, "expected a command object");
   const obj = raw as Record<string, unknown>;
   const declaredType = typeof obj["type"] === "string" ? obj["type"] : "";
@@ -131,7 +149,7 @@ function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, custo
   const type = declaredType;
   if (type === "message") {
     checkKeys(obj, ["type", "text", "speaker", "position"], path);
-    const command: EventCommand = { type, text: str(obj, "text", path) };
+    const command: EventCommand = { type, text: localizedOption(obj["text"], `${path}: text`, languages) };
     if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
     if ("position" in obj) command.position = oneOf(obj, "position", path, ["top", "bottom"]) as "top" | "bottom";
     return command;
@@ -139,14 +157,11 @@ function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, custo
   if (type === "choice") {
     checkKeys(obj, ["type", "text", "options", "variable", "speaker", "position"], path);
     const options = obj["options"];
-    if (!Array.isArray(options) || options.length < 2) fail(path, `"options" must be an array of at least 2 strings`);
-    options.forEach((option, i) => {
-      if (typeof option !== "string" || option.length === 0) fail(path, `"options"[${i}] must be a non-empty string`);
-    });
+    if (!Array.isArray(options) || options.length < 2) fail(path, `"options" must be an array of at least 2 entries`);
     const command: EventCommand = {
       type,
-      text: str(obj, "text", path),
-      options: options as string[],
+      text: localizedOption(obj["text"], `${path}: text`, languages),
+      options: options.map((option, i) => localizedOption(option, `${path}: options[${i}]`, languages)),
       variable: str(obj, "variable", path),
     };
     if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
@@ -168,9 +183,9 @@ function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, custo
   if (type === "if") {
     checkKeys(obj, ["type", "condition", "then", "else"], path);
     const condition = loadCondition(obj["condition"], `${path}: condition`);
-    const then = loadCommands(obj["then"], `${path}: then`, unitIds, customTypes);
+    const then = loadCommands(obj["then"], `${path}: then`, unitIds, customTypes, languages);
     const command: EventCommand = { type, condition, then };
-    if ("else" in obj) command.else = loadCommands(obj["else"], `${path}: else`, unitIds, customTypes);
+    if ("else" in obj) command.else = loadCommands(obj["else"], `${path}: else`, unitIds, customTypes, languages);
     return command;
   }
   if (type === "promote") {
@@ -185,7 +200,7 @@ function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, custo
   }
   if (type === "objective") {
     checkKeys(obj, ["type", "text"], path);
-    return { type, text: str(obj, "text", path) };
+    return { type, text: localizedOption(obj["text"], `${path}: text`, languages) };
   }
   if (type === "nextChapter") {
     checkKeys(obj, ["type"], path);
@@ -224,7 +239,7 @@ function levenshteinDistance(a: string, b: string): number {
   return prev[b.length];
 }
 
-export function loadEvents(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[] = []): MapEvent[] {
+export function loadEvents(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[] = [], languages: string[] = ["fr"]): MapEvent[] {
   if (!Array.isArray(raw)) fail(path, `expected an array of events`);
   const events = raw.map((entry, i) => {
     const eventPath = `${path}[${i}]`;
@@ -233,7 +248,7 @@ export function loadEvents(raw: unknown, path: string, unitIds: Set<string>, cus
     const event: MapEvent = {
       id: str(obj, "id", eventPath),
       trigger: loadTrigger(obj["trigger"], `${eventPath}: trigger`, unitIds),
-      commands: loadCommands(obj["commands"], `${eventPath}: commands`, unitIds, customTypes),
+      commands: loadCommands(obj["commands"], `${eventPath}: commands`, unitIds, customTypes, languages),
     };
     if ("conditions" in obj) event.conditions = loadEventConditions(obj["conditions"], `${eventPath}: conditions`, unitIds);
     return event;
@@ -288,14 +303,14 @@ export function triggerMatches(def: TriggerDef, trigger: TriggerDef): boolean {
 }
 
 export interface EventUI {
-  showMessage(text: string, portrait?: string, position?: "top" | "bottom"): Promise<void>;
-  showChoice(text: string, options: string[], portrait?: string, position?: "top" | "bottom"): Promise<number>;
+  showMessage(text: LocalizedText, portrait?: string, position?: "top" | "bottom"): Promise<void>;
+  showChoice(text: LocalizedText, options: LocalizedText[], portrait?: string, position?: "top" | "bottom"): Promise<number>;
   shake?(duration: number, strength: number): void;
 }
 
 export class EventRunner {
   variables: Record<string, VariableValue> = {};
-  objective = "";
+  objective: LocalizedText = "";
   private firedEvents = new Set<string>();
 
   constructor(
@@ -367,7 +382,7 @@ export class EventRunner {
         await this.ui.showMessage(command.text, this.portraitOf(command.speaker), command.position);
       } else if (command.type === "choice") {
         const index = await this.ui.showChoice(command.text, command.options, this.portraitOf(command.speaker), command.position);
-        this.variables[command.variable] = command.options[index];
+        this.variables[command.variable] = defaultText(command.options[index]);
       } else if (command.type === "setVariable") {
         this.variables[command.name] = command.value;
       } else if (command.type === "addVariable") {

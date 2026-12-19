@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveText } from "../src/core/localized";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner, type EventUI, loadEvents, validateEventMapRefs } from "../src/core/events";
 import { loadGame } from "../src/core/load";
@@ -298,7 +299,7 @@ describe("phase 11.5 — event conditions", () => {
       },
     ]);
     const log: string[] = [];
-    const ui: EventUI = { showMessage: async (text) => void log.push(text), showChoice: async () => 0 };
+    const ui: EventUI = { showMessage: async (text) => void log.push(resolveText(text)), showChoice: async () => 0 };
     const runner = new EventRunner(engine, engine.map.events, ui);
     await runner.fire({ kind: "mapStart" });
     expect(runner.variables["step"]).toBe(1);
