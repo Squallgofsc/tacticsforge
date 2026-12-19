@@ -105,10 +105,38 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 
 Item A11 du rapport (fusion d'unités/monture) volontairement reporté après la v1.0.
 
-## Phase 12 — Desktop et v1.0 (à venir)
-- [ ] Binaires Tauri 2 compilés par CI : installateur Windows (.exe/.msi) + paquet Linux (.deb/.AppImage) + application macOS (.app/.dmg, Intel et Apple Silicon)
-- [ ] Binaires non signés : ni certificat Windows, ni notarisation macOS — Gatekeeper demandera une confirmation (clic droit → Ouvrir) au premier lancement sur macOS
-- [ ] Attachement automatique des binaires desktop aux releases
-- [ ] Vérification CI du cœur Rust (cargo check) à chaque pull request
-- [ ] Campagne de tests et corrections
+## Phase 12 — Desktop et v1.0 (livré — v0.7)
+- [x] Binaires Tauri 2 compilés par CI : installateur Windows (.exe/.msi) + paquets Linux (.deb/.AppImage/.rpm) + application macOS (.app/.dmg, cible universelle Intel et Apple Silicon)
+- [x] Binaires non signés : ni certificat Windows, ni notarisation macOS — Gatekeeper demandera une confirmation (clic droit → Ouvrir) au premier lancement sur macOS
+- [x] Attachement automatique des binaires desktop aux releases
+- [x] Vérification CI du cœur Rust (cargo check) à chaque pull request
+- [ ] Campagne de tests et corrections (playtests v0.7.0 en cours)
 - [ ] Release v1.0.0
+
+## Pistes v1.x — inspirées de SRPG Studio EX (rapport comparatif 2026)
+
+SRPG Studio EX (sortie prévue novembre 2027) confirme un principe à respecter pour toute évolution : **« ce qui fonctionnait avant doit continuer à fonctionner »** — toute extension v1.x devra rester rétro-compatible avec les jeux créés en v0.x.
+
+### Gains rapides
+- [ ] Boutiques bonus sur les cartes (achat optionnel après un combat, en complément de la boutique de préparation)
+- [ ] BGM continu entre les chapitres (option par campagne : la musique ne redémarre pas à chaque carte)
+- [ ] Armement restreint par terrain (champ optionnel par arme : terrains autorisés/interdits)
+- [ ] Niveaux ennemis dynamiques (option de spawn : moyenne ou maximum des niveaux des unités joueurs)
+- [ ] Option par carte de désactivation du passage de tour (combats importants non skippables)
+- [ ] Option plein écran explicite dans l'interface (bouton + touche dédiée), documentée aussi pour les builds desktop
+- [ ] Sauvegarde des logs datés (journal de debug exportable)
+
+### Effort moyen
+- [ ] Battle layout : personnalisation des écrans de combat (disposition, tailles, fonds)
+- [ ] Effets d'ambiance sur les cartes : couches de rendu « fond de carte » (ciel, dégradés) et « surcouche » (météo : neige, pluie, brise), configurables par carte — équivalent des shaders backdrop/overlay d'EX
+- [ ] Compétence de vol d'objet et compétence « rejouer son tour » (Encore), plus objets équivalents
+- [ ] États de suivi : une unité liée suit automatiquement son leader
+- [ ] Débûts post-combat : messages conditionnels après une bataille
+
+### Long terme
+- [ ] Tuiles et sprites à taille variable (48×48, haute résolution) — moteur de rendu indépendant de la taille de tuile
+- [ ] Animations de mort et d'agenouillement complètes (plus de 3 frames) à la place du fondu actuel
+- [ ] Hub d'assets communautaire (équivalent SRPG World) : catalogue d'assets CC0 vérifiés avec traçabilité
+- [ ] Audio multilingue : pistes de voix par langue en plus du texte
+
+Item A11 du rapport SRPG Studio (fusion d'unités/monture) reste reporté et rejoindra la file v1.x.
