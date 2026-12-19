@@ -1,5 +1,8 @@
 {
-  "name": "Le repaire de la falaise",
+  "name": {
+    "fr": "Le repaire de la falaise",
+    "en": "The Cliff Hideout"
+  },
   "width": 11,
   "height": 7,
   "rows": [
@@ -30,7 +33,10 @@
     },
     {
       "id": "pillard-3",
-      "name": "Pillard",
+      "name": {
+        "fr": "Pillard",
+        "en": "Raider"
+      },
       "class": "pillard",
       "side": "enemy",
       "x": 6,
@@ -38,7 +44,10 @@
     },
     {
       "id": "pillard-4",
-      "name": "Pillard",
+      "name": {
+        "fr": "Pillard",
+        "en": "Raider"
+      },
       "class": "pillard",
       "side": "enemy",
       "x": 8,
@@ -46,7 +55,10 @@
     },
     {
       "id": "capitaine-brume",
-      "name": "Capitaine Brume",
+      "name": {
+        "fr": "Capitaine Brume",
+        "en": "Captain Mist"
+      },
       "class": "capitaine",
       "side": "enemy",
       "x": 9,
@@ -66,16 +78,25 @@
       "commands": [
         {
           "type": "objective",
-          "text": "Vaincre le Capitaine Brume"
+          "text": {
+            "fr": "Vaincre le Capitaine Brume",
+            "en": "Defeat Captain Mist"
+          }
         },
         {
           "type": "message",
-          "text": "Capitaine Brume : Alors c'est vous qui semez la trouille dans mes rangs ?",
+          "text": {
+            "fr": "Capitaine Brume : Alors c'est vous qui semez la trouille dans mes rangs ?",
+            "en": "Captain Mist: So it is you who spread fear through my ranks?"
+          },
           "speaker": "capitaine-brume"
         },
         {
           "type": "message",
-          "text": "Maël : Ton règne de brume s'arrête ici. En avant !",
+          "text": {
+            "fr": "Maël : Ton règne de brume s'arrête ici. En avant !",
+            "en": "Maël: Your reign of mist ends here. Forward!"
+          },
           "speaker": "mael"
         }
       ]
@@ -89,10 +110,18 @@
       "commands": [
         {
           "type": "message",
-          "text": "Ysa : Le capitaine est tombé ! Les îles sont libres.",
+          "text": {
+            "fr": "Ysa : Le capitaine est tombé ! Les îles sont libres.",
+            "en": "Ysa: The captain has fallen! The isles are free."
+          },
           "speaker": "ysa"
         }
       ]
     }
-  ]
+  ],
+  "loseCondition": {
+    "kind": "turnsOver",
+    "turns": 30
+  },
+  "clearPoints": 80
 }

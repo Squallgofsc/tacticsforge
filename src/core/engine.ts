@@ -1,6 +1,6 @@
 import { canCounter, computeDamage } from "./combat";
 import { manhattan, reachableTiles } from "./grid";
-import type { ClassDef, GameDef, ItemDef, MapDef, TerrainDef, UnitState } from "./types";
+import type { ClassDef, GameDef, GrowthDef, ItemDef, MapDef, MotionType, ReinforcementSpawn, TerrainDef, UnitSpawn, UnitState } from "./types";
 import type { GameState } from "./types";
 
 export interface UnitSave {
@@ -18,6 +18,8 @@ export interface UnitSave {
   xp?: number;
   xpTotal?: number;
   bonus?: { maxHp: number; attack: number; defense: number };
+  xpRate?: number;
+  growthOverride?: GrowthDef;
 }
 
 export const LEVEL_CAP = 10;
@@ -37,11 +39,20 @@ export interface XpRecord {
   amount: number;
 }
 
+export interface BattleRecord {
+  attackerId: string;
+  targetId: string;
+  motion: MotionType;
+}
+
 export interface EngineSave {
   currentMapId: string;
   turn: number;
   state: GameState;
   battles: Record<string, UnitSave[]>;
+  points?: number;
+  chapterOverride?: string | null;
+  spawned?: Record<string, string[]>;
 }
 
 interface MoveRecord {
@@ -77,38 +88,51 @@ export class GameEngine {
   private previewThreat = new Set<string>();
   private fogOn = false;
   private visibleTiles = new Set<string>();
+  private points: number;
+  private chapterOverride: string | null = null;
+  private pendingReinforcements = new Map<string, ReinforcementSpawn[]>();
+  private spawnedReinforcements = new Map<string, Set<string>>();
+  private mapXp = new Map<string, number>();
+  private battleLog: BattleRecord[] = [];
   private random: () => number;
 
   constructor(game: GameDef, maps: MapDef[], startMapId?: string, random: () => number = Math.random) {
     this.game = game;
     this.maps = maps;
     this.random = random;
+    this.points = game.startPoints ?? 0;
     for (const map of maps) {
-      const units = map.units.map((spawn) => {
-        const cls = this.classOf(spawn.class);
-        const itemIds = spawn.items ?? cls.items ?? [];
-        return {
-          id: spawn.id,
-          name: spawn.name,
-          classId: spawn.class,
-          side: spawn.side,
-          x: spawn.x,
-          y: spawn.y,
-          hp: cls.maxHp,
-          acted: false,
-          moved: false,
-          items: itemIds.map((id) => ({ id, uses: this.initialUses(id) })),
-          skillUsed: false,
-          promoted: false,
-          level: 1,
-          xp: 0,
-          xpTotal: 0,
-          bonus: { maxHp: 0, attack: 0, defense: 0 },
-        };
-      });
+      const units = map.units.map((spawn) => this.createUnitState(spawn));
       this.battles.set(map.id, { map, units });
+      this.pendingReinforcements.set(map.id, [...(map.reinforcements ?? [])]);
+      this.spawnedReinforcements.set(map.id, new Set());
     }
     this.currentMapId = startMapId ?? maps[0].id;
+  }
+
+  private createUnitState(spawn: UnitSpawn): UnitState {
+    const cls = this.classOf(spawn.class);
+    const itemIds = spawn.items ?? cls.items ?? [];
+    return {
+      id: spawn.id,
+      name: spawn.name,
+      classId: spawn.class,
+      side: spawn.side,
+      x: spawn.x,
+      y: spawn.y,
+      hp: cls.maxHp,
+      acted: false,
+      moved: false,
+      items: itemIds.map((id) => ({ id, uses: this.initialUses(id) })),
+      skillUsed: false,
+      promoted: false,
+      level: spawn.level ?? 1,
+      xp: spawn.xp ?? 0,
+      xpTotal: spawn.xp ?? 0,
+      bonus: { maxHp: 0, attack: 0, defense: 0 },
+      xpRate: spawn.xpRate,
+      growthOverride: spawn.growth,
+    };
   }
 
   private initialUses(itemId: string): number {
@@ -362,9 +386,20 @@ export class GameEngine {
 
   canAttack(attacker: UnitState, target: UnitState): boolean {
     if (target.side === attacker.side || target.hp <= 0) return false;
+    if (attacker.side === "player" && target.side === "npc") return false;
     const cls = this.classOf(attacker.classId);
     const distance = this.attackDistance(attacker, target);
     return distance >= cls.minRange && distance <= cls.maxRange;
+  }
+
+  motionOf(unit: UnitState): MotionType {
+    let best: ItemDef | undefined;
+    for (const slot of unit.items) {
+      const item = this.itemOf(slot.id);
+      if (item?.kind !== "weapon") continue;
+      if (!best || (item.attack ?? 0) > (best.attack ?? 0)) best = item;
+    }
+    return best?.motion ?? "slash";
   }
 
   attack(attackerId: string, targetId: string): void {
@@ -376,7 +411,7 @@ export class GameEngine {
     this.pendingMove = null;
     this.clearSelection();
     this.computeFog();
-    this.checkOutcome();
+    this.updateOutcome();
   }
 
   canUseSkill(unit: UnitState): boolean {
@@ -404,7 +439,7 @@ export class GameEngine {
     this.pendingMove = null;
     this.clearSelection();
     this.computeFog();
-    this.checkOutcome();
+    this.updateOutcome();
   }
 
   useItem(unitId: string, itemId: string): void {
@@ -440,7 +475,8 @@ export class GameEngine {
     unit.hp = Math.max(1, Math.round(ratio * this.maxHpOf(unit)));
   }
 
-  private performAttack(attacker: UnitState, target: UnitState, bonus = 0): void {
+  private performAttack(attacker: UnitState, target: UnitState, bonus = 0, motion: MotionType = this.motionOf(attacker)): void {
+    this.battleLog.push({ attackerId: attacker.id, targetId: target.id, motion });
     this.hitLog.push(target.id);
     target.hp = Math.max(
       0,
@@ -467,9 +503,11 @@ export class GameEngine {
       unit.xp = 0;
       return;
     }
-    unit.xp += amount;
-    unit.xpTotal += amount;
-    this.xpLog.push({ id: unit.id, amount });
+    const scaled = Math.max(1, Math.round((amount * (unit.xpRate ?? 100)) / 100));
+    unit.xp += scaled;
+    unit.xpTotal += scaled;
+    this.xpLog.push({ id: unit.id, amount: scaled });
+    this.mapXp.set(unit.id, (this.mapXp.get(unit.id) ?? 0) + scaled);
     while (unit.xp >= XP_PER_LEVEL && unit.level < LEVEL_CAP) {
       unit.xp -= XP_PER_LEVEL;
       this.levelUp(unit);
@@ -480,7 +518,7 @@ export class GameEngine {
   private levelUp(unit: UnitState): void {
     const from = unit.level;
     unit.level += 1;
-    const growth = this.classOf(unit.classId).growth ?? {};
+    const growth = unit.growthOverride ?? this.classOf(unit.classId).growth ?? {};
     const gains: string[] = [];
     const hpGain = growth.maxHp !== undefined && this.random() * 100 < growth.maxHp;
     const attackGain = growth.attack !== undefined && this.random() * 100 < growth.attack;
@@ -544,15 +582,31 @@ export class GameEngine {
         xp: unit.xp,
         xpTotal: unit.xpTotal,
         bonus: { ...unit.bonus },
+        xpRate: unit.xpRate,
+        growthOverride: unit.growthOverride ? { ...unit.growthOverride } : undefined,
       }));
     }
-    return { currentMapId: this.currentMapId, turn: this.turn, state: this.state, battles };
+    const spawned: Record<string, string[]> = {};
+    for (const [mapId, ids] of this.spawnedReinforcements) {
+      if (ids.size > 0) spawned[mapId] = [...ids];
+    }
+    return {
+      currentMapId: this.currentMapId,
+      turn: this.turn,
+      state: this.state,
+      battles,
+      points: this.points,
+      chapterOverride: this.chapterOverride,
+      ...(Object.keys(spawned).length > 0 ? { spawned } : {}),
+    };
   }
 
   importState(data: EngineSave): void {
     this.currentMapId = data.currentMapId;
     this.turn = data.turn;
     this.state = data.state;
+    this.points = data.points ?? this.game.startPoints ?? 0;
+    this.chapterOverride = data.chapterOverride ?? null;
     this.clearSelection();
     for (const [mapId, savedUnits] of Object.entries(data.battles)) {
       const battle = this.battles.get(mapId);
@@ -573,6 +627,18 @@ export class GameEngine {
         unit.xp = saved.xp ?? 0;
         unit.xpTotal = saved.xpTotal ?? 0;
         unit.bonus = saved.bonus ?? { maxHp: 0, attack: 0, defense: 0 };
+        unit.xpRate = saved.xpRate;
+        unit.growthOverride = saved.growthOverride ? { ...saved.growthOverride } : undefined;
+      }
+    }
+    for (const [mapId, ids] of Object.entries(data.spawned ?? {})) {
+      const spawnedSet = this.spawnedReinforcements.get(mapId);
+      const pending = this.pendingReinforcements.get(mapId);
+      if (!spawnedSet || !pending) continue;
+      for (const id of ids) {
+        spawnedSet.add(id);
+        const index = pending.findIndex((spawn) => spawn.id === id);
+        if (index !== -1) pending.splice(index, 1);
       }
     }
     this.deaths = [];
@@ -580,6 +646,8 @@ export class GameEngine {
     this.hitLog = [];
     this.levelLog = [];
     this.xpLog = [];
+    this.mapXp.clear();
+    this.battleLog = [];
     this.pendingMove = null;
     this.computeFog();
   }
@@ -590,6 +658,65 @@ export class GameEngine {
     unit.acted = true;
     this.pendingMove = null;
     this.clearSelection();
+    this.updateOutcome();
+  }
+
+  get pointsBalance(): number {
+    return this.points;
+  }
+
+  awardPoints(amount: number): void {
+    this.points = Math.max(0, this.points + amount);
+  }
+
+  buyItem(unitId: string, itemId: string): boolean {
+    const entry = (this.map.shop ?? []).find((s) => s.item === itemId);
+    const unit = this.unitById(unitId);
+    if (!entry || !unit || unit.side !== "player" || this.points < entry.price) return false;
+    this.points -= entry.price;
+    this.giveItem(unitId, itemId);
+    return true;
+  }
+
+  goToChapter(mapId: string): void {
+    if (!this.maps.some((m) => m.id === mapId)) return;
+    if (mapId === this.currentMapId) return;
+    this.chapterOverride = mapId;
+    this.state = "chapterComplete";
+  }
+
+  spawnUnit(unitId: string): boolean {
+    const pending = this.pendingReinforcements.get(this.currentMapId);
+    if (!pending) return false;
+    const index = pending.findIndex((spawn) => spawn.id === unitId);
+    if (index === -1) return false;
+    const [spawn] = pending.splice(index, 1);
+    this.spawnedReinforcements.get(this.currentMapId)!.add(unitId);
+    this.units.push(this.createUnitState(spawn));
+    this.computeFog();
+    return true;
+  }
+
+  private spawnReinforcements(turn: number): void {
+    const pending = this.pendingReinforcements.get(this.currentMapId);
+    if (!pending || pending.length === 0) return;
+    const due = pending.filter((spawn) => spawn.turn === turn);
+    if (due.length === 0) return;
+    this.pendingReinforcements.set(this.currentMapId, pending.filter((spawn) => spawn.turn !== turn));
+    const spawned = this.spawnedReinforcements.get(this.currentMapId)!;
+    for (const spawn of due) {
+      spawned.add(spawn.id);
+      this.units.push(this.createUnitState(spawn));
+    }
+    this.computeFog();
+  }
+
+  mapXpEntries(): Array<{ id: string; amount: number }> {
+    return [...this.mapXp.entries()].map(([id, amount]) => ({ id, amount }));
+  }
+
+  drainBattles(): BattleRecord[] {
+    return this.battleLog.splice(0);
   }
 
   endTurn(): void {
@@ -604,9 +731,11 @@ export class GameEngine {
     this.enemyTurn();
     if (this.state === "enemyPhase") {
       this.turn += 1;
+      this.spawnReinforcements(this.turn);
       this.state = "playerPhase";
     }
     this.computeFog();
+    this.updateOutcome();
   }
 
   private enemyTurn(): void {
@@ -658,7 +787,7 @@ export class GameEngine {
         enemy.x = best.x;
         enemy.y = best.y;
         this.performAttack(enemy, best.target);
-        this.checkOutcome();
+        this.updateOutcome();
         if (this.state !== "enemyPhase") return;
         continue;
       }
@@ -691,6 +820,7 @@ export class GameEngine {
   }
 
   get nextChapterId(): string | null {
+    if (this.chapterOverride) return this.chapterOverride;
     const chapters = this.game.chapters;
     if (!chapters) return null;
     const index = chapters.indexOf(this.currentMapId);
@@ -733,27 +863,61 @@ export class GameEngine {
     this.hitLog = [];
     this.levelLog = [];
     this.xpLog = [];
+    this.mapXp.clear();
+    this.battleLog = [];
+    this.chapterOverride = null;
     this.computeFog();
     return true;
   }
 
   private winConditionMet(): boolean {
     const condition = this.map.winCondition;
-    if (condition?.kind === "boss") {
+    if (!condition) return !this.units.some((u) => u.side === "enemy" && u.hp > 0);
+    if (condition.kind === "boss") {
       const boss = this.unitById(condition.unit);
       return !boss || boss.hp <= 0;
+    }
+    if (condition.kind === "survive" || condition.kind === "defend") {
+      return this.turn > condition.turns;
+    }
+    if (condition.kind === "escape") {
+      if (this.pendingMove?.unitId === condition.unit) return false;
+      const unit = this.unitById(condition.unit);
+      return unit !== undefined && unit.hp > 0 && unit.x === condition.x && unit.y === condition.y;
     }
     return !this.units.some((u) => u.side === "enemy" && u.hp > 0);
   }
 
-  private checkOutcome(): void {
+  updateOutcome(): void {
     const playersAlive = this.units.some((u) => u.side === "player" && u.hp > 0);
     if (!playersAlive) {
       this.state = "defeat";
       return;
     }
+    const defend = this.map.winCondition?.kind === "defend" ? this.map.winCondition : null;
+    if (defend) {
+      const guard = this.unitById(defend.unit);
+      if (!guard || guard.hp <= 0) {
+        this.state = "defeat";
+        return;
+      }
+    }
+    const lose = this.map.loseCondition;
+    if (lose?.kind === "unitDead") {
+      const unit = this.unitById(lose.unit);
+      if (!unit || unit.hp <= 0) {
+        this.state = "defeat";
+        return;
+      }
+    }
+    if (lose?.kind === "turnsOver" && this.turn > lose.turns) {
+      this.state = "defeat";
+      return;
+    }
     if (this.winConditionMet()) {
-      this.state = this.nextChapterId ? "chapterComplete" : "victory";
+      const next = this.nextChapterId ? "chapterComplete" : "victory";
+      if (this.state !== next) this.points += this.map.clearPoints ?? 0;
+      this.state = next;
     }
   }
 }

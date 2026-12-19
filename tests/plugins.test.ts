@@ -60,8 +60,8 @@ describe("custom event commands", () => {
 
   it("rejects an undeclared custom command type", () => {
     const engine = demoEngine();
-    const raw = [{ id: "c", trigger: { kind: "mapStart" }, commands: [{ type: "shake" }] }];
-    expect(() => loadEvents(raw, "test", new Set(engine.units.map((u) => u.id)))).toThrowError(/unknown command type "shake"/);
+    const raw = [{ id: "c", trigger: { kind: "mapStart" }, commands: [{ type: "teleport" }] }];
+    expect(() => loadEvents(raw, "test", new Set(engine.units.map((u) => u.id)))).toThrowError(/unknown command type "teleport"/);
   });
 
   it("throws at runtime when no plugin handles the declared custom command", async () => {

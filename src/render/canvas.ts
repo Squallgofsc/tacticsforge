@@ -1,4 +1,5 @@
 import { Animator } from "./anim";
+import { defaultText } from "../core/localized";
 import type { GameEngine } from "../core/engine";
 import type { UnitState } from "../core/types";
 import { requestSprite, resolveAsset, spriteAt } from "./sprites";
@@ -10,6 +11,8 @@ export interface RenderOptions {
   onSpriteLoad?: () => void;
   animator?: Animator;
   now?: number;
+  shakeStrength?: number;
+  cursor?: { x: number; y: number };
 }
 
 export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: RenderOptions = {}): void {
@@ -21,6 +24,11 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
+  const shakeStrength = options.shakeStrength ?? 0;
+  if (shakeStrength > 0) {
+    ctx.save();
+    ctx.translate((Math.random() * 2 - 1) * shakeStrength, (Math.random() * 2 - 1) * shakeStrength);
+  }
   const reload = options.onSpriteLoad ?? ((): void => undefined);
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
@@ -105,6 +113,61 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
       }
     }
   }
+  if (options.animator) {
+    drawAttackEffects(ctx, engine, options);
+  }
+  if (options.cursor) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(options.cursor.x * TILE + 2.5, options.cursor.y * TILE + 2.5, TILE - 5, TILE - 5);
+    ctx.setLineDash([]);
+  }
+  if (shakeStrength > 0) ctx.restore();
+}
+
+function drawAttackEffects(ctx: CanvasRenderingContext2D, engine: GameEngine, options: RenderOptions): void {
+  const now = options.now ?? 0;
+  for (const effect of options.animator!.activeEffects(now)) {
+    const from = engine.unitById(effect.fromId);
+    const to = engine.unitById(effect.toId);
+    if (!from || !to || to.hp <= 0) continue;
+    const fx = (from.x + 0.5) * TILE;
+    const fy = (from.y + 0.5) * TILE;
+    const tx = (to.x + 0.5) * TILE;
+    const ty = (to.y + 0.5) * TILE;
+    const t = Math.min(1, (now - effect.start) / 360);
+    if (effect.motion === "shot") {
+      const px = fx + (tx - fx) * t;
+      const py = fy + (ty - fy) * t;
+      ctx.strokeStyle = "#e8e2d0";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.fillStyle = "#e8e2d0";
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (effect.motion === "magic") {
+      ctx.strokeStyle = `rgba(176, 124, 255, ${(1 - t).toFixed(3)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 6 + t * TILE * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.7 * (1 - t)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 2 + t * TILE * 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = `rgba(255, 213, 74, ${(1 - t).toFixed(3)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(tx, ty, TILE * 0.45, Math.PI * 0.15 + t * 2, Math.PI * 0.85 + t * 2);
+      ctx.stroke();
+    }
+  }
 }
 
 function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitState, options: RenderOptions = {}): void {
@@ -126,7 +189,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, engine: GameEngine, unit: UnitS
     ctx.font = `bold ${TILE * 0.34}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(cls.name[0] ?? "?", px + TILE / 2, py + TILE / 2 - 3);
+    ctx.fillText(defaultText(cls.name)[0] ?? "?", px + TILE / 2, py + TILE / 2 - 3);
   }
   const barWidth = TILE * 0.7;
   const barHeight = 5;

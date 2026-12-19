@@ -32,7 +32,7 @@ function setup() {
   const engine = new GameEngine(game, maps, "chapter1");
   const root = document.createElement("div");
   document.body.append(root);
-  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/", locale: "fr" });
+  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/", locale: "fr", contentLocale: "fr" });
   const canvas = root.querySelector("canvas")!;
   const cssWidth = canvas.width * 2;
   canvas.getBoundingClientRect = () =>
@@ -75,6 +75,11 @@ function setup() {
     if (!start) throw new Error("title screen start button not found");
     start.click();
     await sleep(150);
+    const begin = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Commencer le combat");
+    if (begin) {
+      begin.click();
+      await sleep(150);
+    }
   };
   return { engine, root, canvas, clickTile, button, clickButton, drainDialogs, startNewGame };
 }
@@ -239,5 +244,71 @@ describe("runtime interactions", () => {
     clickTile(11, 7);
     await sleep(150);
     expect(engine.selectedUnit).toBeNull();
+  });
+
+  it("shows the battle preparation screen and allows buying from the shop", async () => {
+    const { engine, root } = await setup();
+    const start = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Nouvelle partie");
+    if (!start) throw new Error("title screen start button not found");
+    start.click();
+    await sleep(150);
+    const prep = root.querySelector(".tf-prep") as HTMLElement;
+    expect(prep.hidden).toBe(false);
+    expect(document.body.textContent).toContain("Préparation de bataille");
+    expect(document.body.textContent).toContain("Points : 100");
+    const buy = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Acheter" && !b.disabled);
+    expect(buy).toBeDefined();
+    buy!.click();
+    await sleep(50);
+    expect(document.body.textContent).toContain("Points : 70");
+    const begin = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Commencer le combat");
+    if (!begin) throw new Error("prep start button not found");
+    begin.click();
+    await sleep(150);
+    expect(prep.hidden).toBe(true);
+    expect(engine.pointsBalance).toBe(70);
+    expect(engine.unitById("sir-roland")!.items.some((slot) => slot.id === "potion")).toBe(true);
+  });
+
+  it("locks manual saving outside the player phase", async () => {
+    const { engine, root, startNewGame } = await setup();
+    await startNewGame();
+    engine.state = "enemyPhase";
+    const alerts: string[] = [];
+    window.alert = (message: string) => alerts.push(message);
+    const saveBtn = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Sauvegarder");
+    saveBtn!.click();
+    await sleep(50);
+    expect(alerts.some((message) => message.includes("phase joueur"))).toBe(true);
+  });
+
+  it("has the fog of war already active during the intro sequence", async () => {
+    const { engine, root } = await setup();
+    const overlay = root.querySelector(".tf-title") as HTMLElement;
+    const checkbox = overlay.querySelector("input[type=checkbox]") as HTMLInputElement;
+    checkbox.checked = true;
+    const start = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Nouvelle partie");
+    if (!start) throw new Error("title screen start button not found");
+    start.click();
+    await sleep(30);
+    expect(engine.fog).toBe(true);
+    expect(engine.isTileVisible(9, 2)).toBe(false);
+  });
+
+  it("switches the whole static UI to English without reloading", async () => {
+    const { root } = await setup();
+    const langBtn = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "EN");
+    if (!langBtn) throw new Error("language button not found");
+    langBtn.click();
+    await sleep(50);
+    expect(Array.from(root.querySelectorAll("button")).some((b) => b.textContent === "Wait")).toBe(true);
+    expect(Array.from(root.querySelectorAll("button")).some((b) => b.textContent === "End turn")).toBe(true);
+    expect(Array.from(root.querySelectorAll("button")).some((b) => b.textContent === "Save")).toBe(true);
+    expect(Array.from(root.querySelectorAll("button")).some((b) => b.textContent === "Autosave: on")).toBe(true);
+    const overlay = root.querySelector(".tf-title") as HTMLElement;
+    expect(overlay.textContent).toContain("New game");
+    expect(overlay.textContent).toContain("Fog of war");
+    const status = root.querySelector(".tf-status") as HTMLElement;
+    expect(status.textContent).toContain("Turn 1");
   });
 });

@@ -6,6 +6,8 @@ import { SOUND_KEYS } from "../core/types";
 import { GameEngine } from "../core/engine";
 import { loadEvents } from "../core/events";
 import { loadGame } from "../core/load";
+import { defaultText, getContentLanguages, resolveText } from "../core/localized";
+import type { LocalizedText } from "../core/types";
 import { resolveAsset } from "../render/sprites";
 import { mountRuntime, type RuntimeHandle } from "../runtime/app";
 import { registerServiceWorker } from "../runtime/pwa";
@@ -144,6 +146,99 @@ function validate(): string | null {
   }
 }
 
+interface TranslatorLike {
+  create(options: { sourceLanguage: string; targetLanguage: string }): Promise<{ translate(text: string): Promise<string> }>;
+}
+
+async function autoTranslate(text: string, source: string, target: string): Promise<string | null> {
+  const ctor = (window as unknown as { Translator?: TranslatorLike }).Translator;
+  if (!ctor || typeof ctor.create !== "function") return null;
+  try {
+    const translator = await ctor.create({ sourceLanguage: source, targetLanguage: target });
+    return await translator.translate(text);
+  } catch {
+    return null;
+  }
+}
+
+function localizedTextEditor(value: LocalizedText, onChange: (next: LocalizedText) => void, hint: string): HTMLElement {
+  const wrap = document.createElement("span");
+  wrap.className = "tf-l10n";
+  const langs = getContentLanguages();
+  const base = document.createElement("input");
+  base.type = "text";
+  base.value = defaultText(value);
+  base.placeholder = hint;
+  base.title = `Langue par défaut : ${langs[0]}`;
+  const current: Record<string, string> = typeof value === "string" ? { [langs[0]]: value } : { ...value };
+  const emit = (): void => {
+    onChange(langs.length === 1 ? current[langs[0]] : { ...current });
+  };
+  base.addEventListener("change", () => {
+    current[langs[0]] = base.value;
+    emit();
+  });
+  wrap.append(base);
+  if (langs.length > 1) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Traductions";
+    details.append(summary);
+    for (const lang of langs.slice(1)) {
+      const line = document.createElement("div");
+      line.className = "tf-l10n-row";
+      const tag = document.createElement("code");
+      tag.textContent = lang;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = typeof value === "object" ? value[lang] ?? "" : "";
+      input.placeholder = lang;
+      const translateBtn = document.createElement("button");
+      translateBtn.textContent = "⇄";
+      translateBtn.type = "button";
+      translateBtn.title = `Traduction automatique (${langs[0]} → ${lang})`;
+      translateBtn.addEventListener("click", () => {
+        const source = base.value;
+        if (!source) return;
+        translateBtn.disabled = true;
+        void autoTranslate(source, langs[0], lang).then((result) => {
+          translateBtn.disabled = false;
+          if (result === null) {
+            alert("Traduction automatique indisponible dans ce navigateur (API Translator absente). Traduisez manuellement.");
+            return;
+          }
+          input.value = result;
+          current[lang] = result;
+          emit();
+        });
+      });
+      input.addEventListener("change", () => {
+        current[lang] = input.value;
+        emit();
+      });
+      line.append(tag, input, translateBtn);
+      details.append(line);
+    }
+    wrap.append(details);
+  }
+  return wrap;
+}
+
+function stripLanguage(value: unknown, lang: string): unknown {
+  if (Array.isArray(value)) return value.map((entry) => stripLanguage(entry, lang));
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    const isFlatText = entries.every(([, v]) => typeof v === "string");
+    const out: Record<string, unknown> = {};
+    for (const [key, v] of entries) {
+      if (isFlatText && key === lang) continue;
+      out[key] = stripLanguage(v, lang);
+    }
+    return out;
+  }
+  return value;
+}
+
 function render(): void {
   if (ui.runtime) {
     ui.runtime.destroy();
@@ -151,7 +246,7 @@ function render(): void {
   }
   app.innerHTML = "";
   const title = document.createElement("h1");
-  title.textContent = `TacticsForge — Éditeur (${state.game.title})`;
+  title.textContent = `TacticsForge — Éditeur (${resolveText(state.game.title, "title")})`;
   app.append(title);
   const historyBar = document.createElement("div");
   historyBar.className = "tf-history-bar";
@@ -279,6 +374,60 @@ function headerRow(labels: string[]): HTMLTableRowElement {
 }
 
 function renderTerrains(body: HTMLDivElement): void {
+  const langPanel = panel("Langues du jeu (1 à 5)");
+  const langHint = document.createElement("p");
+  langHint.textContent = "Première langue = langue par défaut (repli si une traduction manque). Les noms et les textes du jeu acceptent un objet {\"fr\": \"…\", \"en\": \"…\"} ou une simple chaîne.";
+  langPanel.append(langHint);
+  const langRow = document.createElement("div");
+  langRow.className = "tf-l10n-row";
+  const declared = state.game.languages ?? ["fr"];
+  for (const lang of declared) {
+    const chip = document.createElement("span");
+    chip.className = "tf-l10n-chip";
+    chip.textContent = lang;
+    if (declared.length > 1) {
+      const remove = document.createElement("button");
+      remove.textContent = "×";
+      remove.type = "button";
+      remove.title = "Retirer cette langue (les traductions correspondantes sont supprimées)";
+      remove.addEventListener("click", () => {
+        const next = declared.filter((l) => l !== lang);
+        const game = stripLanguage(JSON.parse(JSON.stringify(state.game)), lang) as GameDef;
+        const maps = state.maps.map((m) => stripLanguage(JSON.parse(JSON.stringify(m)), lang) as MapDef);
+        setGame({ ...game, languages: next });
+        setMaps(maps);
+        render();
+      });
+      chip.append(remove);
+    }
+    langRow.append(chip);
+  }
+  const langInput = document.createElement("input");
+  langInput.type = "text";
+  langInput.placeholder = "ex. de, es, pt-BR";
+  const addLang = document.createElement("button");
+  addLang.textContent = "+ Langue";
+  addLang.type = "button";
+  addLang.addEventListener("click", () => {
+    const code = langInput.value.trim();
+    if (!/^[a-z]{2}(-[A-Za-z]{2})?$/.test(code)) {
+      alert("Code de langue invalide (ex. de, en, pt-BR).");
+      return;
+    }
+    if (declared.includes(code)) {
+      alert("Langue déjà déclarée.");
+      return;
+    }
+    if (declared.length >= 5) {
+      alert("5 langues maximum.");
+      return;
+    }
+    setGame({ ...state.game, languages: [...declared, code] });
+    render();
+  });
+  langRow.append(langInput, addLang);
+  langPanel.append(langRow);
+  body.append(langPanel);
   const listPanel = panel("Terrains");
   const table = document.createElement("table");
   table.append(headerRow(["", "Nom", "Coût", "Déf. %", ""]));
@@ -296,14 +445,13 @@ function renderTerrains(body: HTMLDivElement): void {
     swatch.style.background = terrain.color;
     swatch.append(colorInput);
     cell(row, swatch);
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = terrain.name;
-    nameInput.addEventListener("change", () => {
-      setGame(upsertTerrain(state.game, { ...terrain, name: nameInput.value || terrain.id }));
-      render();
-    });
-    cell(row, nameInput);
+    cell(
+      row,
+      localizedTextEditor(terrain.name, (v) => {
+        setGame(upsertTerrain(state.game, { ...terrain, name: v || terrain.id }));
+        render();
+      }, "Nom"),
+    );
     cell(
       row,
       numberInput(terrain.moveCost, (v) => {
@@ -369,14 +517,13 @@ function renderClasses(body: HTMLDivElement): void {
     });
     colorWrap.append(colorInput);
     cell(row, colorWrap);
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = cls.name;
-    nameInput.addEventListener("change", () => {
-      setGame(upsertClass(state.game, { ...cls, name: nameInput.value || cls.id }));
-      render();
-    });
-    cell(row, nameInput);
+    cell(
+      row,
+      localizedTextEditor(cls.name, (v) => {
+        setGame(upsertClass(state.game, { ...cls, name: v || cls.id }));
+        render();
+      }, "Nom"),
+    );
     cell(
       row,
       numberInput(cls.maxHp, (v) => {
@@ -452,7 +599,7 @@ function renderMap(body: HTMLDivElement): void {
   for (const m of state.maps) {
     const option = document.createElement("option");
     option.value = m.id;
-    option.textContent = m.name;
+    option.textContent = resolveText(m.name, "map");
     if (m.id === state.mapId) option.selected = true;
     mapSelect.append(option);
   }
@@ -549,7 +696,7 @@ function renderMap(body: HTMLDivElement): void {
       for (const m of available) {
         const option = document.createElement("option");
         option.value = m.id;
-        option.textContent = m.name;
+        option.textContent = resolveText(m.name, "map");
         addSelect.append(option);
       }
       const addChapterBtn = document.createElement("button");
@@ -597,7 +744,7 @@ function renderMap(body: HTMLDivElement): void {
     for (const cls of state.game.classes) {
       const option = document.createElement("option");
       option.value = cls.id;
-      option.textContent = cls.name;
+      option.textContent = resolveText(cls.name, "class");
       if (cls.id === ui.unitClass) option.selected = true;
       classSelect.append(option);
     }
@@ -644,7 +791,7 @@ function renderMap(body: HTMLDivElement): void {
       render();
     }, 1, 128),
   );
-  const canvasPanel = panel(map.name);
+  const canvasPanel = panel(resolveText(map.name, "map"));
   const canvas = document.createElement("canvas");
   drawMapCanvas(canvas, map);
   canvas.addEventListener("click", (event) => {
@@ -710,14 +857,13 @@ function renderItems(body: HTMLDivElement): void {
   table.append(headerRow(["Nom", "Type", "Icône", "Att", "Déf", "Soin", "Usages", ""]));
   for (const item of state.game.items) {
     const row = document.createElement("tr");
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = item.name;
-    nameInput.addEventListener("change", () => {
-      setGame(upsertItem(state.game, { ...item, name: nameInput.value || item.id }));
-      render();
-    });
-    cell(row, nameInput);
+    cell(
+      row,
+      localizedTextEditor(item.name, (v) => {
+        setGame(upsertItem(state.game, { ...item, name: v || item.id }));
+        render();
+      }, "Nom"),
+    );
     const kindSelect = document.createElement("select");
     for (const kind of ["weapon", "armor", "consumable"] as const) {
       const option = document.createElement("option");
@@ -806,14 +952,13 @@ function renderItems(body: HTMLDivElement): void {
   skillsTable.append(headerRow(["Nom", "Type", "Icône", "Puissance", ""]));
   for (const skill of state.game.skills) {
     const row = document.createElement("tr");
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.value = skill.name;
-    nameInput.addEventListener("change", () => {
-      setGame(upsertSkill(state.game, { ...skill, name: nameInput.value || skill.id }));
-      render();
-    });
-    cell(row, nameInput);
+    cell(
+      row,
+      localizedTextEditor(skill.name, (v) => {
+        setGame(upsertSkill(state.game, { ...skill, name: v || skill.id }));
+        render();
+      }, "Nom"),
+    );
     const kindSelect = document.createElement("select");
     for (const kind of ["strike", "heal"] as const) {
       const option = document.createElement("option");
@@ -946,7 +1091,7 @@ function renderCommandList(
       for (const unit of map.units) {
         const option = document.createElement("option");
         option.value = unit.id;
-        option.textContent = `${unit.name} (${unit.id})`;
+        option.textContent = `${resolveText(unit.name, "unit")} (${unit.id})`;
         if (unit.id === value) option.selected = true;
         select.append(option);
       }
@@ -954,15 +1099,27 @@ function renderCommandList(
       return select;
     };
     if (command.type === "message") {
-      row.append(textInput(command.text, (v) => patch({ text: v })));
+      row.append(localizedTextEditor(command.text, (v) => patch({ text: v }), "Message"));
       row.append(unitSelect(command.speaker ?? "", (v) => patch({ speaker: v || undefined })));
     } else if (command.type === "choice") {
-      row.append(textInput(command.text, (v) => patch({ text: v })));
-      row.append(
-        textInput(command.options.join(", "), (v) =>
-          patch({ options: v.split(",").map((s) => s.trim()).filter(Boolean) }),
-        ),
-      );
+      row.append(localizedTextEditor(command.text, (v) => patch({ text: v }), "Question"));
+      const optionsBox = document.createElement("span");
+      optionsBox.className = "tf-l10n-options";
+      command.options.forEach((option, index) => {
+        optionsBox.append(
+          localizedTextEditor(option, (v) => {
+            const next = [...command.options];
+            next[index] = v;
+            patch({ options: next });
+          }, `Option ${index + 1}`),
+        );
+      });
+      const addOption = document.createElement("button");
+      addOption.textContent = "+ option";
+      addOption.type = "button";
+      addOption.addEventListener("click", () => patch({ options: [...command.options, ""] }));
+      optionsBox.append(addOption);
+      row.append(optionsBox);
       row.append(textInput(command.variable, (v) => patch({ variable: v })));
       row.append(unitSelect(command.speaker ?? "", (v) => patch({ speaker: v || undefined })));
     } else if (command.type === "setVariable") {
@@ -972,7 +1129,7 @@ function renderCommandList(
       row.append(textInput(command.name, (v) => patch({ name: v })));
       row.append(numberInput(command.value, (v) => patch({ value: v }), -999999, 999999));
     } else if (command.type === "objective") {
-      row.append(textInput(command.text, (v) => patch({ text: v })));
+      row.append(localizedTextEditor(command.text, (v) => patch({ text: v }), "Objectif"));
     } else if (command.type === "promote") {
       row.append(unitSelect(command.unit, (v) => patch({ unit: v })));
     } else if (command.type === "giveItem") {
@@ -981,7 +1138,7 @@ function renderCommandList(
       for (const item of state.game.items) {
         const option = document.createElement("option");
         option.value = item.id;
-        option.textContent = `${item.name} (${item.id})`;
+        option.textContent = `${resolveText(item.name, "item")} (${item.id})`;
         if (item.id === command.item) option.selected = true;
         itemSelect.append(option);
       }
@@ -1119,7 +1276,7 @@ function renderCommandList(
 function renderEvents(body: HTMLDivElement): void {
   const map = currentMap();
   const freshEvents = (): MapEvent[] => state.maps.find((m) => m.id === map.id)?.events ?? [];
-  const listPanel = panel(`Événements — ${map.name}`);
+  const listPanel = panel(`Événements — ${resolveText(map.name, "map")}`);
   if (map.events.length === 0) {
     const empty = document.createElement("div");
     empty.className = "legend";
@@ -1188,7 +1345,7 @@ function renderEvents(body: HTMLDivElement): void {
       for (const unit of map.units) {
         const option = document.createElement("option");
         option.value = unit.id;
-        option.textContent = `${unit.name} (${unit.id})`;
+        option.textContent = `${resolveText(unit.name, "unit")} (${unit.id})`;
         if (unit.id === event.trigger.unit) option.selected = true;
         unitSelect.append(option);
       }
@@ -1314,7 +1471,7 @@ function renderAssets(body: HTMLDivElement): void {
   terrainTable.append(headerRow(["Terrain", "Sprite"]));
   for (const terrain of state.game.terrain) {
     const row = document.createElement("tr");
-    cell(row, document.createTextNode(terrain.name));
+    cell(row, document.createTextNode(resolveText(terrain.name, "terrain")));
     const input = document.createElement("input");
     input.type = "text";
     input.value = terrain.sprite ?? "";
@@ -1334,7 +1491,7 @@ function renderAssets(body: HTMLDivElement): void {
   classTable.append(headerRow(["Classe", "Sprite", "Portrait"]));
   for (const cls of state.game.classes) {
     const row = document.createElement("tr");
-    cell(row, document.createTextNode(cls.name));
+    cell(row, document.createTextNode(resolveText(cls.name, "class")));
     for (const field of ["sprite", "portrait"] as const) {
       const input = document.createElement("input");
       input.type = "text";

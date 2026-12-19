@@ -1,6 +1,6 @@
 # Tutorial — create your first game in 30 minutes
 
-This tutorial walks you through creating **Les Îles de Brume** (The Misty Isles), a small 2-chapter game with promotion, a skill, and UI string overrides. The finished result lives in `games/example/` — feel free to compare it with your own work.
+This tutorial walks you through creating **Les Îles de Brume** (The Misty Isles), a small 2-chapter game with promotion, a skill, and UI string overrides. The finished result lives in `games/example/` — feel free to compare it with your own work. The shipped version is also bilingual French/English; to translate the texts of your own game, see "Localized text" in [PROJECT_FORMAT.md](PROJECT_FORMAT.md).
 
 ## Prerequisites
 
@@ -77,5 +77,6 @@ Only use free assets (CC0 or permissive licenses) and document them in `assets/C
 ## What's next?
 
 - **Plugins**: `docs/en/PLUGIN_API.md` for custom event commands.
+- **Going further**: reinforcements (`reinforcements`), `survive`/`defend`/`escape` victory conditions, shop and campaign points (`prep`, `shop`, `clearPoints`), conditional events (`conditions`, `when`) — all documented in the full format.
 - **Full format**: `docs/en/PROJECT_FORMAT.md`.
 - **Roadmap**: `docs/en/ROADMAP.md` — phase 12 brings desktop binaries (v1.0).

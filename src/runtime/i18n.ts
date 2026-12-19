@@ -17,6 +17,7 @@ const fr: Dict = {
   "btn.load": "Charger",
   "btn.saveAuto": "Sauvegarde : auto",
   "btn.saveManual": "Sauvegarde : manuelle",
+  "btn.language": "Langue des textes du jeu",
   "menu.attack": "Attaque",
   "menu.items": "Objets",
   "menu.skill": "Compétence",
@@ -35,6 +36,22 @@ const fr: Dict = {
   "info.xpNext": "Prochain niveau : {xp}/100 (reste {rest} XP)",
   "info.maxLevel": "Niveau maximum atteint",
   "objective.label": "Objectif : {text}",
+  "objective.rout": "Vaincre tous les ennemis",
+  "objective.boss": "Vaincre {name}",
+  "objective.survive": "Survivre {n} tours",
+  "objective.defend": "Protéger l'objectif pendant {n} tours",
+  "objective.escape": "Placer l'unité désignée sur la case d'extraction",
+  "prep.title": "Préparation de bataille",
+  "prep.points": "Points : {n}",
+  "prep.unit": "{name} — {class} niveau {level} — Objets : {items}",
+  "prep.buy": "Acheter",
+  "prep.start": "Commencer le combat",
+  "prep.noShop": "Boutique : aucun objet disponible.",
+  "result.title": "Carte terminée !",
+  "result.points": "Points gagnés : +{n}",
+  "result.xp": "{name} : +{n} XP",
+  "credits.title": "Crédits",
+  "alert.saveLocked": "La sauvegarde n'est possible que pendant la phase joueur.",
   "levelup.text": "{name} passe niveau {level} (+{gains})",
   "chapter.title": "Chapitre {n} — {name}",
   "victory.title": "Victoire !",
@@ -66,6 +83,7 @@ const en: Dict = {
   "btn.load": "Load",
   "btn.saveAuto": "Autosave: on",
   "btn.saveManual": "Autosave: off",
+  "btn.language": "Game text language",
   "menu.attack": "Attack",
   "menu.items": "Items",
   "menu.skill": "Skill",
@@ -84,6 +102,22 @@ const en: Dict = {
   "info.xpNext": "Next level: {xp}/100 ({rest} XP to go)",
   "info.maxLevel": "Maximum level reached",
   "objective.label": "Objective: {text}",
+  "objective.rout": "Defeat all enemies",
+  "objective.boss": "Defeat {name}",
+  "objective.survive": "Survive {n} turns",
+  "objective.defend": "Protect the target for {n} turns",
+  "objective.escape": "Move the designated unit onto the escape tile",
+  "prep.title": "Battle preparation",
+  "prep.points": "Points: {n}",
+  "prep.unit": "{name} — {class} level {level} — Items: {items}",
+  "prep.buy": "Buy",
+  "prep.start": "Start battle",
+  "prep.noShop": "Shop: no items available.",
+  "result.title": "Map clear!",
+  "result.points": "Points earned: +{n}",
+  "result.xp": "{name}: +{n} XP",
+  "credits.title": "Credits",
+  "alert.saveLocked": "Saving is only possible during the player phase.",
   "levelup.text": "{name} reaches level {level} (+{gains})",
   "chapter.title": "Chapter {n} — {name}",
   "victory.title": "Victory!",
@@ -140,9 +174,7 @@ export function switchLocale(next: Locale): void {
   locale = next;
   try {
     window.localStorage.setItem(LOCALE_KEY, next);
-  } catch {
-    return;
-  }
+  } catch {}
   overrides = { ...(gameStrings?.[next] ?? {}) };
 }
 

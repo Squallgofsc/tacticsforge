@@ -83,6 +83,28 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 - [x] Écran de titre / menu principal : nouvelle partie, reprise de la sauvegarde automatique
 - [x] Brouillard de guerre : option activable/désactivable avant le début de la partie, mémorisée par jeu ; la vision suit le déplacement et la portée des unités alliées
 
+## Phase 11.5 — Ajouts pré-v1.0 inspirés du rapport SRPG Studio (v0.6)
+- [x] Renforts : unités qui apparaissent au tour indiqué (`reinforcements` + `turn`) ou via la commande `spawn`
+- [x] Conditions de défaite multiples : `unitDead` et `turnsOver` en plus de la règle standard
+- [x] Conditions de victoire étendues : `survive`, `defend`, `escape` en plus de `rout` et `boss`
+- [x] Pages d'événement conditionnelles : tableau `conditions` par événement (variable, unitDead, unitAlive, tour)
+- [x] Conditions par commande : tableau `when` sur toute commande d'événement
+- [x] Unités NPC neutres : ni contrôlées ni ciblées par l'IA, non attaquables par le joueur, portraits seuls dans les dialogues
+- [x] Écran de préparation de bataille : déploiement et boutique avant les cartes qui l'activent
+- [x] Points de clear et boutique : monnaie de campagne (`startPoints`, `clearPoints`, achat d'objets en préparation)
+- [x] Écran de résultat de bataille (Map Clear) : points gagnés et XP par unité après chaque carte
+- [x] Tremblement d'écran : commande `shake` (durée et amplitude)
+- [x] Sauvegarde verrouillée hors phase de jeu (alerte au lieu d'un état incohérent)
+- [x] Types d'animation d'attaque : `slash`, `shot` (projectile), `magic` (aura) sur objets et compétences
+- [x] XP paramétrable par unité : `level`, `xp`, `growth` et `xpRate` au spawn
+- [x] Support manette : croix directionnelle, A/B, Start ; clavier (flèches + Entrée/Échap) en complément
+- [x] Campagnes non linéaires : commande `goToChapter` vers une carte nommée, avec validation des références
+- [x] Générique de fin : lignes de crédits affichées sur l'écran de victoire final (`credits` dans `game.json`)
+- [x] Position des messages : `top` ou `bottom` pour `message` et `choice`
+- [x] Contenus multilingues : champ `languages` (1 à 5 langues par jeu), objets de traduction inline pour la narration et la base de données, détection de la langue du navigateur, bouton de cycle, repli sur la langue par défaut avec erreur console, traduction automatique via l'API Translator du navigateur dans l'éditeur ; démo et exemple bilingues fr/en
+
+Item A11 du rapport (fusion d'unités/monture) volontairement reporté après la v1.0.
+
 ## Phase 12 — Desktop et v1.0 (à venir)
 - [ ] Binaires Tauri 2 compilés par CI : installateur Windows + paquet Linux
 - [ ] Attachement automatique des binaires desktop aux releases

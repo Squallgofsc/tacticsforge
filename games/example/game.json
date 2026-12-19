@@ -1,5 +1,12 @@
 {
-  "title": "Les Îles de Brume",
+  "title": {
+    "fr": "Les Îles de Brume",
+    "en": "The Misty Isles"
+  },
+  "languages": [
+    "fr",
+    "en"
+  ],
   "formatVersion": 1,
   "chapters": [
     "ch1",
@@ -22,7 +29,10 @@
   "terrain": [
     {
       "id": "plain",
-      "name": "Plaine",
+      "name": {
+        "fr": "Plaine",
+        "en": "Plain"
+      },
       "color": "#7ec850",
       "moveCost": 1,
       "defenseBonus": 0,
@@ -30,7 +40,10 @@
     },
     {
       "id": "forest",
-      "name": "Forêt",
+      "name": {
+        "fr": "Forêt",
+        "en": "Forest"
+      },
       "color": "#3e8948",
       "moveCost": 2,
       "defenseBonus": 20,
@@ -38,7 +51,10 @@
     },
     {
       "id": "mountain",
-      "name": "Montagne",
+      "name": {
+        "fr": "Montagne",
+        "en": "Mountain"
+      },
       "color": "#9a7b5f",
       "moveCost": 3,
       "defenseBonus": 30,
@@ -46,7 +62,10 @@
     },
     {
       "id": "water",
-      "name": "Rivière",
+      "name": {
+        "fr": "Rivière",
+        "en": "River"
+      },
       "color": "#4a90d9",
       "moveCost": 0,
       "defenseBonus": 0,
@@ -56,7 +75,10 @@
   "classes": [
     {
       "id": "squire",
-      "name": "Écuyer",
+      "name": {
+        "fr": "Écuyer",
+        "en": "Squire"
+      },
       "color": "#2f6fd0",
       "maxHp": 26,
       "attack": 10,
@@ -79,7 +101,10 @@
     },
     {
       "id": "chevalier",
-      "name": "Chevalier",
+      "name": {
+        "fr": "Chevalier",
+        "en": "Knight"
+      },
       "color": "#7a4fd0",
       "maxHp": 38,
       "attack": 14,
@@ -97,7 +122,10 @@
     },
     {
       "id": "arpenteuse",
-      "name": "Arpenteuse",
+      "name": {
+        "fr": "Arpenteuse",
+        "en": "Ranger"
+      },
       "color": "#3aa655",
       "maxHp": 22,
       "attack": 11,
@@ -118,7 +146,10 @@
     },
     {
       "id": "pillard",
-      "name": "Pillard",
+      "name": {
+        "fr": "Pillard",
+        "en": "Raider"
+      },
       "color": "#c0392b",
       "maxHp": 24,
       "attack": 10,
@@ -136,7 +167,10 @@
     },
     {
       "id": "capitaine",
-      "name": "Capitaine pillard",
+      "name": {
+        "fr": "Capitaine pillard",
+        "en": "Raider Captain"
+      },
       "color": "#8e2f23",
       "maxHp": 42,
       "attack": 13,
@@ -154,21 +188,31 @@
   "items": [
     {
       "id": "épée-courte",
-      "name": "Épée courte",
+      "name": {
+        "fr": "Épée courte",
+        "en": "Short Sword"
+      },
       "kind": "weapon",
       "attack": 2,
       "icon": "assets/sprites/items/lame-longue.png"
     },
     {
       "id": "arc-long",
-      "name": "Arc long",
+      "name": {
+        "fr": "Arc long",
+        "en": "Long Bow"
+      },
       "kind": "weapon",
       "attack": 1,
-      "icon": "assets/sprites/items/arc-long.png"
+      "icon": "assets/sprites/items/arc-long.png",
+      "motion": "shot"
     },
     {
       "id": "armure-cuir",
-      "name": "Armure de cuir",
+      "name": {
+        "fr": "Armure de cuir",
+        "en": "Leather Armor"
+      },
       "kind": "armor",
       "defense": 2,
       "icon": "assets/sprites/items/armure-cuir.png"
@@ -185,14 +229,20 @@
   "skills": [
     {
       "id": "fureur",
-      "name": "Fureur",
+      "name": {
+        "fr": "Fureur",
+        "en": "Fury"
+      },
       "kind": "strike",
       "power": 5,
       "icon": "assets/sprites/skills/fureur.png"
     },
     {
       "id": "premier-soin",
-      "name": "Premier soin",
+      "name": {
+        "fr": "Premier soin",
+        "en": "First Aid"
+      },
       "kind": "heal",
       "power": 8,
       "icon": "assets/sprites/skills/premier-soin.png"
@@ -217,5 +267,11 @@
   "maps": {
     "ch1": "maps/ch1.json",
     "ch2": "maps/ch2.json"
-  }
+  },
+  "startPoints": 80,
+  "credits": [
+    "TacticsForge — exemple « Les Îles de Brume »",
+    "Sprites : Kenney Tiny Dungeon (CC0)",
+    "Jeu d'exemple du tutoriel « créer son premier jeu en 30 minutes »"
+  ]
 }

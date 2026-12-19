@@ -5,6 +5,7 @@ import mapRaw2 from "../games/demo/maps/chapter2.json";
 import { GameEngine } from "../src/core/engine";
 import { EventRunner } from "../src/core/events";
 import { loadGame } from "../src/core/load";
+import { defaultText } from "../src/core/localized";
 import { buildSaveFile, parseSaveFile } from "../src/core/save";
 import type { MapEvent } from "../src/core/types";
 
@@ -34,7 +35,7 @@ describe("save and load", () => {
     runner.variables["plan"] = "Prudent";
     runner.variables["tours"] = 3;
     runner.objective = "Vaincre tous les brigands";
-    const save = buildSaveFile(engine.game.title, engine.exportState(), runner.exportState());
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), runner.exportState());
 
     const fresh = demoEngine();
     const freshRunner = demoRunner(fresh);
@@ -53,7 +54,7 @@ describe("save and load", () => {
 
   it("keeps infinite weapon uses through a JSON round-trip", () => {
     const engine = demoEngine();
-    const save = buildSaveFile(engine.game.title, engine.exportState(), null);
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), null);
     const parsed = parseSaveFile(JSON.parse(JSON.stringify(save)));
     const fresh = demoEngine();
     fresh.importState(parsed.engine);
@@ -65,7 +66,7 @@ describe("save and load", () => {
     const engine = demoEngine();
     engine.selectUnit("sir-roland");
     engine.moveTo(4, 6);
-    const save = buildSaveFile(engine.game.title, engine.exportState(), null);
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), null);
     const fresh = demoEngine();
     fresh.importState(save.engine);
     expect(fresh.unitById("sir-roland")!.x).toBe(4);
@@ -76,7 +77,7 @@ describe("save and load", () => {
 
   it("rejects a save with a wrong format, version or unit shape", () => {
     const engine = demoEngine();
-    const save = buildSaveFile(engine.game.title, engine.exportState(), null);
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), null);
     expect(() => parseSaveFile({ ...save, format: "other" })).toThrow(/format/);
     expect(() => parseSaveFile({ ...save, saveVersion: 2 })).toThrow(/saveVersion/);
     expect(() => parseSaveFile({ ...save, engine: { ...save.engine, battles: { chapter1: [{ id: 3 }] } } })).toThrow();
@@ -98,7 +99,7 @@ describe("save and load", () => {
     const runner = new EventRunner(engine, events, ui);
     await runner.fire({ kind: "mapStart" });
     expect(runner.variables["vu"]).toBe(true);
-    const save = buildSaveFile(engine.game.title, engine.exportState(), runner.exportState());
+    const save = buildSaveFile(defaultText(engine.game.title), engine.exportState(), runner.exportState());
     const fresh = demoEngine();
     const freshRunner = new EventRunner(fresh, events, ui);
     fresh.importState(save.engine);
