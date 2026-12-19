@@ -106,7 +106,9 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 Report item A11 (unit fusion/mount) deliberately postponed past v1.0.
 
 ## Phase 12 — Desktop and v1.0 (upcoming)
-- [ ] CI-built Tauri 2 binaries: Windows installer + Linux package
+- [ ] CI-built Tauri 2 binaries: Windows installer (.exe/.msi) + Linux package (.deb/.AppImage) + macOS app (.app/.dmg, Intel and Apple Silicon)
+- [ ] Unsigned binaries: no Windows certificate, no macOS notarization — Gatekeeper will ask for a confirmation (right-click → Open) on first macOS launch
 - [ ] Automatic attachment of desktop binaries to releases
+- [ ] CI check of the Rust core (cargo check) on every pull request
 - [ ] Testing campaign and fixes
 - [ ] v1.0.0 release

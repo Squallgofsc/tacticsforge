@@ -106,7 +106,9 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 Item A11 du rapport (fusion d'unités/monture) volontairement reporté après la v1.0.
 
 ## Phase 12 — Desktop et v1.0 (à venir)
-- [ ] Binaires Tauri 2 compilés par CI : installateur Windows + paquet Linux
+- [ ] Binaires Tauri 2 compilés par CI : installateur Windows (.exe/.msi) + paquet Linux (.deb/.AppImage) + application macOS (.app/.dmg, Intel et Apple Silicon)
+- [ ] Binaires non signés : ni certificat Windows, ni notarisation macOS — Gatekeeper demandera une confirmation (clic droit → Ouvrir) au premier lancement sur macOS
 - [ ] Attachement automatique des binaires desktop aux releases
+- [ ] Vérification CI du cœur Rust (cargo check) à chaque pull request
 - [ ] Campagne de tests et corrections
 - [ ] Release v1.0.0
