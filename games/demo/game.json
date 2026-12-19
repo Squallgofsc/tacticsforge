@@ -5,6 +5,12 @@
     "chapter1",
     "chapter2"
   ],
+  "startPoints": 100,
+  "credits": [
+    "TacticsForge — démo « La Vallée de Fer »",
+    "Sprites : Kenney Tiny Dungeon (CC0)",
+    "Un clone open-source-friendly créé avec TacticsForge"
+  ],
   "terrainLegend": {
     ".": "plain",
     "f": "forest",
@@ -141,6 +147,18 @@
       ],
       "sprite": "assets/sprites/classes/chef.png",
       "portrait": "assets/sprites/portraits/chef.png"
+    },
+    {
+      "id": "villageois",
+      "name": "Villageois",
+      "color": "#d8c690",
+      "maxHp": 15,
+      "attack": 0,
+      "defense": 2,
+      "moveRange": 0,
+      "minRange": 1,
+      "maxRange": 1,
+      "portrait": "assets/sprites/portraits/brigand.png"
     }
   ],
   "items": [
@@ -156,6 +174,7 @@
       "name": "Arc long",
       "kind": "weapon",
       "attack": 1,
+      "motion": "shot",
       "icon": "assets/sprites/items/arc-long.png"
     },
     {

@@ -1,7 +1,7 @@
 import type { GameEngine } from "./engine";
-import type { ConditionDef, EventCommand, MapEvent, TriggerDef, VariableValue } from "./types";
+import type { ConditionDef, EventCommand, EventCondition, MapEvent, TriggerDef, VariableValue } from "./types";
 import type { PluginRuntime } from "../plugins/api";
-import { checkKeys, fail, int, oneOf, ref, str } from "./validate";
+import { checkKeys, fail, int, isObject, oneOf, ref, str } from "./validate";
 
 export interface RunnerSave {
   variables: Record<string, VariableValue>;
@@ -10,7 +10,7 @@ export interface RunnerSave {
 }
 
 const TRIGGER_KINDS = ["mapStart", "turnStart", "tileVisit", "unitDeath"];
-const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "nextChapter", "promote", "giveItem"];
+const COMMAND_TYPES = ["message", "choice", "setVariable", "addVariable", "if", "objective", "victory", "defeat", "nextChapter", "goToChapter", "promote", "giveItem", "spawn", "shake"];
 const CONDITION_OPS = ["equals", "greaterThan", "lessThan"];
 
 function loadTrigger(raw: unknown, path: string, unitIds: Set<string>): TriggerDef {
@@ -40,12 +40,79 @@ function loadCondition(raw: unknown, path: string): ConditionDef {
   };
 }
 
+function loadEventCondition(raw: unknown, path: string, unitIds: Set<string>): EventCondition {
+  if (!isObject(raw)) fail(path, `expected an object`);
+  const kind = oneOf(raw, "kind", path, ["variable", "unitDead", "unitAlive", "turn"]);
+  if (kind === "variable") {
+    checkKeys(raw, ["kind", "variable", "op", "value"], path);
+    return {
+      kind,
+      variable: str(raw, "variable", path),
+      op: oneOf(raw, "op", path, CONDITION_OPS) as "equals" | "greaterThan" | "lessThan",
+      value: raw["value"] as VariableValue,
+    };
+  }
+  if (kind === "unitDead" || kind === "unitAlive") {
+    checkKeys(raw, ["kind", "unit"], path);
+    return { kind, unit: ref(raw, "unit", path, unitIds, "unit") };
+  }
+  checkKeys(raw, ["kind", "atLeast", "atMost"], path);
+  const condition: EventCondition = { kind: "turn" };
+  if ("atLeast" in raw) condition.atLeast = int(raw, "atLeast", path, 0, 9999);
+  if ("atMost" in raw) condition.atMost = int(raw, "atMost", path, 0, 9999);
+  if (condition.atLeast === undefined && condition.atMost === undefined) fail(path, `"turn" condition needs "atLeast" or "atMost"`);
+  return condition;
+}
+
+function loadEventConditions(raw: unknown, path: string, unitIds: Set<string>): EventCondition[] {
+  if (!Array.isArray(raw) || raw.length === 0) fail(path, `"conditions" must be a non-empty array`);
+  return raw.map((entry, i) => loadEventCondition(entry, `${path}[${i}]`, unitIds));
+}
+
+export function evaluateEventCondition(engine: GameEngine, variables: Record<string, VariableValue>, condition: EventCondition): boolean {
+  if (condition.kind === "variable") {
+    return evaluateCondition(variables, { variable: condition.variable, op: condition.op, value: condition.value });
+  }
+  if (condition.kind === "unitDead") {
+    const unit = engine.unitById(condition.unit);
+    return !unit || unit.hp <= 0;
+  }
+  if (condition.kind === "unitAlive") {
+    const unit = engine.unitById(condition.unit);
+    return unit !== undefined && unit.hp > 0;
+  }
+  const turn = engine.turnCount;
+  if (condition.atLeast !== undefined && turn < condition.atLeast) return false;
+  if (condition.atMost !== undefined && turn > condition.atMost) return false;
+  return true;
+}
+
+export function evaluateEventConditions(engine: GameEngine, variables: Record<string, VariableValue>, conditions: EventCondition[] | undefined): boolean {
+  if (!conditions || conditions.length === 0) return true;
+  return conditions.every((condition) => evaluateEventCondition(engine, variables, condition));
+}
+
 function loadCommands(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand[] {
   if (!Array.isArray(raw)) fail(path, `expected an array of commands`);
   return raw.map((entry, i) => loadCommand(entry, `${path}[${i}]`, unitIds, customTypes));
 }
 
 function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return loadCommandBase(raw, path, unitIds, customTypes);
+  }
+  const copy = { ...(raw as Record<string, unknown>) };
+  let when: EventCondition[] | undefined;
+  if ("when" in copy) {
+    when = loadEventConditions(copy["when"], `${path}: when`, unitIds);
+    delete copy["when"];
+  }
+  const command = loadCommandBase(copy, path, unitIds, customTypes);
+  if (when) command.when = when;
+  return command;
+}
+
+function loadCommandBase(raw: unknown, path: string, unitIds: Set<string>, customTypes: string[]): EventCommand {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail(path, "expected a command object");
   const obj = raw as Record<string, unknown>;
   const declaredType = typeof obj["type"] === "string" ? obj["type"] : "";
@@ -63,13 +130,14 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
   }
   const type = declaredType;
   if (type === "message") {
-    checkKeys(obj, ["type", "text", "speaker"], path);
+    checkKeys(obj, ["type", "text", "speaker", "position"], path);
     const command: EventCommand = { type, text: str(obj, "text", path) };
     if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
+    if ("position" in obj) command.position = oneOf(obj, "position", path, ["top", "bottom"]) as "top" | "bottom";
     return command;
   }
   if (type === "choice") {
-    checkKeys(obj, ["type", "text", "options", "variable", "speaker"], path);
+    checkKeys(obj, ["type", "text", "options", "variable", "speaker", "position"], path);
     const options = obj["options"];
     if (!Array.isArray(options) || options.length < 2) fail(path, `"options" must be an array of at least 2 strings`);
     options.forEach((option, i) => {
@@ -82,6 +150,7 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
       variable: str(obj, "variable", path),
     };
     if ("speaker" in obj) command.speaker = ref(obj, "speaker", path, unitIds, "unit");
+    if ("position" in obj) command.position = oneOf(obj, "position", path, ["top", "bottom"]) as "top" | "bottom";
     return command;
   }
   if (type === "setVariable") {
@@ -122,6 +191,22 @@ function loadCommand(raw: unknown, path: string, unitIds: Set<string>, customTyp
     checkKeys(obj, ["type"], path);
     return { type: "nextChapter" };
   }
+  if (type === "goToChapter") {
+    checkKeys(obj, ["type", "map"], path);
+    return { type, map: str(obj, "map", path) };
+  }
+  if (type === "spawn") {
+    checkKeys(obj, ["type", "unit"], path);
+    return { type, unit: ref(obj, "unit", path, unitIds, "unit") };
+  }
+  if (type === "shake") {
+    checkKeys(obj, ["type", "duration", "strength"], path);
+    const command: EventCommand = { type };
+    if ("duration" in obj) command.duration = int(obj, "duration", path, 50, 5000);
+    if ("strength" in obj) command.strength = int(obj, "strength", path, 1, 40);
+    if (command.duration === undefined && command.strength === undefined) fail(path, `"shake" needs "duration" or "strength"`);
+    return command;
+  }
   return { type: type as "victory" | "defeat" };
 }
 
@@ -143,13 +228,15 @@ export function loadEvents(raw: unknown, path: string, unitIds: Set<string>, cus
   if (!Array.isArray(raw)) fail(path, `expected an array of events`);
   const events = raw.map((entry, i) => {
     const eventPath = `${path}[${i}]`;
-    checkKeys(entry, ["id", "trigger", "commands"], eventPath);
+    checkKeys(entry, ["id", "trigger", "commands", "conditions"], eventPath);
     const obj = entry as Record<string, unknown>;
-    return {
+    const event: MapEvent = {
       id: str(obj, "id", eventPath),
       trigger: loadTrigger(obj["trigger"], `${eventPath}: trigger`, unitIds),
       commands: loadCommands(obj["commands"], `${eventPath}: commands`, unitIds, customTypes),
     };
+    if ("conditions" in obj) event.conditions = loadEventConditions(obj["conditions"], `${eventPath}: conditions`, unitIds);
+    return event;
   });
   const seen = new Set<string>();
   for (const event of events) {
@@ -167,6 +254,28 @@ export function evaluateCondition(vars: Record<string, VariableValue>, condition
   return actual < condition.value;
 }
 
+function collectCommands(commands: EventCommand[], out: EventCommand[]): void {
+  for (const command of commands) {
+    out.push(command);
+    if (command.type === "if") {
+      collectCommands(command.then, out);
+      if (command.else) collectCommands(command.else, out);
+    }
+  }
+}
+
+export function validateEventMapRefs(events: MapEvent[], mapIds: Set<string>, path: string): void {
+  for (const event of events) {
+    const commands: EventCommand[] = [];
+    collectCommands(event.commands, commands);
+    for (const command of commands) {
+      if (command.type === "goToChapter" && !mapIds.has(command.map)) {
+        fail(`${path}: event "${event.id}"`, `goToChapter references unknown map "${command.map}"`);
+      }
+    }
+  }
+}
+
 export function triggerMatches(def: TriggerDef, trigger: TriggerDef): boolean {
   if (def.kind !== trigger.kind) return false;
   if (def.kind === "turnStart") {
@@ -179,8 +288,9 @@ export function triggerMatches(def: TriggerDef, trigger: TriggerDef): boolean {
 }
 
 export interface EventUI {
-  showMessage(text: string, portrait?: string): Promise<void>;
-  showChoice(text: string, options: string[], portrait?: string): Promise<number>;
+  showMessage(text: string, portrait?: string, position?: "top" | "bottom"): Promise<void>;
+  showChoice(text: string, options: string[], portrait?: string, position?: "top" | "bottom"): Promise<number>;
+  shake?(duration: number, strength: number): void;
 }
 
 export class EventRunner {
@@ -220,6 +330,7 @@ export class EventRunner {
     for (const event of this.events) {
       if (!triggerMatches(event.trigger, trigger)) continue;
       if (this.firedEvents.has(event.id)) continue;
+      if (!evaluateEventConditions(this.engine, this.variables, event.conditions)) continue;
       if (event.trigger.kind !== "turnStart" || event.trigger.turn !== undefined) {
         this.firedEvents.add(event.id);
       }
@@ -251,10 +362,11 @@ export class EventRunner {
 
   private async runCommands(commands: EventCommand[]): Promise<void> {
     for (const command of commands) {
+      if (!evaluateEventConditions(this.engine, this.variables, command.when)) continue;
       if (command.type === "message") {
-        await this.ui.showMessage(command.text, this.portraitOf(command.speaker));
+        await this.ui.showMessage(command.text, this.portraitOf(command.speaker), command.position);
       } else if (command.type === "choice") {
-        const index = await this.ui.showChoice(command.text, command.options, this.portraitOf(command.speaker));
+        const index = await this.ui.showChoice(command.text, command.options, this.portraitOf(command.speaker), command.position);
         this.variables[command.variable] = command.options[index];
       } else if (command.type === "setVariable") {
         this.variables[command.name] = command.value;
@@ -276,6 +388,12 @@ export class EventRunner {
         this.engine.state = "defeat";
       } else if (command.type === "nextChapter") {
         this.engine.state = "chapterComplete";
+      } else if (command.type === "goToChapter") {
+        this.engine.goToChapter(command.map);
+      } else if (command.type === "spawn") {
+        this.engine.spawnUnit(command.unit);
+      } else if (command.type === "shake") {
+        this.ui.shake?.(command.duration ?? 400, command.strength ?? 8);
       } else if (command.type === "custom") {
         const handler = this.plugins?.commands.get(command.customType);
         if (!handler) throw new Error(`no plugin handles command "${command.customType}"`);

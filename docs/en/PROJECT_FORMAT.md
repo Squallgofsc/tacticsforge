@@ -36,6 +36,8 @@ my-game/
   "sounds": { "select": "assets/sfx/select.ogg" },  // sounds per event, see below
   "maps": { "chapter1": "maps/chapter1.json" },
   "chapters": ["chapter1", "chapter2"],   // optional: campaign chapter order; absent = single-map game
+  "startPoints": 100,                     // optional: starting balance for shops (0 by default)
+  "credits": ["Sprites: Kenney Tiny Dungeon (CC0)"], // optional: lines shown on the final victory screen
   "strings": { "en": { "status.select": "Choose your hero" } }  // optional: UI string overrides
 }
 ```
@@ -89,6 +91,7 @@ All asset paths are **relative to the project folder** (e.g. `assets/sprites/cla
 | `defense` | number ? | defense bonus (`armor` only) |
 | `heal` | number ? | HP restored per use (`consumable` only) |
 | `uses` | number ? | remaining uses (`consumable` only, 1 by default) |
+| `motion` | string ? | battle animation type: `slash` (default), `shot` (projectile) or `magic` (aura) |
 
 Equipped gear is the best weapon + the best armor (bonuses do not stack across weapons). Consumables are discarded once their uses are exhausted.
 
@@ -105,6 +108,7 @@ Allowed keys: `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, 
 | `kind` | string | `strike` (empowered attack on a target in range) or `heal` (heals self) |
 | `icon` | string ? | skill icon (PNG 32×32) |
 | `power` | number | damage bonus or HP restored |
+| `motion` | string ? | battle animation type for a `strike` skill: `slash`, `shot` or `magic` |
 
 ## maps/<id>.json
 
@@ -115,12 +119,42 @@ Allowed keys: `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, 
   "height": 8,
   "rows": [ "ww........ww", "..." ],   // width characters per line, height lines
   "music": "assets/music/map-theme.ogg",  // optional: map music, looped
-  "winCondition": { "kind": "rout" },    // optional: `rout` (default, all enemies dead) or `{ "kind": "boss", "unit": "chef-brigand" }`
+  "winCondition": { "kind": "rout" },    // optional: see "victory conditions" below
+  "loseCondition": { "kind": "unitDead", "unit": "p1" }, // optional: see "lose conditions" below
+  "prep": true,                           // optional: shows the battle preparation screen before the map
+  "shop": [ { "item": "potion", "price": 30 } ], // optional: shop of the preparation screen (spends points)
+  "clearPoints": 50,                      // optional: points earned when the map is cleared
+  "reinforcements": [ { "id": "r1", "name": "Reinforcement", "class": "brigand", "side": "enemy", "x": 5, "y": 3, "turn": 3 } ], // optional: see "reinforcements"
   "units": [
     { "id": "sir-roland", "name": "Sir Roland", "class": "knight", "side": "player", "x": 2, "y": 6 }
   ]
 }
 ```
+
+### victory conditions (`winCondition`, optional)
+
+| Shape | Effect |
+| --- | --- |
+| `{ "kind": "rout" }` | default: all enemies out of action |
+| `{ "kind": "boss", "unit": "id" }` | the designated unit (or a reinforcement with the same id) is out of action |
+| `{ "kind": "survive", "turns": 3 }` | survive until the start of turn 4 |
+| `{ "kind": "defend", "unit": "id", "turns": 3 }` | like `survive`, and defeat is immediate if the designated unit falls |
+| `{ "kind": "escape", "unit": "id", "x": 5, "y": 2 }` | the designated unit commits a move onto the designated tile |
+
+### lose conditions (`loseCondition`, optional)
+
+| Shape | Effect |
+| --- | --- |
+| `{ "kind": "unitDead", "unit": "id" }` | defeat if the designated unit falls (in addition to the standard rule: all players out of action) |
+| `{ "kind": "turnsOver", "turns": 10 }` | defeat at the start of turn 11 |
+
+### reinforcements (`reinforcements`, optional)
+
+Each reinforcement is a unit (same format as `units`, unique ids included) with an extra `turn` field. It is not present at load time and appears at the start of the given turn. A reinforcement can also be summoned by the `spawn` event command (for example with `"turn": 99` so that it never appears on its own). Events and conditions can reference reinforcement ids like any unit.
+
+### points and shop (`startPoints`, `shop`, `clearPoints`)
+
+Points are the campaign currency: `startPoints` sets the initial balance (0 by default), each cleared map awards `clearPoints`, and the preparation screen (`prep: true` or a non-empty shop) lets you buy the `shop` items for a unit of your choice. The balance and purchases are kept in saves.
 
 ### unit (object of the `units` array)
 
@@ -129,13 +163,21 @@ Allowed keys: `select`, `move`, `attack`, `attackBow`, `death`, `heal`, `item`, 
 | `id` | string | unique identifier within the map |
 | `name` | string | display name |
 | `class` | string | reference to a class of `game.json` |
-| `side` | string | `player` or `enemy` |
+| `side` | string | `player`, `enemy` or `npc` |
 | `x`, `y` | number | starting position, within the map bounds |
 | `items` | string[] ? | specific equipment (otherwise the class's) |
+| `level` | number ? | starting level (1 by default, cap 10) |
+| `xp` | number ? | starting XP within the level (0 by default) |
+| `growth` | object ? | unit-specific growth rates, taking priority over the class's |
+| `xpRate` | number ? | XP gain percentage (100 by default) |
+
+`npc` units are neutral: neither the player nor the AI controls them, the AI does not target them, and the player cannot attack them. They do not count in the standard lose conditions.
 
 ### events (array, optional)
 
 Each event associates a **trigger** with a list of **commands** executed in order. Event ids are unique within the map; an event with a one-shot trigger (map start, tile visit, unit death, turn start with a number) executes only once per battle.
+
+An event can carry a `conditions` array (see "appearance conditions"): it only triggers if every condition is true at trigger time — the equivalent of conditional event pages.
 
 ```jsonc
 {
@@ -168,8 +210,8 @@ Each event associates a **trigger** with a list of **commands** executed in orde
 
 | `type` | Keys | Effect |
 | --- | --- | --- |
-| `message` | `text`, `speaker` ? | shows a dialogue box; `speaker` references a unit and displays its class portrait |
-| `choice` | `text`, `options` (≥ 2), `variable`, `speaker` ? | shows a choice with portrait; the chosen value is stored in the variable |
+| `message` | `text`, `speaker` ?, `position` ? | shows a dialogue box; `speaker` references a unit and displays its class portrait; `position` is `top` or `bottom` (default) |
+| `choice` | `text`, `options` (≥ 2), `variable`, `speaker` ?, `position` ? | shows a choice with portrait; the chosen value is stored in the variable |
 | `setVariable` | `name`, `value` (string, number or boolean) | sets an event variable |
 | `addVariable` | `name`, `value` (number) | increments a variable (0 if absent) |
 | `if` | `condition`, `then`, `else` ? | executes the branch depending on the condition |
@@ -179,7 +221,12 @@ Each event associates a **trigger** with a list of **commands** executed in orde
 | `victory` | — | forces victory and interrupts the chain |
 | `defeat` | — | forces defeat and interrupts the chain |
 | `nextChapter` | — | ends the current map and moves on to the next chapter (requires `chapters` in `game.json`); event variables are preserved |
+| `goToChapter` | `map` | like `nextChapter`, but jumps to the named map (non-linear campaign); the id must exist in `maps` |
+| `spawn` | `unit` | immediately summons the named reinforcement of the current map |
+| `shake` | `duration` ?, `strength` ? | screen shake (ms and amplitude in pixels; defaults 400 ms / 8 px) |
 | *(custom types)* | free | executed by a plugin via `api.registerCommand`; any type absent from standard commands must be declared in `game.json`'s `customCommands` |
+
+Any command (except `if`, which has its own `condition`) accepts a `when` array of appearance conditions: the command is skipped if any condition is false.
 
 #### condition
 
@@ -189,12 +236,25 @@ Each event associates a **trigger** with a list of **commands** executed in orde
 | `op` | string | `equals`, `greaterThan` or `lessThan` |
 | `value` | string, number or boolean | comparison value (`greaterThan`/`lessThan` require numbers) |
 
+#### appearance conditions (event `conditions`, command `when`)
+
+Array of **all required** conditions, discriminated by `kind`:
+
+| Shape | Effect |
+| --- | --- |
+| `{ "kind": "variable", "variable": "v", "op": "equals", "value": 1 }` | tests an event variable (same `op` as `if`) |
+| `{ "kind": "unitDead", "unit": "id" }` | the unit is absent or out of action |
+| `{ "kind": "unitAlive", "unit": "id" }` | the unit is present and alive |
+| `{ "kind": "turn", "atLeast": 3, "atMost": 5 }` | current turn number within the range (`atLeast` or `atMost` required) |
+
 ## Standardized game rules (v0)
 
 - Units start at their class's `maxHp`.
 - Damage: `max(1, round((attack - defense) * (1 - defender_terrain_defenseBonus / 100)))`.
 - Counterattack: if the defender survives and the distance is within their range, they counter with the same formula.
-- Victory: all enemies out of action, or `victory` command. Defeat: all players out of action, or `defeat` command.
+- Victory: according to `winCondition` (default: all enemies out of action), or the `victory` command. Defeat: all players out of action, a violated `loseCondition`, or the `defeat` command.
+- Reinforcements: appear at the start of the given turn, or through the `spawn` command.
+- XP: `10` per landed hit, `+30` per unit put out of action, multiplied by the unit's `xpRate`; level up at 100 XP, cap 10; growths use the unit's `growth` when set, otherwise the class's.
 - Events: `mapStart` on map load, `tileVisit` when a player unit ends its movement on the tile, `unitDeath` when a unit falls in battle, `turnStart` at the start of each player turn.
 
 ## Design decisions (from the audit)

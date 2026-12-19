@@ -12,6 +12,18 @@
     "...........w",
     "ww.......www"
   ],
+  "prep": true,
+  "shop": [
+    {
+      "item": "potion",
+      "price": 30
+    },
+    {
+      "item": "armure-cuir",
+      "price": 60
+    }
+  ],
+  "clearPoints": 50,
   "units": [
     {
       "id": "sir-roland",
@@ -60,6 +72,14 @@
       "side": "enemy",
       "x": 8,
       "y": 6
+    },
+    {
+      "id": "paysan",
+      "name": "Marcel le paysan",
+      "class": "villageois",
+      "side": "npc",
+      "x": 6,
+      "y": 2
     }
   ],
   "events": [
@@ -120,9 +140,35 @@
       },
       "commands": [
         {
+          "type": "shake",
+          "duration": 500,
+          "strength": 8
+        },
+        {
           "type": "message",
           "text": "Ela : On dirait que le camp s'agite… Ils doivent avoir aperçu nos éclaireurs.",
           "speaker": "ela"
+        }
+      ]
+    },
+    {
+      "id": "paysan-sauve",
+      "trigger": {
+        "kind": "unitDeath",
+        "unit": "brigand-1"
+      },
+      "conditions": [
+        {
+          "kind": "unitAlive",
+          "unit": "paysan"
+        }
+      ],
+      "commands": [
+        {
+          "type": "message",
+          "text": "Marcel : Merci braves gens ! Avec leur chef de patrouille mort, les brigands n'oseront plus approcher du village.",
+          "speaker": "paysan",
+          "position": "top"
         }
       ]
     },

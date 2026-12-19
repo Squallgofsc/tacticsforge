@@ -164,7 +164,8 @@
       "name": "Arc long",
       "kind": "weapon",
       "attack": 1,
-      "icon": "assets/sprites/items/arc-long.png"
+      "icon": "assets/sprites/items/arc-long.png",
+      "motion": "shot"
     },
     {
       "id": "armure-cuir",
@@ -217,5 +218,11 @@
   "maps": {
     "ch1": "maps/ch1.json",
     "ch2": "maps/ch2.json"
-  }
+  },
+  "startPoints": 80,
+  "credits": [
+    "TacticsForge — exemple « Les Îles de Brume »",
+    "Sprites : Kenney Tiny Dungeon (CC0)",
+    "Jeu d'exemple du tutoriel « créer son premier jeu en 30 minutes »"
+  ]
 }

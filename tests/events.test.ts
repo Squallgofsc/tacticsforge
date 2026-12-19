@@ -29,7 +29,7 @@ describe("loadEvents", () => {
   it("loads the demo events", () => {
     const unitIds = new Set(mapRaw.units.map((u) => u.id));
     const events = loadEvents(mapRaw.events, "test", unitIds);
-    expect(events).toHaveLength(5);
+    expect(events).toHaveLength(6);
     expect(events[0].trigger.kind).toBe("mapStart");
   });
 
@@ -110,8 +110,25 @@ describe("EventRunner", () => {
     const engine = demoEngine();
     const log: string[] = [];
     const runner = new EventRunner(engine, mapRaw.events as MapEvent[], fakeUI(log));
+    await runner.fire({ kind: "unitDeath", unit: "ela" });
+    expect(log).toHaveLength(0);
+  });
+
+  it("fires conditional unitDeath events only when conditions are met", async () => {
+    const engine = demoEngine();
+    const log: string[] = [];
+    const runner = new EventRunner(engine, mapRaw.events as MapEvent[], fakeUI(log));
+    engine.unitById("paysan")!.hp = 0;
     await runner.fire({ kind: "unitDeath", unit: "brigand-1" });
     expect(log).toHaveLength(0);
+  });
+
+  it("fires the conditional villager event when the guard is alive", async () => {
+    const engine = demoEngine();
+    const log: string[] = [];
+    const runner = new EventRunner(engine, mapRaw.events as MapEvent[], fakeUI(log));
+    await runner.fire({ kind: "unitDeath", unit: "brigand-1" });
+    expect(log).toHaveLength(1);
   });
 
   it("sets the engine state on victory and stops the event chain", async () => {

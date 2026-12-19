@@ -1,5 +1,6 @@
 import type { EngineSave } from "./engine";
 import type { RunnerSave } from "./events";
+import type { GrowthDef } from "./types";
 import { checkKeys, fail, isObject, str } from "./validate";
 
 export interface SaveFile {
@@ -30,7 +31,7 @@ export function parseSaveFile(raw: unknown): SaveFile {
   const title = str(raw, "title", path);
   if (!isObject(raw.engine)) fail(path, '"engine" must be an object');
   const engineRaw = raw.engine;
-  checkKeys(engineRaw, ["currentMapId", "turn", "state", "battles"], `${path}.engine`);
+  checkKeys(engineRaw, ["currentMapId", "turn", "state", "battles", "points", "chapterOverride", "spawned"], `${path}.engine`);
   const currentMapId = str(engineRaw, "currentMapId", `${path}.engine`);
   const turn = engineRaw.turn;
   if (typeof turn !== "number" || !Number.isInteger(turn) || turn < 1) {
@@ -45,6 +46,26 @@ export function parseSaveFile(raw: unknown): SaveFile {
   for (const [mapId, units] of Object.entries(engineRaw.battles)) {
     if (!Array.isArray(units)) fail(`${path}.engine.battles.${mapId}`, "expected an array");
     battles[mapId] = units.map((unit, index) => parseUnit(unit, `${path}.engine.battles.${mapId}[${index}]`));
+  }
+  const points = parseOptionalInt(engineRaw, "points", `${path}.engine`, 0, 999999);
+  let chapterOverride: string | null | undefined;
+  if ("chapterOverride" in engineRaw && engineRaw.chapterOverride !== undefined) {
+    if (engineRaw.chapterOverride !== null && typeof engineRaw.chapterOverride !== "string") {
+      fail(`${path}.engine`, `"chapterOverride" must be a string or null`);
+    }
+    chapterOverride = engineRaw.chapterOverride as string | null;
+  }
+  let spawned: Record<string, string[]> | undefined;
+  if ("spawned" in engineRaw && engineRaw.spawned !== undefined) {
+    if (!isObject(engineRaw.spawned)) fail(`${path}.engine`, '"spawned" must be an object');
+    spawned = {};
+    for (const [mapId, ids] of Object.entries(engineRaw.spawned)) {
+      if (!Array.isArray(ids)) fail(`${path}.engine.spawned.${mapId}`, "expected an array");
+      ids.forEach((id, index) => {
+        if (typeof id !== "string") fail(`${path}.engine.spawned.${mapId}[${index}]`, "expected a string");
+      });
+      spawned[mapId] = ids as string[];
+    }
   }
   let events: RunnerSave | null = null;
   if (raw.events !== null && raw.events !== undefined) {
@@ -66,7 +87,15 @@ export function parseSaveFile(raw: unknown): SaveFile {
     format: SAVE_FORMAT,
     saveVersion: SAVE_VERSION,
     title,
-    engine: { currentMapId, turn, state, battles },
+    engine: {
+      currentMapId,
+      turn,
+      state,
+      battles,
+      ...(points !== undefined ? { points } : {}),
+      ...(chapterOverride !== undefined ? { chapterOverride } : {}),
+      ...(spawned !== undefined ? { spawned } : {}),
+    },
     events,
   };
 }
@@ -83,7 +112,7 @@ function sanitizeVariables(raw: Record<string, unknown>): Record<string, string 
 
 function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][number] {
   if (!isObject(raw)) fail(path, "expected an object");
-  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "moved", "level", "xp", "xpTotal", "bonus"], path);
+  checkKeys(raw, ["id", "classId", "x", "y", "hp", "acted", "items", "skillUsed", "promoted", "moved", "level", "xp", "xpTotal", "bonus", "xpRate", "growthOverride"], path);
   const id = str(raw, "id", path);
   const classId = str(raw, "classId", path);
   for (const key of ["x", "y", "hp"] as const) {
@@ -119,7 +148,21 @@ function parseUnit(raw: unknown, path: string): EngineSave["battles"][string][nu
     xp: parseOptionalInt(raw, "xp", path, 0, 99),
     xpTotal: parseOptionalInt(raw, "xpTotal", path, 0, 999999),
     bonus: parseBonus(raw, path),
+    xpRate: parseOptionalInt(raw, "xpRate", path, 1, 1000),
+    growthOverride: parseGrowthOverride(raw, path),
   };
+}
+
+function parseGrowthOverride(raw: Record<string, unknown>, path: string): GrowthDef | undefined {
+  if (!("growthOverride" in raw) || raw.growthOverride === undefined) return undefined;
+  const value = raw.growthOverride;
+  if (!isObject(value)) fail(path, '"growthOverride" must be an object');
+  checkKeys(value, ["maxHp", "attack", "defense"], path);
+  const growth: GrowthDef = {};
+  if ("maxHp" in value) growth.maxHp = parseOptionalInt(value, "maxHp", path, 0, 100);
+  if ("attack" in value) growth.attack = parseOptionalInt(value, "attack", path, 0, 100);
+  if ("defense" in value) growth.defense = parseOptionalInt(value, "defense", path, 0, 100);
+  return growth;
 }
 
 function parseOptionalBool(raw: Record<string, unknown>, key: string, path: string): boolean | undefined {

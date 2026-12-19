@@ -77,5 +77,6 @@ Utilisez uniquement des assets libres (CC0 ou licence permissive) et documentez-
 ## Et ensuite ?
 
 - **Plugins** : `docs/PLUGIN_API.md` pour des commandes d'événement personnalisées.
+- **Aller plus loin** : renforts (`reinforcements`), conditions de victoire `survive`/`defend`/`escape`, boutique et points de campagne (`prep`, `shop`, `clearPoints`), événements conditionnels (`conditions`, `when`) — tous documentés dans le format complet.
 - **Format complet** : `docs/PROJECT_FORMAT.md`.
 - **Feuille de route** : `docs/ROADMAP.md` — la phase 12 apportera les binaires desktop (v1.0).

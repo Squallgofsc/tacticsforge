@@ -94,5 +94,10 @@
         }
       ]
     }
-  ]
+  ],
+  "loseCondition": {
+    "kind": "turnsOver",
+    "turns": 30
+  },
+  "clearPoints": 80
 }

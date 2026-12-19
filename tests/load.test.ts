@@ -9,10 +9,10 @@ describe("loadGame", () => {
     const { game, maps } = loadGame(gameRaw, { chapter1: mapRaw, chapter2: mapRaw2 });
     expect(game.title).toBe("La Vallée de Fer");
     expect(game.terrain).toHaveLength(4);
-    expect(game.classes).toHaveLength(5);
+    expect(game.classes).toHaveLength(6);
     expect(game.chapters).toEqual(["chapter1", "chapter2"]);
     expect(maps).toHaveLength(2);
-    expect(maps[0].units).toHaveLength(5);
+    expect(maps[0].units).toHaveLength(6);
   });
 
   it("bundles default assets in the demo project", () => {
@@ -23,6 +23,10 @@ describe("loadGame", () => {
     for (const cls of game.classes) {
       if (cls.id === "chef") {
         expect(cls.sprite).toBe("assets/sprites/classes/chef.png");
+        continue;
+      }
+      if (cls.id === "villageois") {
+        expect(cls.sprite).toBeUndefined();
         continue;
       }
       expect(cls.sprite).toBe(`assets/sprites/classes/${cls.id}.png`);

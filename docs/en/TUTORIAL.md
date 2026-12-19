@@ -77,5 +77,6 @@ Only use free assets (CC0 or permissive licenses) and document them in `assets/C
 ## What's next?
 
 - **Plugins**: `docs/en/PLUGIN_API.md` for custom event commands.
+- **Going further**: reinforcements (`reinforcements`), `survive`/`defend`/`escape` victory conditions, shop and campaign points (`prep`, `shop`, `clearPoints`), conditional events (`conditions`, `when`) — all documented in the full format.
 - **Full format**: `docs/en/PROJECT_FORMAT.md`.
 - **Roadmap**: `docs/en/ROADMAP.md` — phase 12 brings desktop binaries (v1.0).

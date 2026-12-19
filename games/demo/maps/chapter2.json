@@ -16,6 +16,27 @@
     "kind": "boss",
     "unit": "chef-brigand"
   },
+  "clearPoints": 100,
+  "reinforcements": [
+    {
+      "id": "brigand-6",
+      "name": "Renfort brigand",
+      "class": "brigand",
+      "side": "enemy",
+      "x": 11,
+      "y": 6,
+      "turn": 3
+    },
+    {
+      "id": "brigand-7",
+      "name": "Embusqué brigand",
+      "class": "brigand",
+      "side": "enemy",
+      "x": 0,
+      "y": 1,
+      "turn": 99
+    }
+  ],
   "units": [
     {
       "id": "sir-roland",
@@ -90,6 +111,24 @@
       ]
     },
     {
+      "id": "embuscade",
+      "trigger": {
+        "kind": "turnStart",
+        "turn": 4
+      },
+      "commands": [
+        {
+          "type": "message",
+          "text": "Ela : Des cris à l'ouest ! Des renforts brigands débouchent dans la vallée !",
+          "speaker": "ela"
+        },
+        {
+          "type": "spawn",
+          "unit": "brigand-7"
+        }
+      ]
+    },
+    {
       "id": "charge",
       "trigger": {
         "kind": "turnStart",
@@ -110,6 +149,11 @@
         "unit": "chef-brigand"
       },
       "commands": [
+        {
+          "type": "shake",
+          "duration": 600,
+          "strength": 10
+        },
         {
           "type": "message",
           "text": "Sir Roland : C'est fini. La vallée est libre.",

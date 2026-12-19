@@ -1,5 +1,8 @@
 export const MOVE_MS = 160;
 export const FLASH_MS = 280;
+export const EFFECT_MS = 360;
+
+export type EffectMotion = "slash" | "shot" | "magic";
 
 interface MoveAnim {
   fromX: number;
@@ -9,9 +12,17 @@ interface MoveAnim {
   start: number;
 }
 
+interface AttackEffect {
+  fromId: string;
+  toId: string;
+  motion: EffectMotion;
+  start: number;
+}
+
 export class Animator {
   private moves = new Map<string, MoveAnim>();
   private flashes = new Map<string, number>();
+  private effects: AttackEffect[] = [];
 
   moveUnit(unitId: string, fromX: number, fromY: number, toX: number, toY: number, now: number): void {
     this.moves.set(unitId, { fromX, fromY, toX, toY, start: now });
@@ -19,6 +30,14 @@ export class Animator {
 
   flash(unitId: string, now: number): void {
     this.flashes.set(unitId, now);
+  }
+
+  attack(fromId: string, toId: string, motion: EffectMotion, now: number): void {
+    this.effects.push({ fromId, toId, motion, start: now });
+  }
+
+  activeEffects(now: number): AttackEffect[] {
+    return this.effects.filter((effect) => now - effect.start >= 0 && now - effect.start < EFFECT_MS);
   }
 
   positionOf(unit: { id: string; x: number; y: number }, now: number): { x: number; y: number } {
@@ -46,7 +65,7 @@ export class Animator {
     for (const start of this.flashes.values()) {
       if (now - start < FLASH_MS) return true;
     }
-    return false;
+    return this.effects.some((effect) => now - effect.start < EFFECT_MS);
   }
 
   prune(now: number): void {
@@ -56,5 +75,6 @@ export class Animator {
     for (const [id, start] of this.flashes) {
       if (now - start >= FLASH_MS) this.flashes.delete(id);
     }
+    this.effects = this.effects.filter((effect) => now - effect.start < EFFECT_MS);
   }
 }

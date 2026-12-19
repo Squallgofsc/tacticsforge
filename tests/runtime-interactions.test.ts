@@ -75,6 +75,11 @@ function setup() {
     if (!start) throw new Error("title screen start button not found");
     start.click();
     await sleep(150);
+    const begin = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Commencer le combat");
+    if (begin) {
+      begin.click();
+      await sleep(150);
+    }
   };
   return { engine, root, canvas, clickTile, button, clickButton, drainDialogs, startNewGame };
 }
@@ -239,5 +244,41 @@ describe("runtime interactions", () => {
     clickTile(11, 7);
     await sleep(150);
     expect(engine.selectedUnit).toBeNull();
+  });
+
+  it("shows the battle preparation screen and allows buying from the shop", async () => {
+    const { engine, root } = await setup();
+    const start = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Nouvelle partie");
+    if (!start) throw new Error("title screen start button not found");
+    start.click();
+    await sleep(150);
+    const prep = root.querySelector(".tf-prep") as HTMLElement;
+    expect(prep.hidden).toBe(false);
+    expect(document.body.textContent).toContain("Préparation de bataille");
+    expect(document.body.textContent).toContain("Points : 100");
+    const buy = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Acheter" && !b.disabled);
+    expect(buy).toBeDefined();
+    buy!.click();
+    await sleep(50);
+    expect(document.body.textContent).toContain("Points : 70");
+    const begin = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Commencer le combat");
+    if (!begin) throw new Error("prep start button not found");
+    begin.click();
+    await sleep(150);
+    expect(prep.hidden).toBe(true);
+    expect(engine.pointsBalance).toBe(70);
+    expect(engine.unitById("sir-roland")!.items.some((slot) => slot.id === "potion")).toBe(true);
+  });
+
+  it("locks manual saving outside the player phase", async () => {
+    const { engine, root, startNewGame } = await setup();
+    await startNewGame();
+    engine.state = "enemyPhase";
+    const alerts: string[] = [];
+    window.alert = (message: string) => alerts.push(message);
+    const saveBtn = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Sauvegarder");
+    saveBtn!.click();
+    await sleep(50);
+    expect(alerts.some((message) => message.includes("phase joueur"))).toBe(true);
   });
 });

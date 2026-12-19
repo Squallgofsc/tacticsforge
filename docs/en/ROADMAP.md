@@ -67,7 +67,7 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 
 ## Phase 10 — Visual editor and comfort (v0.4)
 - [x] Visual event editor: command palette, guided forms per type, condition builder, reordering — JSON mode kept as a fallback
-- [ ] Asset previews in the editor (sprites, portraits, icons, tiles)
+- [x] Asset previews in the editor (sprites, portraits, icons, tiles)
 - [x] Multi-map management: create / delete maps, chapter ordering, opt-in campaign mode
 - [x] Comfort: global undo/redo (Ctrl+Z / Ctrl+Y), quick export (Ctrl+S)
 - [x] Campaign victory screen with stats and a dedicated jingle
@@ -82,6 +82,27 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 ## Pre-v1.0 additions (shipped)
 - [x] Title screen / main menu: new game, resume from the autosave
 - [x] Fog of war: optional toggle before the game starts, remembered per game; vision follows allied unit movement and range
+
+## Phase 11.5 — Pre-v1.0 additions inspired by the SRPG Studio report (v0.6)
+- [x] Reinforcements: units appearing on the given turn (`reinforcements` + `turn`) or through the `spawn` command
+- [x] Multiple lose conditions: `unitDead` and `turnsOver` in addition to the standard rule
+- [x] Extended victory conditions: `survive`, `defend`, `escape` in addition to `rout` and `boss`
+- [x] Conditional event pages: per-event `conditions` array (variable, unitDead, unitAlive, turn)
+- [x] Per-command conditions: a `when` array on any event command
+- [x] Neutral NPC units: neither controlled nor targeted by the AI, unattackable by the player, standalone portraits in dialogues
+- [x] Battle preparation screen: deployment and shop before maps that enable it
+- [x] Clear points and shop: campaign currency (`startPoints`, `clearPoints`, item purchases during prep)
+- [x] Battle result screen (Map Clear): points earned and per-unit XP after each map
+- [x] Screen shake: `shake` command (duration and strength)
+- [x] Save locked outside game phases (alert instead of an inconsistent state)
+- [x] Attack animation types: `slash`, `shot` (projectile), `magic` (aura) on items and skills
+- [x] Per-unit XP tuning: `level`, `xp`, `growth` and `xpRate` at spawn
+- [x] Gamepad support: dpad, A/B, Start; keyboard (arrows + Enter/Escape) as a complement
+- [x] Non-linear campaigns: `goToChapter` command jumping to a named map, with reference validation
+- [x] End credits: credit lines shown on the final victory screen (`credits` in `game.json`)
+- [x] Message position: `top` or `bottom` for `message` and `choice`
+
+Report item A11 (unit fusion/mount) deliberately postponed past v1.0.
 
 ## Phase 12 — Desktop and v1.0 (upcoming)
 - [ ] CI-built Tauri 2 binaries: Windows installer + Linux package
