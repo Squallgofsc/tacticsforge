@@ -67,16 +67,21 @@ Estimations pour un développement avec assistance IA (itérations de ce type de
 
 ## Phase 10 — Éditeur visuel et confort (v0.4)
 - [x] Éditeur d'événements visuel : palette de commandes, formulaires guidés par type, constructeur de conditions, réordonnancement — mode JSON conservé en secours
-- [ ] Prévisualisation des assets dans l'éditeur (sprites, portraits, icônes, tuiles)
+- [x] Prévisualisation des assets dans l'éditeur (sprites, portraits, icônes, tuiles)
 - [x] Gestion multi-cartes : créer / supprimer des cartes, ordre des chapitres, mode campagne activable
 - [x] Confort : annuler/rétablir global (Ctrl+Z / Ctrl+Y), export rapide (Ctrl+S)
 - [x] Écran de victoire de campagne avec statistiques et jingle dédié
 - [x] Correctif : le titre de chapitre ne s'affiche plus en doublon à la transition
 
-## Phase 11 — Internationalisation et tutoriel (à venir — v0.5)
-- [ ] i18n de l'interface de jeu : français et anglais, détection du navigateur, chaînes surchargeables par le créateur
-- [ ] Tutoriel pas-à-pas bilingue : « créer son premier jeu en 30 minutes »
-- [ ] Second jeu d'exemple illustrant les mécaniques avancées (compétences, promotion, multi-chapitres)
+## Phase 11 — Internationalisation et tutoriel (v0.5)
+- [x] i18n de l'interface de jeu : français et anglais, détection du navigateur, bouton de bascule, chaînes surchargeables par le créateur (`strings` dans `game.json`)
+- [x] Correctif : le message « Cliquez une unité bleue » remplacé par une formulation adaptée aux sprites
+- [x] Tutoriel pas-à-pas bilingue : « créer son premier jeu en 30 minutes »
+- [x] Second jeu d'exemple illustrant les mécaniques avancées (compétences, promotion, multi-chapitres, surcharge de chaînes)
+
+## Ajouts pré-v1.0 (intégrés)
+- [x] Écran de titre / menu principal : nouvelle partie, reprise de la sauvegarde automatique
+- [x] Brouillard de guerre : option activable/désactivable avant le début de la partie, mémorisée par jeu ; la vision suit le déplacement et la portée des unités alliées
 
 ## Phase 12 — Desktop et v1.0 (à venir)
 - [ ] Binaires Tauri 2 compilés par CI : installateur Windows + paquet Linux

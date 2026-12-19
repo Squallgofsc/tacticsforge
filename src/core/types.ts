@@ -137,6 +137,7 @@ export interface GameDef {
   sounds: Record<string, string>;
   maps: Record<string, string>;
   chapters?: string[];
+  strings?: { fr?: Record<string, string>; en?: Record<string, string> };
 }
 
 export const SOUND_KEYS = [

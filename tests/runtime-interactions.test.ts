@@ -32,7 +32,7 @@ function setup() {
   const engine = new GameEngine(game, maps, "chapter1");
   const root = document.createElement("div");
   document.body.append(root);
-  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/" });
+  mountRuntime(root, engine, { events: maps[0].events, plugins: game.plugins, assetsBase: "games/demo/", locale: "fr" });
   const canvas = root.querySelector("canvas")!;
   const cssWidth = canvas.width * 2;
   canvas.getBoundingClientRect = () =>
@@ -70,11 +70,18 @@ function setup() {
       await sleep(60);
     }
   };
-  return { engine, root, canvas, clickTile, button, clickButton, drainDialogs };
+  const startNewGame = async (): Promise<void> => {
+    const start = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Nouvelle partie");
+    if (!start) throw new Error("title screen start button not found");
+    start.click();
+    await sleep(150);
+  };
+  return { engine, root, canvas, clickTile, button, clickButton, drainDialogs, startNewGame };
 }
 
 async function prepare() {
   const context = setup();
+  await context.startNewGame();
   await context.drainDialogs();
   context.clickTile(2, 6);
   await sleep(100);
@@ -185,8 +192,32 @@ describe("runtime interactions", () => {
     expect(document.body.textContent).toContain("(1 utilisation)");
   });
 
+  it("shows the title screen with the fog option before starting", async () => {
+    const { root, startNewGame } = await setup();
+    const overlay = root.querySelector(".tf-title") as HTMLElement;
+    expect(overlay.hidden).toBe(false);
+    expect(document.body.textContent).toContain("La Vallée de Fer");
+    expect(document.body.textContent).toContain("Brouillard de guerre");
+    const checkbox = overlay.querySelector("input[type=checkbox]") as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    await startNewGame();
+    expect(overlay.hidden).toBe(true);
+    expect(checkbox.checked).toBe(false);
+  });
+
+  it("activates the fog of war when the option is checked", async () => {
+    const { engine, root, startNewGame } = await setup();
+    const overlay = root.querySelector(".tf-title") as HTMLElement;
+    const checkbox = overlay.querySelector("input[type=checkbox]") as HTMLInputElement;
+    checkbox.checked = true;
+    await startNewGame();
+    expect(engine.fog).toBe(true);
+    expect(engine.isTileVisible(9, 2)).toBe(false);
+  });
+
   it("shows the victory screen with stats when the campaign is won", async () => {
-    const { engine, root, drainDialogs } = await setup();
+    const { engine, root, drainDialogs, startNewGame } = await setup();
+    await startNewGame();
     await drainDialogs();
     engine.state = "victory";
     const endBtn = Array.from(root.querySelectorAll("button")).find((b) => b.textContent === "Fin du tour");

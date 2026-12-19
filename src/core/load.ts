@@ -234,7 +234,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
   const path = "game.json";
   checkKeys(
     gameRaw,
-    ["title", "formatVersion", "chapters", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps"],
+    ["title", "formatVersion", "chapters", "strings", "terrainLegend", "terrain", "classes", "items", "skills", "customCommands", "plugins", "sounds", "maps"],
     path,
   );
   const game = gameRaw as Record<string, unknown>;
@@ -299,6 +299,21 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
     }
     if (new Set(chapters).size !== chapters.length) fail(path, `"chapters" must not repeat a map`);
   }
+  let strings: { fr?: Record<string, string>; en?: Record<string, string> } | undefined;
+  if ("strings" in game) {
+    if (!isObject(game["strings"])) fail(path, `"strings" must be an object of locale -> dictionary`);
+    strings = {};
+    for (const [localeKey, dict] of Object.entries(game["strings"] as Record<string, unknown>)) {
+      if (localeKey !== "fr" && localeKey !== "en") fail(path, `"strings" locale must be "fr" or "en", got "${localeKey}"`);
+      if (!isObject(dict)) fail(path, `"strings"."${localeKey}" must be an object`);
+      const entries: Record<string, string> = {};
+      for (const [key, value] of Object.entries(dict as Record<string, unknown>)) {
+        if (typeof value !== "string") fail(path, `"strings"."${localeKey}"."${key}" must be a string`);
+        entries[key] = value;
+      }
+      strings[localeKey as "fr" | "en"] = entries;
+    }
+  }
   return {
     game: {
       title: str(game, "title", path),
@@ -313,6 +328,7 @@ export function loadGame(gameRaw: unknown, mapFiles: Record<string, unknown>): L
       sounds,
       maps: game["maps"] as Record<string, string>,
       ...(chapters ? { chapters } : {}),
+      ...(strings ? { strings } : {}),
     },
     maps,
   };

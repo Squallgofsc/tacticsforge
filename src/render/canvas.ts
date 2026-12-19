@@ -87,6 +87,7 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
   }
   for (const unit of engine.units) {
     if (unit.hp <= 0) continue;
+    if (unit.side === "enemy" && !engine.isTileVisible(unit.x, unit.y)) continue;
     drawUnit(ctx, engine, unit, options);
   }
   if (engine.selectedUnit) {
@@ -95,6 +96,14 @@ export function render(canvas: HTMLCanvasElement, engine: GameEngine, options: R
     ctx.strokeStyle = "#ffd54a";
     ctx.lineWidth = 3;
     ctx.strokeRect(pos.x * TILE + 1.5, pos.y * TILE + 1.5, TILE - 3, TILE - 3);
+  }
+  if (engine.fog) {
+    ctx.fillStyle = "rgba(8, 10, 14, 0.82)";
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (!engine.isTileVisible(x, y)) ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+      }
+    }
   }
 }
 

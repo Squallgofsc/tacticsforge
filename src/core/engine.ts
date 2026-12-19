@@ -75,6 +75,8 @@ export class GameEngine {
   private previewId: string | null = null;
   private previewReach = new Map<string, number>();
   private previewThreat = new Set<string>();
+  private fogOn = false;
+  private visibleTiles = new Set<string>();
   private random: () => number;
 
   constructor(game: GameDef, maps: MapDef[], startMapId?: string, random: () => number = Math.random) {
@@ -221,6 +223,7 @@ export class GameEngine {
     unit.y = y;
     unit.moved = true;
     this.reach.clear();
+    this.computeFog();
     return true;
   }
 
@@ -264,6 +267,54 @@ export class GameEngine {
     return this.previewThreat;
   }
 
+  setFog(enabled: boolean): void {
+    this.fogOn = enabled;
+    this.computeFog();
+  }
+
+  get fog(): boolean {
+    return this.fogOn;
+  }
+
+  isTileVisible(x: number, y: number): boolean {
+    if (!this.fogOn) return true;
+    return this.visibleTiles.has(`${x},${y}`);
+  }
+
+  private computeFog(): void {
+    this.visibleTiles.clear();
+    if (!this.fogOn) return;
+    for (const unit of this.units) {
+      if (unit.side !== "player" || unit.hp <= 0) continue;
+      const cls = this.classOf(unit.classId);
+      const reach = reachableTiles(
+        unit.x,
+        unit.y,
+        cls.moveRange,
+        (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
+        (x, y) => this.unitAt(x, y) !== undefined,
+      );
+      this.visibleTiles.add(`${unit.x},${unit.y}`);
+      for (const key of reach.keys()) {
+        this.visibleTiles.add(key);
+        const [x, y] = key.split(",").map(Number);
+        this.addVisionRing(x, y, cls.maxRange);
+      }
+      this.addVisionRing(unit.x, unit.y, cls.maxRange);
+    }
+  }
+
+  private addVisionRing(cx: number, cy: number, maxRange: number): void {
+    for (let dy = -maxRange; dy <= maxRange; dy++) {
+      for (let dx = -maxRange; dx <= maxRange; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > maxRange) continue;
+        const x = cx + dx;
+        const y = cy + dy;
+        if (this.inBounds(x, y)) this.visibleTiles.add(`${x},${y}`);
+      }
+    }
+  }
+
   threatOf(unit: UnitState): Set<string> {
     const reach = unit === this.selectedUnit && !this.pendingMove ? this.reach : new Map<string, number>();
     const threat = new Set<string>();
@@ -301,6 +352,7 @@ export class GameEngine {
     this.pendingMove = null;
     this.reach.clear();
     this.selectUnit(unit.id);
+    this.computeFog();
     return true;
   }
 
@@ -323,6 +375,7 @@ export class GameEngine {
     attacker.acted = true;
     this.pendingMove = null;
     this.clearSelection();
+    this.computeFog();
     this.checkOutcome();
   }
 
@@ -350,6 +403,7 @@ export class GameEngine {
     unit.acted = true;
     this.pendingMove = null;
     this.clearSelection();
+    this.computeFog();
     this.checkOutcome();
   }
 
@@ -362,6 +416,7 @@ export class GameEngine {
     unit.hp = Math.min(this.maxHpOf(unit), unit.hp + (def.heal ?? 0));
     slot.uses -= 1;
     if (slot.uses <= 0) unit.items = unit.items.filter((s) => s !== slot);
+    this.computeFog();
   }
 
   giveItem(unitId: string, itemId: string, uses?: number): void {
@@ -526,6 +581,7 @@ export class GameEngine {
     this.levelLog = [];
     this.xpLog = [];
     this.pendingMove = null;
+    this.computeFog();
   }
 
   wait(): void {
@@ -550,6 +606,7 @@ export class GameEngine {
       this.turn += 1;
       this.state = "playerPhase";
     }
+    this.computeFog();
   }
 
   private enemyTurn(): void {
@@ -676,6 +733,7 @@ export class GameEngine {
     this.hitLog = [];
     this.levelLog = [];
     this.xpLog = [];
+    this.computeFog();
     return true;
   }
 

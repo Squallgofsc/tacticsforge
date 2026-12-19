@@ -7,6 +7,7 @@ import { Animator } from "../render/anim";
 import { render, TILE } from "../render/canvas";
 import { registerEmbeddedAssets, resolveAsset } from "../render/sprites";
 import { SoundManager } from "./sound";
+import { configureI18n, getLocale, switchLocale, t, type Locale } from "./i18n";
 
 export interface RuntimeHandle {
   destroy(): void;
@@ -18,23 +19,25 @@ export interface RuntimeOptions {
   assetsBase?: string;
   embeddedAssets?: Record<string, string>;
   maxScale?: number;
+  locale?: Locale;
+  onLocaleChange?: () => void;
 }
 
 function describe(engine: GameEngine): string {
-  const parts = [`Tour ${engine.turnCount}`];
+  const parts = [t("status.turn", { n: engine.turnCount })];
   const unit = engine.selectedUnit;
   if (engine.state === "playerPhase") {
     parts.push(
       unit
-        ? `Sélection : ${unit.name} (${unit.hp} PV) — case bleue : avancer, ennemi à portée : attaquer`
-        : "Cliquez une unité bleue",
+        ? t("status.selected", { name: unit.name, hp: unit.hp })
+        : t("status.select"),
     );
   } else if (engine.state === "enemyPhase") {
-    parts.push("Phase ennemie…");
+    parts.push(t("status.enemy"));
   } else if (engine.state === "victory") {
-    parts.push("Victoire !");
+    parts.push(t("status.victory"));
   } else {
-    parts.push("Défaite…");
+    parts.push(t("status.defeat"));
   }
   return parts.join(" | ");
 }
@@ -59,7 +62,7 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: st
       dialog.hidden = false;
       return new Promise((resolve) => {
         const ok = document.createElement("button");
-        ok.textContent = "OK";
+        ok.textContent = t("dialog.ok");
         ok.addEventListener("click", () => {
           dialog.hidden = true;
           buttons.innerHTML = "";
@@ -88,16 +91,28 @@ function makeDialogUI(dialog: HTMLElement, buttons: HTMLElement, assetsBase?: st
 }
 
 export function mountRuntime(root: HTMLElement, engine: GameEngine, options: RuntimeOptions = {}): RuntimeHandle {
+  configureI18n({ locale: options.locale, strings: engine.game.strings });
   const toolbar = document.createElement("div");
   toolbar.className = "tf-toolbar";
   const waitBtn = document.createElement("button");
-  waitBtn.textContent = "Attendre";
+  waitBtn.textContent = t("btn.wait");
   const endBtn = document.createElement("button");
-  endBtn.textContent = "Fin du tour";
+  endBtn.textContent = t("btn.endTurn");
   const saveBtn = document.createElement("button");
-  saveBtn.textContent = "Sauvegarder";
+  saveBtn.textContent = t("btn.save");
   const loadBtn = document.createElement("button");
-  loadBtn.textContent = "Charger";
+  loadBtn.textContent = t("btn.load");
+  const langBtn = document.createElement("button");
+  const refreshLangBtn = (): void => {
+    langBtn.textContent = getLocale() === "fr" ? "EN" : "FR";
+  };
+  refreshLangBtn();
+  langBtn.addEventListener("click", () => {
+    switchLocale(getLocale() === "fr" ? "en" : "fr");
+    refreshLangBtn();
+    if (options.onLocaleChange) options.onLocaleChange();
+    else window.location.reload();
+  });
   const modeBtn = document.createElement("button");
   const fileInput = document.createElement("input");
   fileInput.type = "file";
@@ -105,7 +120,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   fileInput.hidden = true;
   const status = document.createElement("span");
   status.className = "tf-status";
-  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, modeBtn, status);
+  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, modeBtn, langBtn, status);
   const objective = document.createElement("div");
   objective.className = "tf-objective";
   const canvas = document.createElement("canvas");
@@ -120,15 +135,15 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   actionMenu.className = "tf-menu";
   actionMenu.hidden = true;
   const attackMenuBtn = document.createElement("button");
-  attackMenuBtn.textContent = "Attaque";
+  attackMenuBtn.textContent = t("menu.attack");
   const itemsMenuBtn = document.createElement("button");
-  itemsMenuBtn.textContent = "Objets";
+  itemsMenuBtn.textContent = t("menu.items");
   const skillMenuBtn = document.createElement("button");
-  skillMenuBtn.textContent = "Compétence";
+  skillMenuBtn.textContent = t("menu.skill");
   const waitMenuBtn = document.createElement("button");
-  waitMenuBtn.textContent = "Attendre";
+  waitMenuBtn.textContent = t("btn.wait");
   const cancelMenuBtn = document.createElement("button");
-  cancelMenuBtn.textContent = "Annuler";
+  cancelMenuBtn.textContent = t("menu.cancel");
   actionMenu.append(attackMenuBtn, itemsMenuBtn, skillMenuBtn, waitMenuBtn, cancelMenuBtn);
   const inventoryPanel = document.createElement("div");
   inventoryPanel.className = "tf-inventory";
@@ -149,17 +164,17 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const victoryBox = document.createElement("div");
   victoryBox.className = "tf-victory-box";
   const victoryTitle = document.createElement("h2");
-  victoryTitle.textContent = "Victoire !";
+  victoryTitle.textContent = t("victory.title");
   const victoryText = document.createElement("p");
   const victoryStats = document.createElement("div");
   victoryStats.className = "tf-victory-stats";
   const victoryButtons = document.createElement("div");
   victoryButtons.className = "tf-victory-buttons";
   const replayBtn = document.createElement("button");
-  replayBtn.textContent = "Rejouer";
+  replayBtn.textContent = t("victory.replay");
   replayBtn.addEventListener("click", () => window.location.reload());
   const closeVictoryBtn = document.createElement("button");
-  closeVictoryBtn.textContent = "Continuer";
+  closeVictoryBtn.textContent = t("victory.continue");
   closeVictoryBtn.addEventListener("click", () => {
     victoryOverlay.hidden = true;
     victoryDismissed = true;
@@ -173,8 +188,26 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       victoryDismissed = true;
     }
   });
+  const titleOverlay = document.createElement("div");
+  titleOverlay.className = "tf-title";
+  titleOverlay.hidden = true;
+  const titleBox = document.createElement("div");
+  titleBox.className = "tf-title-box";
+  const titleHeading = document.createElement("h1");
+  const titleButtons = document.createElement("div");
+  titleButtons.className = "tf-title-buttons";
+  const startBtn = document.createElement("button");
+  const continueBtn = document.createElement("button");
+  const fogLabel = document.createElement("label");
+  fogLabel.className = "tf-title-fog";
+  const fogCheckbox = document.createElement("input");
+  fogCheckbox.type = "checkbox";
+  fogLabel.append(fogCheckbox, document.createTextNode(t("title.fog")));
+  titleButtons.append(startBtn, continueBtn);
+  titleBox.append(titleHeading, titleButtons, fogLabel);
+  titleOverlay.append(titleBox);
   root.innerHTML = "";
-  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, victoryOverlay, dialog, dialogButtons, fileInput);
+  root.append(toolbar, objective, canvas, infoCard, levelupBox, actionMenu, inventoryPanel, chapterOverlay, victoryOverlay, titleOverlay, dialog, dialogButtons, fileInput);
   if (options.embeddedAssets) registerEmbeddedAssets(options.embeddedAssets);
   const fitCanvas = (): void => {
     const availW = Math.max(TILE * 4, root.clientWidth - 24);
@@ -228,27 +261,31 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       infoCard.append(img);
     }
     const name = document.createElement("strong");
-    name.textContent = `${unit.name} — ${cls.name} (niveau ${unit.level})`;
+    name.textContent = t("info.name", { name: unit.name, class: cls.name, level: unit.level });
     const stats = document.createElement("div");
-    stats.textContent = `PV ${unit.hp}/${engine.maxHpOf(unit)} | Attaque ${engine.effectiveAttack(unit)} | Défense ${engine.effectiveDefense(unit)}`;
+    stats.textContent = t("info.stats", {
+      hp: unit.hp,
+      max: engine.maxHpOf(unit),
+      atk: engine.effectiveAttack(unit),
+      def: engine.effectiveDefense(unit),
+    });
     const xp = document.createElement("div");
-    xp.textContent = `XP total gagné : ${unit.xpTotal}`;
+    xp.textContent = t("info.xpTotal", { n: unit.xpTotal });
     const xpBar = document.createElement("div");
     xpBar.className = "tf-xpbar";
     const xpFill = document.createElement("div");
     xpFill.className = "tf-xpbar-fill";
     if (unit.level >= 10) {
       xpFill.style.width = "100%";
-      xpBar.title = "Niveau maximum atteint";
+      xpBar.title = t("info.maxLevel");
     } else {
       xpFill.style.width = `${Math.min(100, Math.round((unit.xp / 100) * 100))}%`;
-      xpBar.title = `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+      xpBar.title = t("info.xpNext", { xp: unit.xp, rest: 100 - unit.xp });
     }
     xpBar.append(xpFill);
     const xpText = document.createElement("div");
     xpText.className = "tf-xpbar-text";
-    xpText.textContent =
-      unit.level >= 10 ? "Niveau maximum atteint" : `Prochain niveau : ${unit.xp}/100 (reste ${100 - unit.xp} XP)`;
+    xpText.textContent = unit.level >= 10 ? t("info.maxLevel") : t("info.xpNext", { xp: unit.xp, rest: 100 - unit.xp });
     infoCard.append(name, stats, xp, xpBar, xpText);
   };
   let redrawQueued = false;
@@ -263,7 +300,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const draw = (now: number = performance.now()): void => {
     render(canvas, engine, { assetsBase: options.assetsBase, onSpriteLoad: queueRedraw, animator, now });
     status.textContent = describe(engine);
-    objective.textContent = runner?.objective ? `Objectif : ${runner.objective}` : "";
+    objective.textContent = runner?.objective ? t("objective.label", { text: runner.objective }) : "";
     refreshMenu();
     updateInfoCard();
     if (!inventoryPanel.hidden) renderInventory();
@@ -323,7 +360,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     const parts = records.map((record) => {
       const unit = engine.unitById(record.id);
       const name = unit ? unit.name : record.id;
-      return `${name} passe niveau ${record.to} (+${record.gains.join(", +")})`;
+      return t("levelup.text", { name, level: record.to, gains: record.gains.join(", +") });
     });
     levelupBox.textContent = parts.join(" • ");
     levelupBox.hidden = false;
@@ -333,12 +370,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     }, 3500);
   };
   const showVictory = (): void => {
-    victoryText.textContent = `La campagne « ${engine.game.title} » est terminée.`;
+    victoryText.textContent = t("victory.text", { title: engine.game.title });
     victoryStats.innerHTML = "";
     const survivors = engine.units.filter((u) => u.side === "player" && u.hp > 0);
-    const lines = [`Chapitre terminé au tour ${engine.turnCount}`];
+    const levelLabel = getLocale() === "fr" ? "niveau" : "level";
+    const lines = [t("victory.turn", { n: engine.turnCount })];
     if (survivors.length > 0) {
-      lines.push(`Survivants : ${survivors.map((u) => `${u.name} (niveau ${u.level})`).join(", ")}`);
+      lines.push(t("victory.survivors", { names: survivors.map((u) => `${u.name} (${levelLabel} ${u.level})`).join(", ") }));
     }
     for (const line of lines) {
       const div = document.createElement("div");
@@ -416,7 +454,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       const nextMap = engine.maps.find((m) => m.id === nextId);
       const index = engine.game.chapters?.indexOf(nextId) ?? -1;
       const base = nextMap?.name ?? nextId;
-      const label = /^chapitre\b/i.test(base) ? base : `Chapitre ${index + 1} — ${base}`;
+      const label = /^chapitre\b/i.test(base) ? base : t("chapter.title", { n: index + 1, name: base });
       await showChapterTitle(label);
       engine.advanceChapter();
       runner?.loadEvents(engine.maps.find((m) => m.id === nextId)?.events ?? []);
@@ -480,6 +518,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       const selected = engine.selectedUnit;
       const clicked = engine.unitAt(x, y);
       if (!selected || !clicked || !engine.canAttack(selected, clicked)) return;
+      if (engine.fog && !engine.isTileVisible(clicked.x, clicked.y)) return;
       const mode = targeting;
       targeting = null;
       runAction(async () => {
@@ -511,7 +550,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
           engine.selectUnit(clicked.id);
           sound.play("select");
         } else if (!engine.pendingMoveOrigin) {
-          if (clicked && clicked.side === "enemy") {
+          if (clicked && clicked.side === "enemy" && engine.isTileVisible(clicked.x, clicked.y)) {
             engine.clearSelection();
             engine.inspect(clicked.id);
             sound.play("select");
@@ -524,7 +563,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
         engine.clearInspect();
         engine.selectUnit(clicked.id);
         sound.play("select");
-      } else if (clicked && clicked.side === "enemy") {
+      } else if (clicked && clicked.side === "enemy" && engine.isTileVisible(clicked.x, clicked.y)) {
         engine.inspect(clicked.id);
         sound.play("select");
       } else {
@@ -540,11 +579,11 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       return;
     }
     const title = document.createElement("strong");
-    title.textContent = `Objets de ${unit.name}`;
+    title.textContent = t("inv.title", { name: unit.name });
     inventoryPanel.append(title);
     if (unit.items.length === 0) {
       const empty = document.createElement("div");
-      empty.textContent = "Aucun objet.";
+      empty.textContent = t("inv.empty");
       inventoryPanel.append(empty);
     }
     for (const slot of unit.items) {
@@ -552,12 +591,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       const row = document.createElement("div");
       row.className = "tf-inv-row";
       const label = document.createElement("span");
-      const usesText = slot.uses === Infinity ? "" : ` (${slot.uses} utilisation${slot.uses > 1 ? "s" : ""})`;
+      const usesText =
+        slot.uses === Infinity ? "" : slot.uses > 1 ? ` ${t("inv.usesPlural", { n: slot.uses })}` : ` ${t("inv.uses", { n: slot.uses })}`;
       label.textContent = `${def?.name ?? slot.id}${usesText}`;
       row.append(label);
       if (def?.kind === "consumable" && slot.uses > 0) {
         const use = document.createElement("button");
-        use.textContent = "Utiliser";
+        use.textContent = t("inv.use");
         use.addEventListener("click", () => {
           if (busy || !engine.selectedUnit) return;
           const unitId = engine.selectedUnit.id;
@@ -571,7 +611,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       inventoryPanel.append(row);
     }
     const close = document.createElement("button");
-    close.textContent = "Fermer";
+    close.textContent = t("inv.close");
     close.addEventListener("click", () => {
       inventoryPanel.hidden = true;
       refreshMenu();
@@ -603,7 +643,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       refreshMenu();
       return;
     }
-    if (!window.confirm(`Utiliser ${skill.name} ?`)) return;
+    if (!window.confirm(t("skill.confirm", { name: skill.name }))) return;
     runAction(() => {
       engine.useSkill(unit.id);
     });
@@ -625,44 +665,68 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       engine.undoMove();
     });
   };
-  const promptResume = (): void => {
-    const raw = storeGet(saveKey);
-    if (!raw || engine.state !== "playerPhase") return;
-    let parsed: ReturnType<typeof parseSaveFile>;
-    try {
-      parsed = parseSaveFile(JSON.parse(raw));
-    } catch {
+  const fogKey = `tacticsforge-fog:${slug}`;
+  const runIntro = (): void => {
+    if (!runner) {
+      busy = false;
+      draw();
       return;
     }
-    if (parsed.title !== engine.game.title) return;
-    dialog.hidden = false;
-    dialog.innerHTML = "";
-    const span = document.createElement("span");
-    span.textContent = "Une sauvegarde automatique a été trouvée. Reprendre la partie ?";
-    dialog.append(span);
-    const choice = (label: string, apply: () => void): HTMLButtonElement => {
-      const button = document.createElement("button");
-      button.textContent = label;
-      button.addEventListener("click", () => {
-        dialog.hidden = true;
-        dialogButtons.innerHTML = "";
-        apply();
-      });
-      return button;
-    };
-    dialogButtons.innerHTML = "";
-    dialogButtons.append(
-      choice("Reprendre", () => {
-        engine.importState(parsed.engine);
-        runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
-        runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
-        sound.stopMusic();
-        if (engine.map.music) sound.playMusic(engine.map.music);
+    busy = true;
+    void runner
+      .fire({ kind: "mapStart" })
+      .catch(() => undefined)
+      .finally(() => {
+        busy = false;
         draw();
-      }),
-      choice("Nouvelle partie", () => undefined),
-    );
+      });
   };
+  const showTitle = (): void => {
+    titleHeading.textContent = engine.game.title;
+    startBtn.textContent = t("title.start");
+    continueBtn.textContent = t("title.continue");
+    fogCheckbox.checked = storeGet(fogKey) === "on";
+    continueBtn.hidden = !storeGet(saveKey) || engine.state !== "playerPhase";
+    titleOverlay.hidden = false;
+  };
+  const applyFogChoice = (): void => {
+    engine.setFog(fogCheckbox.checked);
+    storeSet(fogKey, fogCheckbox.checked ? "on" : "off");
+  };
+  const beginNewGame = (): void => {
+    titleOverlay.hidden = true;
+    applyFogChoice();
+    storeSet(saveKey, "");
+    runIntro();
+  };
+  const continueGame = (): void => {
+    titleOverlay.hidden = true;
+    applyFogChoice();
+    const raw = storeGet(saveKey);
+    if (raw && engine.state === "playerPhase") {
+      try {
+        const parsed = parseSaveFile(JSON.parse(raw));
+        if (parsed.title === engine.game.title) {
+          engine.importState(parsed.engine);
+          runner?.loadEvents(engine.maps.find((m) => m.id === engine.currentMapId)?.events ?? []);
+          runner?.importState(parsed.events ?? { variables: {}, objective: "", firedEvents: [] });
+          sound.stopMusic();
+          if (engine.map.music) sound.playMusic(engine.map.music);
+          draw();
+          return;
+        }
+      } catch {}
+    }
+    runIntro();
+  };
+  startBtn.addEventListener("click", () => {
+    if (busy) return;
+    beginNewGame();
+  });
+  continueBtn.addEventListener("click", () => {
+    if (busy) return;
+    continueGame();
+  });
   const onSave = (): void => {
     const save = buildSaveFile(engine.game.title, engine.exportState(), runner ? runner.exportState() : null);
     const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
@@ -685,7 +749,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       .then((text) => {
         const save = parseSaveFile(JSON.parse(text));
         if (save.title !== engine.game.title) {
-          alert(`Cette sauvegarde correspond au jeu « ${save.title} », pas à « ${engine.game.title} ».`);
+          alert(t("alert.wrongGame", { found: save.title, expected: engine.game.title }));
           return;
         }
         engine.importState(save.engine);
@@ -697,7 +761,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
         draw();
       })
       .catch((error: unknown) => {
-        alert(`Sauvegarde invalide : ${error instanceof Error ? error.message : String(error)}`);
+        alert(t("alert.invalidSave", { message: error instanceof Error ? error.message : String(error) }));
       });
   });
   const onWait = (): void => {
@@ -730,19 +794,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   waitMenuBtn.addEventListener("click", onMenuWait);
   cancelMenuBtn.addEventListener("click", onMenuCancel);
   draw();
-  if (runner) {
-    busy = true;
-    void runner
-      .fire({ kind: "mapStart" })
-      .catch(() => undefined)
-      .finally(() => {
-        busy = false;
-        draw();
-        promptResume();
-      });
-  } else {
-    promptResume();
-  }
+  showTitle();
   return {
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
