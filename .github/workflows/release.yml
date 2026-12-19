@@ -74,6 +74,7 @@ jobs:
       - run: npm ci
       - name: Get release id
         id: release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: echo "id=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
