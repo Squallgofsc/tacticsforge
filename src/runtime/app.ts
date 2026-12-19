@@ -111,8 +111,9 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   langBtn.addEventListener("click", () => {
     switchLocale(getLocale() === "fr" ? "en" : "fr");
     refreshLangBtn();
+    refreshTexts();
+    draw();
     if (options.onLocaleChange) options.onLocaleChange();
-    else window.location.reload();
   });
   const modeBtn = document.createElement("button");
   const fileInput = document.createElement("input");
@@ -493,9 +494,21 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   };
   let autoSave = storeGet(modeKey) !== "manual";
   const updateModeBtn = (): void => {
-    modeBtn.textContent = autoSave ? "Sauvegarde : auto" : "Sauvegarde : manuelle";
+    modeBtn.textContent = autoSave ? t("btn.saveAuto") : t("btn.saveManual");
   };
   updateModeBtn();
+  const refreshTexts = (): void => {
+    waitBtn.textContent = t("btn.wait");
+    endBtn.textContent = t("btn.endTurn");
+    saveBtn.textContent = t("btn.save");
+    loadBtn.textContent = t("btn.load");
+    updateModeBtn();
+    titleHeading.textContent = engine.game.title;
+    startBtn.textContent = t("title.start");
+    continueBtn.textContent = t("title.continue");
+    const fogText = fogLabel.childNodes[1];
+    if (fogText) fogText.textContent = t("title.fog");
+  };
   const writeAutosave = (): void => {
     if (!autoSave) return;
     if (engine.state !== "playerPhase" && engine.state !== "enemyPhase") return;
@@ -955,6 +968,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   const applyFogChoice = (): void => {
     engine.setFog(fogCheckbox.checked);
     storeSet(fogKey, fogCheckbox.checked ? "on" : "off");
+    draw();
   };
   const beginNewGame = (): void => {
     titleOverlay.hidden = true;

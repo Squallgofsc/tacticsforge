@@ -172,9 +172,7 @@ export function switchLocale(next: Locale): void {
   locale = next;
   try {
     window.localStorage.setItem(LOCALE_KEY, next);
-  } catch {
-    return;
-  }
+  } catch {}
   overrides = { ...(gameStrings?.[next] ?? {}) };
 }
 
