@@ -35,11 +35,21 @@ Alternative without the CLI: `npm run build` then `cargo run` in `src-tauri/`.
 
 ### Full icon set
 
-Base icons (32/128/256/512) are provided. To generate the full per-platform icon set (.ico, .icns):
+The full per-platform icon set (.ico for Windows, .icns for macOS, Square logos) ships in `src-tauri/icons/`, generated from `src-tauri/icons/source.png` (1024×1024 tactical grid, zero copyright). To regenerate it:
 
 ```bash
-cargo tauri icon public/icon-512.png
+npx tauri icon src-tauri/icons/source.png --output src-tauri/icons
 ```
+
+### Release binaries (CI)
+
+On every `v*` tag, the `release.yml` workflow builds and attaches to the GitHub release:
+
+- **Windows**: `.exe` (NSIS) installer + `.msi`;
+- **Linux**: `.deb` + `.AppImage` + `.rpm`;
+- **macOS**: universal `.app` + `.dmg` (Intel + Apple Silicon).
+
+Binaries are **neither signed nor notarized**: on macOS, Gatekeeper will ask for a confirmation on first launch (right-click → Open); on Windows, SmartScreen may show a similar warning. Pull requests also run `cargo check` on the Rust core (the `desktop` job in the CI workflow) to validate compilation without waiting for a tag.
 
 ### How it works
 

@@ -25,7 +25,7 @@ An editor + a cross-platform runtime (web-first) for creating Fire Emblem-style 
 - **Items, skills, promotion**: weapons/armor/consumables with uses, once-per-battle skills, class promotion chains
 - **JavaScript plugin API**: [docs/en/PLUGIN_API.md](docs/en/PLUGIN_API.md)
 - **AI-assisted editing MCP server**: [docs/en/MCP.md](docs/en/MCP.md)
-- **Desktop (Tauri) and PWA**: [docs/en/DESKTOP.md](docs/en/DESKTOP.md)
+- **Desktop (Tauri) and PWA**: releases carry unsigned binaries for Windows (.exe/.msi), Linux (.deb/.AppImage/.rpm) and macOS (.app/.dmg universal) — [docs/en/DESKTOP.md](docs/en/DESKTOP.md)
 - **Save/load**: Save/Load buttons in the runtime (validated JSON file with unit states, turn, phase and event variables)
 - **Standalone game export**: `npm run build:game -- games/demo` produces a playable static folder (`dist-game/`)
 - **Bilingual UI (FR/EN)** with a toolbar toggle and per-game string overrides (`strings` in `game.json`)
@@ -87,7 +87,7 @@ Un éditeur + un runtime multiplateforme (web-first) pour créer des SRPG à la 
 - **Objets, compétences, promotion** : armes/armures/consommables avec usages, compétences une fois par bataille, classes évoluées
 - **API de plugins JavaScript** : [docs/PLUGIN_API.md](docs/PLUGIN_API.md)
 - **Serveur MCP d'édition assistée par IA** : [docs/MCP.md](docs/MCP.md)
-- **Desktop (Tauri) et PWA** : [docs/DESKTOP.md](docs/DESKTOP.md)
+- **Desktop (Tauri) et PWA** : les releases embarquent des binaires non signés pour Windows (.exe/.msi), Linux (.deb/.AppImage/.rpm) et macOS (.app/.dmg universel) — [docs/DESKTOP.md](docs/DESKTOP.md)
 - **Sauvegarde/chargement** : boutons Sauvegarder/Charger dans le runtime (fichier JSON validé : état des unités, tour, phase, variables d'événements)
 - **Export de jeu autonome** : `npm run build:game -- games/demo` génère un dossier statique jouable (`dist-game/`)
 - **Interface bilingue (FR/EN)** avec bouton de bascule et chaînes surchargeables par jeu (`strings` dans `game.json`)

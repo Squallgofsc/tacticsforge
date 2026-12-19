@@ -35,11 +35,21 @@ Alternative sans la CLI : `npm run build` puis `cargo run` dans `src-tauri/`.
 
 ### Icônes complètes
 
-Les icônes de base (32/128/256/512) sont fournies. Pour générer le jeu d'icônes complet par plateforme (.ico, .icns) :
+Le jeu d'icônes complet par plateforme (.ico Windows, .icns macOS, logos Square) est fourni dans `src-tauri/icons/`, généré depuis `src-tauri/icons/source.png` (grille tactique 1024×1024, 0 droit d'auteur). Pour le régénérer :
 
 ```bash
-cargo tauri icon public/icon-512.png
+npx tauri icon src-tauri/icons/source.png --output src-tauri/icons
 ```
+
+### Binaires de release (CI)
+
+À chaque tag `v*`, le workflow `release.yml` compile et attache automatiquement à la release GitHub :
+
+- **Windows** : installateur `.exe` (NSIS) + `.msi` ;
+- **Linux** : `.deb` + `.AppImage` + `.rpm` ;
+- **macOS** : `.app` + `.dmg` universels (Intel + Apple Silicon).
+
+Les binaires ne sont **ni signés, ni notarisés** : sur macOS, Gatekeeper demandera une confirmation au premier lancement (clic droit → Ouvrir) ; sur Windows, SmartScreen peut afficher un avertissement similaire. Une PR exécute en plus `cargo check` du cœur Rust (job `desktop` du workflow CI) pour valider la compilation sans attendre un tag.
 
 ### Fonctionnement
 
