@@ -50,18 +50,18 @@ npm run build:game # standalone export of a project (default: games/demo)
 
 ### Downloads — release content
 
-Every release ships the following files (table updated with each release; current version: **v0.7.0**). Each desktop file contains the **complete application**: the editor opens by default (home page) and the demo campaign is playable from the editor's **Demo** tab.
+Every release ships the following files (table updated with each release; current version: **v0.8.0**). Each desktop file contains the **complete application**: the editor opens by default (home page) and the demo campaign is playable from the editor's **Demo** tab.
 
 | File | Platform | What it is and when to use it |
 | --- | --- | --- |
-| `TacticsForge_0.7.0_x64-setup.exe` | Windows 64-bit | NSIS installer: installs the app with a Start-menu shortcut and an uninstaller. Recommended for personal use. |
-| `TacticsForge_0.7.0_x64_en-US.msi` | Windows 64-bit | MSI package: silent install and deployment through group policies (GPO/Intune). Same application as the NSIS installer, different packaging standard. |
-| `TacticsForge_0.7.0_amd64.deb` | Linux x86-64 | Debian package: `sudo apt install ./<file>.deb` (Debian, Ubuntu, Mint and derivatives). |
-| `TacticsForge_0.7.0_amd64.AppImage` | Linux x86-64 | Self-contained portable app: make it executable and run it, nothing is installed (requires FUSE). Works on any distribution. |
-| `TacticsForge-0.7.0-1.x86_64.rpm` | Linux x86-64 | RPM package: `sudo dnf install <file>.rpm` (Fedora, RHEL, openSUSE). |
-| `TacticsForge_0.7.0_universal.dmg` | macOS (Intel + Apple Silicon) | Disk image: drag the app into Applications. The "universal" build runs natively on both CPU architectures. Unsigned: right-click → Open on first launch (Gatekeeper). |
+| `TacticsForge_0.8.0_x64-setup.exe` | Windows 64-bit | NSIS installer: installs the app with a Start-menu shortcut and an uninstaller. Recommended for personal use. |
+| `TacticsForge_0.8.0_x64_en-US.msi` | Windows 64-bit | MSI package: silent install and deployment through group policies (GPO/Intune). Same application as the NSIS installer, different packaging standard. |
+| `TacticsForge_0.8.0_amd64.deb` | Linux x86-64 | Debian package: `sudo apt install ./<file>.deb` (Debian, Ubuntu, Mint and derivatives). |
+| `TacticsForge_0.8.0_amd64.AppImage` | Linux x86-64 | Self-contained portable app: make it executable and run it, nothing is installed (requires FUSE). Works on any distribution. |
+| `TacticsForge-0.8.0-1.x86_64.rpm` | Linux x86-64 | RPM package: `sudo dnf install <file>.rpm` (Fedora, RHEL, openSUSE). |
+| `TacticsForge_0.8.0_universal.dmg` | macOS (Intel + Apple Silicon) | Disk image: drag the app into Applications. The "universal" build runs natively on both CPU architectures. Unsigned: right-click → Open on first launch (Gatekeeper). |
 | `TacticsForge_universal.app.tar.gz` | macOS | Raw `.app` archive: same content as the `.dmg`, in the format consumed by auto-update tools; can also be extracted manually. |
-| `tacticsforge-v0.7.0-demo.zip` | Any (web) | Standalone web build: unzip and open `index.html` in a browser, nothing to install. The editor opens by default; the demo lives in the "Demo" tab. |
+| `tacticsforge-v0.8.0-demo.zip` | Any (web) | Standalone web build: unzip and open `index.html` in a browser, nothing to install. The editor opens by default; the demo lives in the "Demo" tab. |
 
 All files for a given platform contain the same complete application — several packaging formats are provided on purpose to cover every use case (personal install, enterprise deployment, portable use).
 
@@ -129,18 +129,18 @@ npm run build:game # export autonome d'un projet (défaut : games/demo)
 
 ### Téléchargements — contenu de la release
 
-Chaque release livre les fichiers suivants (tableau mis à jour à chaque release ; version actuelle : **v0.7.0**). Chaque fichier desktop contient **l'application complète** : l'éditeur s'ouvre par défaut (page d'accueil) et la campagne de démonstration est jouable depuis l'onglet **Démo** de l'éditeur.
+Chaque release livre les fichiers suivants (tableau mis à jour à chaque release ; version actuelle : **v0.8.0**). Chaque fichier desktop contient **l'application complète** : l'éditeur s'ouvre par défaut (page d'accueil) et la campagne de démonstration est jouable depuis l'onglet **Démo** de l'éditeur.
 
 | Fichier | Plateforme | Contenu et cas d'usage |
 | --- | --- | --- |
-| `TacticsForge_0.7.0_x64-setup.exe` | Windows 64 bits | Installateur NSIS : installe l'application avec un raccourci dans le menu Démarrer et un désinstalleur. Format recommandé pour un usage personnel. |
-| `TacticsForge_0.7.0_x64_en-US.msi` | Windows 64 bits | Paquet MSI : installation silencieuse et déploiement par stratégie de groupe (GPO/Intune). Même application que l'installateur NSIS, standard d'empaquetage différent. |
-| `TacticsForge_0.7.0_amd64.deb` | Linux x86-64 | Paquet Debian : `sudo apt install ./<fichier>.deb` (Debian, Ubuntu, Mint et dérivés). |
-| `TacticsForge_0.7.0_amd64.AppImage` | Linux x86-64 | Application portable autonome : rendre le fichier exécutable puis le lancer, rien n'est installé (nécessite FUSE). Fonctionne sur toutes les distributions. |
-| `TacticsForge-0.7.0-1.x86_64.rpm` | Linux x86-64 | Paquet RPM : `sudo dnf install <fichier>.rpm` (Fedora, RHEL, openSUSE). |
-| `TacticsForge_0.7.0_universal.dmg` | macOS (Intel + Apple Silicon) | Image disque : glisser l'application dans Applications. Le build « universal » tourne nativement sur les deux architectures. Non signé : clic droit → Ouvrir au premier lancement (Gatekeeper). |
+| `TacticsForge_0.8.0_x64-setup.exe` | Windows 64 bits | Installateur NSIS : installe l'application avec un raccourci dans le menu Démarrer et un désinstalleur. Format recommandé pour un usage personnel. |
+| `TacticsForge_0.8.0_x64_en-US.msi` | Windows 64 bits | Paquet MSI : installation silencieuse et déploiement par stratégie de groupe (GPO/Intune). Même application que l'installateur NSIS, standard d'empaquetage différent. |
+| `TacticsForge_0.8.0_amd64.deb` | Linux x86-64 | Paquet Debian : `sudo apt install ./<fichier>.deb` (Debian, Ubuntu, Mint et dérivés). |
+| `TacticsForge_0.8.0_amd64.AppImage` | Linux x86-64 | Application portable autonome : rendre le fichier exécutable puis le lancer, rien n'est installé (nécessite FUSE). Fonctionne sur toutes les distributions. |
+| `TacticsForge-0.8.0-1.x86_64.rpm` | Linux x86-64 | Paquet RPM : `sudo dnf install <fichier>.rpm` (Fedora, RHEL, openSUSE). |
+| `TacticsForge_0.8.0_universal.dmg` | macOS (Intel + Apple Silicon) | Image disque : glisser l'application dans Applications. Le build « universal » tourne nativement sur les deux architectures. Non signé : clic droit → Ouvrir au premier lancement (Gatekeeper). |
 | `TacticsForge_universal.app.tar.gz` | macOS | Archive brute de l'application (`.app`) : même contenu que le `.dmg`, dans le format consommé par les outils de mise à jour automatique ; extraction manuelle possible. |
-| `tacticsforge-v0.7.0-demo.zip` | Toutes (web) | Build web autonome : dézipper et ouvrir `index.html` dans un navigateur, rien à installer. L'éditeur s'ouvre par défaut ; la démo est dans l'onglet « Démo ». |
+| `tacticsforge-v0.8.0-demo.zip` | Toutes (web) | Build web autonome : dézipper et ouvrir `index.html` dans un navigateur, rien à installer. L'éditeur s'ouvre par défaut ; la démo est dans l'onglet « Démo ». |
 
 Tous les fichiers d'une même plateforme contiennent la même application complète — plusieurs formats d'empaquetage sont fournis volontairement pour couvrir tous les cas d'usage (installation personnelle, déploiement en entreprise, usage portable).
 

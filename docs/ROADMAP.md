@@ -110,7 +110,7 @@ Item A11 du rapport (fusion d'unités/monture) volontairement reporté après la
 - [x] Binaires non signés : ni certificat Windows, ni notarisation macOS — Gatekeeper demandera une confirmation (clic droit → Ouvrir) au premier lancement sur macOS
 - [x] Attachement automatique des binaires desktop aux releases
 - [x] Vérification CI du cœur Rust (cargo check) à chaque pull request
-- [ ] Campagne de tests et corrections (playtests v0.7.0 en cours)
+- [ ] Campagne de tests et corrections (playtests v0.7.0 et v0.8.0 en cours)
 - [ ] Release v1.0.0
 
 ## Pistes v1.x — inspirées de SRPG Studio EX (rapport comparatif 2026)
