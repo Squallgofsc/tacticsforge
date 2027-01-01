@@ -27,7 +27,7 @@ describe("loadGame", () => {
         continue;
       }
       if (cls.id === "villageois") {
-        expect(cls.sprite).toBeUndefined();
+        expect(cls.sprite).toBe("assets/sprites/classes/villageois.png");
         continue;
       }
       expect(cls.sprite).toBe(`assets/sprites/classes/${cls.id}.png`);

@@ -48,6 +48,23 @@ npm run build      # production build (runtime + editor)
 npm run build:game # standalone export of a project (default: games/demo)
 ```
 
+### Downloads — release content
+
+Every release ships the following files (table updated with each release; current version: **v0.7.0**). Each desktop build embeds **both the game runtime and the editor** — open the editor from the running game with the **Editor** toolbar button.
+
+| File | Platform | Description |
+| --- | --- | --- |
+| `TacticsForge_0.7.0_x64-setup.exe` | Windows | NSIS installer (recommended) |
+| `TacticsForge_0.7.0_x64_en-US.msi` | Windows | MSI installer (enterprise deployment) |
+| `TacticsForge_0.7.0_amd64.deb` | Linux | Debian/Ubuntu package |
+| `TacticsForge_0.7.0_amd64.AppImage` | Linux | Portable application, no installation |
+| `TacticsForge-0.7.0-1.x86_64.rpm` | Linux | Fedora/RHEL/openSUSE package |
+| `TacticsForge_0.7.0_universal.dmg` | macOS | Disk image, Intel + Apple Silicon |
+| `TacticsForge_universal.app.tar.gz` | macOS | Raw application archive (advanced use, updater) |
+| `tacticsforge-v0.7.0-demo.zip` | Any | Standalone web build: unzip, open `index.html` in a browser |
+
+One file is enough per platform: **Windows → `.exe`**, **Linux → `.AppImage`** (or the package matching your distribution), **macOS → `.dmg`**. The other files are alternative packaging formats for the same application.
+
 ### Roadmap
 
 See [docs/en/ROADMAP.md](docs/en/ROADMAP.md).
@@ -109,6 +126,23 @@ npm run typecheck  # vérification TypeScript
 npm run build      # build de production (runtime + éditeur)
 npm run build:game # export autonome d'un projet (défaut : games/demo)
 ```
+
+### Téléchargements — contenu de la release
+
+Chaque release livre les fichiers suivants (tableau mis à jour à chaque release ; version actuelle : **v0.7.0**). Chaque build desktop embarque **le jeu et l'éditeur** — ouvrez l'éditeur depuis le jeu en cours avec le bouton **Éditeur** de la barre d'outils.
+
+| Fichier | Plateforme | Description |
+| --- | --- | --- |
+| `TacticsForge_0.7.0_x64-setup.exe` | Windows | Installateur NSIS (recommandé) |
+| `TacticsForge_0.7.0_x64_en-US.msi` | Windows | Installateur MSI (déploiement d'entreprise) |
+| `TacticsForge_0.7.0_amd64.deb` | Linux | Paquet Debian/Ubuntu |
+| `TacticsForge_0.7.0_amd64.AppImage` | Linux | Application portable, sans installation |
+| `TacticsForge-0.7.0-1.x86_64.rpm` | Linux | Paquet Fedora/RHEL/openSUSE |
+| `TacticsForge_0.7.0_universal.dmg` | macOS | Image disque, Intel + Apple Silicon |
+| `TacticsForge_universal.app.tar.gz` | macOS | Archive brute de l'application (usage avancé, mise à jour) |
+| `tacticsforge-v0.7.0-demo.zip` | Toutes | Build web autonome : dézipper, ouvrir `index.html` dans un navigateur |
+
+Un seul fichier suffit par plateforme : **Windows → `.exe`**, **Linux → `.AppImage`** (ou le paquet correspondant à votre distribution), **macOS → `.dmg`**. Les autres fichiers sont des formats d'empaquetage alternatifs de la même application.
 
 ### Feuille de route
 

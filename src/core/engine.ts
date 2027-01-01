@@ -202,6 +202,11 @@ export class GameEngine {
     return this.classOf(unit.classId).maxHp + unit.bonus.maxHp;
   }
 
+  private blockedFor(mover: UnitState, x: number, y: number): boolean {
+    const occupant = this.unitAt(x, y);
+    return occupant !== undefined && occupant.side !== mover.side;
+  }
+
   selectUnit(id: string): void {
     const unit = this.unitById(id);
     if (!unit || unit.side !== "player" || unit.acted || this.state !== "playerPhase") return;
@@ -213,7 +218,7 @@ export class GameEngine {
           unit.y,
           this.classOf(unit.classId).moveRange,
           (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
-          (x, y) => this.unitAt(x, y) !== undefined,
+          (x, y) => this.blockedFor(unit, x, y),
         );
   }
 
@@ -268,7 +273,7 @@ export class GameEngine {
       unit.y,
       this.classOf(unit.classId).moveRange,
       (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
-      (x, y) => this.unitAt(x, y) !== undefined,
+      (x, y) => this.blockedFor(unit, x, y),
     );
     this.computeThreatInto(this.previewThreat, unit, this.previewReach);
   }
@@ -712,7 +717,12 @@ export class GameEngine {
   }
 
   mapXpEntries(): Array<{ id: string; amount: number }> {
-    return [...this.mapXp.entries()].map(([id, amount]) => ({ id, amount }));
+    return [...this.mapXp.entries()]
+      .filter(([id]) => {
+        const unit = this.unitById(id);
+        return unit !== undefined && unit.side === "player" && unit.hp > 0;
+      })
+      .map(([id, amount]) => ({ id, amount }));
   }
 
   drainBattles(): BattleRecord[] {
@@ -748,7 +758,7 @@ export class GameEngine {
         enemy.y,
         cls.moveRange,
         (x, y) => (this.inBounds(x, y) ? this.terrainOf(x, y).moveCost : 0),
-        (x, y) => this.unitAt(x, y) !== undefined,
+        (x, y) => this.blockedFor(enemy, x, y),
       );
       let best: { x: number; y: number; target: UnitState; score: number } | null = null;
       for (const key of reach.keys()) {

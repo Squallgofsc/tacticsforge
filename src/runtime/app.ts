@@ -148,13 +148,17 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     if (options.onLocaleChange) options.onLocaleChange();
   });
   const modeBtn = document.createElement("button");
+  const surrenderBtn = document.createElement("button");
+  surrenderBtn.textContent = t("btn.surrender");
+  const editorBtn = document.createElement("button");
+  editorBtn.textContent = t("btn.editor");
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = ".json,application/json";
   fileInput.hidden = true;
   const status = document.createElement("span");
   status.className = "tf-status";
-  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, modeBtn, langBtn, status);
+  toolbar.append(waitBtn, endBtn, saveBtn, loadBtn, modeBtn, langBtn, surrenderBtn, editorBtn, status);
   const objective = document.createElement("div");
   objective.className = "tf-objective";
   const canvas = document.createElement("canvas");
@@ -217,8 +221,13 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   prepShop.className = "tf-prep-shop";
   const prepTarget = document.createElement("select");
   prepTarget.className = "tf-prep-target";
+  const prepFogLabel = document.createElement("label");
+  prepFogLabel.className = "tf-title-fog";
+  const prepFogCheckbox = document.createElement("input");
+  prepFogCheckbox.type = "checkbox";
+  prepFogLabel.append(prepFogCheckbox, document.createTextNode(t("prep.fog")));
   const prepStartBtn = document.createElement("button");
-  prepBox.append(prepTitle, prepPoints, prepRoster, prepShop, prepTarget, prepStartBtn);
+  prepBox.append(prepTitle, prepPoints, prepRoster, prepShop, prepTarget, prepFogLabel, prepStartBtn);
   prepOverlay.append(prepBox);
   const victoryOverlay = document.createElement("div");
   victoryOverlay.className = "tf-victory";
@@ -234,14 +243,27 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   victoryButtons.className = "tf-victory-buttons";
   const replayBtn = document.createElement("button");
   replayBtn.textContent = t("victory.replay");
-  replayBtn.addEventListener("click", () => window.location.reload());
-  const closeVictoryBtn = document.createElement("button");
-  closeVictoryBtn.textContent = t("victory.continue");
-  closeVictoryBtn.addEventListener("click", () => {
+  replayBtn.addEventListener("click", () => {
+    storeSet(`tacticsforge-autostart:${slug}`, "1");
+    window.location.reload();
+  });
+  const titleVictoryBtn = document.createElement("button");
+  titleVictoryBtn.textContent = t("victory.titleScreen");
+  titleVictoryBtn.addEventListener("click", () => {
     victoryOverlay.hidden = true;
     victoryDismissed = true;
+    window.location.reload();
   });
-  victoryButtons.append(replayBtn, closeVictoryBtn);
+  const quitVictoryBtn = document.createElement("button");
+  quitVictoryBtn.textContent = t("victory.quit");
+  quitVictoryBtn.addEventListener("click", () => {
+    victoryOverlay.hidden = true;
+    victoryDismissed = true;
+    sound.stopMusic();
+    window.close();
+    window.setTimeout(() => showTitle(), 250);
+  });
+  victoryButtons.append(replayBtn, titleVictoryBtn, quitVictoryBtn);
   victoryBox.append(victoryTitle, victoryText, victoryStats, victoryButtons);
   victoryOverlay.append(victoryBox);
   victoryOverlay.addEventListener("click", (event) => {
@@ -533,12 +555,16 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     endBtn.textContent = t("btn.endTurn");
     saveBtn.textContent = t("btn.save");
     loadBtn.textContent = t("btn.load");
+    surrenderBtn.textContent = t("btn.surrender");
+    editorBtn.textContent = t("btn.editor");
     updateModeBtn();
     titleHeading.textContent = resolveText(engine.game.title, "title");
     startBtn.textContent = t("title.start");
     continueBtn.textContent = t("title.continue");
     const fogText = fogLabel.childNodes[1];
     if (fogText) fogText.textContent = t("title.fog");
+    const prepFogText = prepFogLabel.childNodes[1];
+    if (prepFogText) prepFogText.textContent = t("prep.fog");
   };
   const writeAutosave = (): void => {
     if (!autoSave) return;
@@ -635,6 +661,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     };
     renderPrep();
     prepStartBtn.textContent = t("prep.start");
+    prepFogCheckbox.checked = storeGet(fogKey) === "on";
     prepOverlay.hidden = false;
     await new Promise<void>((resolve) => {
       const finish = (): void => {
@@ -644,6 +671,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       prepStartBtn.addEventListener("click", finish);
     });
     prepOverlay.hidden = true;
+    applyFogChoice();
   };
   const applyDefaultObjective = (): void => {
     if (!runner || runner.objective) return;
@@ -1108,6 +1136,27 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     updateModeBtn();
     if (autoSave) writeAutosave();
   };
+  let surrenderArmedUntil = 0;
+  const resetSurrender = (): void => {
+    surrenderArmedUntil = 0;
+    surrenderBtn.textContent = t("btn.surrender");
+  };
+  const onSurrender = (): void => {
+    if (busy) return;
+    if (Date.now() < surrenderArmedUntil) {
+      resetSurrender();
+      window.location.reload();
+      return;
+    }
+    surrenderArmedUntil = Date.now() + 3000;
+    surrenderBtn.textContent = t("confirm.surrender");
+    window.setTimeout(() => {
+      if (surrenderArmedUntil !== 0 && Date.now() >= surrenderArmedUntil) resetSurrender();
+    }, 3100);
+  };
+  const onEditor = (): void => {
+    window.location.href = "editor.html";
+  };
   canvas.addEventListener("click", onClick);
   window.addEventListener("keydown", onKey);
   waitBtn.addEventListener("click", onWait);
@@ -1115,13 +1164,21 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   saveBtn.addEventListener("click", onSave);
   loadBtn.addEventListener("click", onLoad);
   modeBtn.addEventListener("click", onMode);
+  surrenderBtn.addEventListener("click", onSurrender);
+  editorBtn.addEventListener("click", onEditor);
   attackMenuBtn.addEventListener("click", onMenuAttack);
   itemsMenuBtn.addEventListener("click", onMenuItems);
   skillMenuBtn.addEventListener("click", onMenuSkill);
   waitMenuBtn.addEventListener("click", onMenuWait);
   cancelMenuBtn.addEventListener("click", onMenuCancel);
   draw();
-  showTitle();
+  const autoStartKey = `tacticsforge-autostart:${slug}`;
+  if (storeGet(autoStartKey) === "1") {
+    storeSet(autoStartKey, "");
+    beginNewGame();
+  } else {
+    showTitle();
+  }
   return {
     destroy(): void {
       if (levelupTimer !== undefined) window.clearTimeout(levelupTimer);
@@ -1135,6 +1192,8 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
       waitBtn.removeEventListener("click", onWait);
       endBtn.removeEventListener("click", onEnd);
       modeBtn.removeEventListener("click", onMode);
+      surrenderBtn.removeEventListener("click", onSurrender);
+      editorBtn.removeEventListener("click", onEditor);
       attackMenuBtn.removeEventListener("click", onMenuAttack);
       itemsMenuBtn.removeEventListener("click", onMenuItems);
       skillMenuBtn.removeEventListener("click", onMenuSkill);

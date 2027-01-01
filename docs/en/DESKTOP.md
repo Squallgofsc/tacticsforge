@@ -54,3 +54,5 @@ Binaries are **neither signed nor notarized**: on macOS, Gatekeeper will ask for
 ### How it works
 
 The window loads the static Vite build: the demo (`dist/`) bundles the CC0 pack and the project's assets, the editor is reachable via `editor.html`. The runtime and rendering are identical to the browser; no Tauri-specific API is used, which guarantees that the same project works on web, PWA and desktop.
+
+The editor is **included in the desktop binaries**: open it from the running game with the **Editor** toolbar button (and use "← Back to game" in the editor to switch back).

@@ -46,6 +46,7 @@ const fr: Dict = {
   "prep.unit": "{name} — {class} niveau {level} — Objets : {items}",
   "prep.buy": "Acheter",
   "prep.start": "Commencer le combat",
+  "prep.fog": "Brouillard de guerre",
   "prep.noShop": "Boutique : aucun objet disponible.",
   "result.title": "Carte terminée !",
   "result.points": "Points gagnés : +{n}",
@@ -58,8 +59,9 @@ const fr: Dict = {
   "victory.text": "La campagne « {title} » est terminée.",
   "victory.turn": "Chapitre terminé au tour {n}",
   "victory.survivors": "Survivants : {names}",
-  "victory.replay": "Rejouer",
-  "victory.continue": "Continuer",
+  "victory.replay": "Recommencer",
+  "victory.titleScreen": "Revenir à l'écran titre",
+  "victory.quit": "Quitter le jeu",
   "title.start": "Nouvelle partie",
   "title.continue": "Continuer",
   "title.fog": "Brouillard de guerre",
@@ -68,6 +70,11 @@ const fr: Dict = {
   "prompt.new": "Nouvelle partie",
   "alert.wrongGame": "Cette sauvegarde correspond au jeu « {found} », pas à « {expected} ».",
   "alert.invalidSave": "Sauvegarde invalide : {message}",
+  "btn.surrender": "Abandonner",
+  "confirm.surrender": "Confirmer l'abandon ?",
+  "btn.editor": "Éditeur",
+  "boot.error": "Le jeu n'a pas pu démarrer.",
+  "boot.reload": "Recharger",
 };
 
 const en: Dict = {
@@ -112,6 +119,7 @@ const en: Dict = {
   "prep.unit": "{name} — {class} level {level} — Items: {items}",
   "prep.buy": "Buy",
   "prep.start": "Start battle",
+  "prep.fog": "Fog of war",
   "prep.noShop": "Shop: no items available.",
   "result.title": "Map clear!",
   "result.points": "Points earned: +{n}",
@@ -124,8 +132,9 @@ const en: Dict = {
   "victory.text": "The campaign “{title}” is complete.",
   "victory.turn": "Chapter completed on turn {n}",
   "victory.survivors": "Survivors: {names}",
-  "victory.replay": "Play again",
-  "victory.continue": "Continue",
+  "victory.replay": "Restart",
+  "victory.titleScreen": "Back to title screen",
+  "victory.quit": "Quit game",
   "title.start": "New game",
   "title.continue": "Continue",
   "title.fog": "Fog of war",
@@ -134,6 +143,11 @@ const en: Dict = {
   "prompt.new": "New game",
   "alert.wrongGame": "This save belongs to the game “{found}”, not “{expected}”.",
   "alert.invalidSave": "Invalid save: {message}",
+  "btn.surrender": "Surrender",
+  "confirm.surrender": "Confirm surrender?",
+  "btn.editor": "Editor",
+  "boot.error": "The game failed to start.",
+  "boot.reload": "Reload",
 };
 
 const dictionaries: Record<Locale, Dict> = { fr, en };

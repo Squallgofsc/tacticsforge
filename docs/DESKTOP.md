@@ -54,3 +54,5 @@ Les binaires ne sont **ni signés, ni notarisés** : sur macOS, Gatekeeper deman
 ### Fonctionnement
 
 La fenêtre charge le build statique Vite : la démo (`dist/`) embarque le pack CC0 et les assets du projet, l'éditeur est accessible via `editor.html`. Le runtime et le rendu sont identiques au navigateur ; aucune API Tauri spécifique n'est utilisée, ce qui garantit que le même projet fonctionne web, PWA et desktop.
+
+L'éditeur est **inclus dans les binaires desktop** : ouvrez-le depuis le jeu en cours avec le bouton **Éditeur** de la barre d'outils (ou « ← Retour au jeu » dans l'éditeur pour revenir).
