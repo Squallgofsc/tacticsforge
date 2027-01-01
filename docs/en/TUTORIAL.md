@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/editor.html`: this is the visual editor. No code is needed for this tutorial.
+Open `http://localhost:5173/`: the visual editor is the home page (the playable demo lives in the “Demo” tab). No code is needed for this tutorial.
 
 ## Step 1 — Project skeleton (~5 min)
 

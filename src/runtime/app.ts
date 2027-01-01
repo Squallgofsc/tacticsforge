@@ -23,6 +23,7 @@ export interface RuntimeOptions {
   locale?: Locale;
   contentLocale?: string;
   onLocaleChange?: () => void;
+  showEditorLink?: boolean;
 }
 
 function describe(engine: GameEngine): string {
@@ -152,6 +153,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
   surrenderBtn.textContent = t("btn.surrender");
   const editorBtn = document.createElement("button");
   editorBtn.textContent = t("btn.editor");
+  editorBtn.hidden = options.showEditorLink === false;
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = ".json,application/json";
@@ -1155,7 +1157,7 @@ export function mountRuntime(root: HTMLElement, engine: GameEngine, options: Run
     }, 3100);
   };
   const onEditor = (): void => {
-    window.location.href = "editor.html";
+    window.location.href = "index.html";
   };
   canvas.addEventListener("click", onClick);
   window.addEventListener("keydown", onKey);

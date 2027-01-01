@@ -22,7 +22,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(root, "index.html"),
-        editor: resolve(root, "editor.html"),
+        game: resolve(root, "game.html"),
       },
     },
   },

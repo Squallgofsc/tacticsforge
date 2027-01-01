@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Ouvrez `http://localhost:5173/editor.html` : c'est l'éditeur visuel. Aucune ligne de code n'est nécessaire pour ce tutoriel.
+Ouvrez `http://localhost:5173/` : l'éditeur visuel est la page d'accueil (la démo jouable est dans l'onglet « Démo »). Aucune ligne de code n'est nécessaire pour ce tutoriel.
 
 ## Étape 1 — Le squelette du projet (~5 min)
 

@@ -1,5 +1,5 @@
-const CACHE = "tacticsforge-v2";
-const SHELL = ["/", "/editor.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE = "tacticsforge-v3";
+const SHELL = ["/", "/game.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
