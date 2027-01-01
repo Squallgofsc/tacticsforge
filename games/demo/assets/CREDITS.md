@@ -49,6 +49,8 @@ Les choix de `victory.ogg` et `defeat.ogg` sont indicatifs (jingles courts de m�
 - Licence : CC0 1.0 Universal — planche de vérification : [docs/tiny-dungeon-tiles.png](../../../docs/tiny-dungeon-tiles.png)
 - Aucune attribution exigée ; crédit fourni par courtoisie.
 
+Exception : `sprites/classes/villageois.png` est une **création pixel art originale réalisée pour TacticsForge** (licence MIT du projet), dessinée dans la palette du pack Tiny Dungeon pour rester cohérente avec les autres sprites de classes ; aucun pixel n'est extrait du pack.
+
 ## Musique de carte — OpenGameArt (CC0)
 
 | Fichier | Source |
@@ -71,6 +73,7 @@ All assets bundled with the demo are **CC0 (public domain)**, shipped with the c
 
 - **Kenney Asset Pack 1** (kenney.nl, mirrored at `iwenzhou/kenney`): terrain sprites, sound effects and jingles — full license in `KENNEY-LICENSE.txt`.
 - **Kenney Tiny Dungeon**: the four class sprites (`knight` = tile 97, `paladin` = tile 96, `archer` = tile 88 with a hand-added bow, `brigand` = tile 85 with a hood added and its clothes recolored black; light manual pixel retouches, original palette only). Full verification sheet: `docs/tiny-dungeon-tiles.png`.
+- Exception: `sprites/classes/villageois.png` (villager) is an **original pixel art sprite created for TacticsForge** (project MIT license) drawn in the Tiny Dungeon palette; no pixels were extracted from the pack.
 - **Music**: "From Here to Where?" by Écrivain, https://opengameart.org/content/from-here-to-where (CC0).
 
 No attribution is required (courtesy credit only). AI-generated assets are on hold; if any are ever added, they will be traced here (model, prompt, seed, public-domain historical figure).

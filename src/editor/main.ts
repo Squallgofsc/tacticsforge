@@ -46,7 +46,7 @@ interface EditorState {
   mapId: string;
 }
 
-type TabId = "terrains" | "classes" | "items" | "assets" | "map" | "events" | "plugins" | "play" | "export";
+type TabId = "terrains" | "classes" | "items" | "assets" | "map" | "events" | "plugins" | "play" | "demo" | "export";
 
 interface UiState {
   tab: TabId;
@@ -271,6 +271,7 @@ function render(): void {
     ["events", "Événements"],
     ["plugins", "Plugins"],
     ["play", "Tester"],
+    ["demo", "Démo"],
     ["export", "Exporter"],
   ];
   for (const [id, label] of tabsDef) {
@@ -294,6 +295,7 @@ function render(): void {
   else if (ui.tab === "events") renderEvents(body);
   else if (ui.tab === "plugins") renderPlugins(body);
   else if (ui.tab === "play") renderPlay(body);
+  else if (ui.tab === "demo") renderDemo(body);
   else renderExport(body);
 }
 
@@ -1611,6 +1613,46 @@ function renderPlay(body: HTMLDivElement): void {
       events: maps.find((m) => m.id === state.mapId)?.events ?? [],
       plugins: loaded.plugins,
       assetsBase: "games/demo/",
+      showEditorLink: false,
+      onLocaleChange: () => {
+        ui.runtime?.destroy();
+        ui.runtime = null;
+        host.innerHTML = "";
+        start();
+      },
+    });
+  };
+  start();
+}
+
+function demoProject(): { game: unknown; mapFiles: Record<string, unknown> } {
+  return {
+    game: JSON.parse(JSON.stringify(gameRaw)),
+    mapFiles: {
+      chapter1: JSON.parse(JSON.stringify(mapRaw)),
+      chapter2: JSON.parse(JSON.stringify(mapRaw2)),
+    },
+  };
+}
+
+function renderDemo(body: HTMLDivElement): void {
+  const back = document.createElement("button");
+  back.textContent = "← Retour à l'éditeur";
+  back.addEventListener("click", () => {
+    ui.tab = "map";
+    render();
+  });
+  const host = document.createElement("div");
+  body.append(back, host);
+  const start = (): void => {
+    const { game, mapFiles } = demoProject();
+    const { game: loaded, maps } = loadGame(game, mapFiles);
+    const engine = new GameEngine(loaded, maps, "chapter1");
+    ui.runtime = mountRuntime(host, engine, {
+      events: maps.find((m) => m.id === "chapter1")?.events ?? [],
+      plugins: loaded.plugins,
+      assetsBase: "games/demo/",
+      showEditorLink: false,
       onLocaleChange: () => {
         ui.runtime?.destroy();
         ui.runtime = null;
