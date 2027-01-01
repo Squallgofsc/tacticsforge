@@ -105,10 +105,38 @@ Estimates for AI-assisted development (iterations of this kind of session); for 
 
 Report item A11 (unit fusion/mount) deliberately postponed past v1.0.
 
-## Phase 12 — Desktop and v1.0 (upcoming)
-- [ ] CI-built Tauri 2 binaries: Windows installer (.exe/.msi) + Linux package (.deb/.AppImage) + macOS app (.app/.dmg, Intel and Apple Silicon)
-- [ ] Unsigned binaries: no Windows certificate, no macOS notarization — Gatekeeper will ask for a confirmation (right-click → Open) on first macOS launch
-- [ ] Automatic attachment of desktop binaries to releases
-- [ ] CI check of the Rust core (cargo check) on every pull request
-- [ ] Testing campaign and fixes
+## Phase 12 — Desktop and v1.0 (shipped — v0.7)
+- [x] CI-built Tauri 2 binaries: Windows installer (.exe/.msi) + Linux packages (.deb/.AppImage/.rpm) + macOS app (.app/.dmg, universal target for Intel and Apple Silicon)
+- [x] Unsigned binaries: no Windows certificate, no macOS notarization — Gatekeeper will ask for a confirmation (right-click → Open) on first macOS launch
+- [x] Automatic attachment of desktop binaries to releases
+- [x] CI check of the Rust core (cargo check) on every pull request
+- [ ] Testing campaign and fixes (v0.7.0 playtests in progress)
 - [ ] v1.0.0 release
+
+## v1.x ideas — inspired by SRPG Studio EX (2026 comparison report)
+
+SRPG Studio EX (expected November 2027) confirms a principle to keep for every evolution: **"what worked before must continue to work"** — every v1.x extension must stay backward-compatible with games created in v0.x.
+
+### Quick wins
+- [ ] Bonus shops on maps (optional post-battle purchases, in addition to the prep shop)
+- [ ] Seamless BGM between chapters (per-campaign option: music does not restart on every map)
+- [ ] Terrain-restricted weapons (optional weapon field: allowed/forbidden terrains)
+- [ ] Dynamic enemy levels (spawn option: average or maximum of player unit levels)
+- [ ] Per-map option to disable turn skipping (important battles cannot be skipped)
+- [ ] Explicit fullscreen option in the UI (button + dedicated key), documented for desktop builds too
+- [ ] Dated log files (exportable debug journal)
+
+### Medium effort
+- [ ] Battle layout: customization of battle screens (layout, sizes, backgrounds)
+- [ ] Map ambience effects: "map backdrop" (sky, gradients) and "overlay" (weather: snow, rain, breeze) rendering layers, configurable per map — equivalent to EX backdrop/overlay shaders
+- [ ] Item-stealing skill and "play again" (Encore) skill, plus equivalent items
+- [ ] Follow states: a bound unit automatically follows its leader
+- [ ] Post-battle debriefs: conditional messages after a battle
+
+### Long term
+- [ ] Variable tile and sprite sizes (48×48, high resolution) — render engine independent of tile size
+- [ ] Complete death and knockdown animations (more than 3 frames) instead of the current fade-out
+- [ ] Community asset hub (SRPG World equivalent): catalog of verified CC0 assets with traceability
+- [ ] Multilingual audio: voice tracks per language in addition to text
+
+SRPG Studio report item A11 (unit fusion/mount) stays postponed and joins the v1.x queue.
